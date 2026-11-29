@@ -24,6 +24,7 @@ use crate::database::repositories::research_note_repository::ResearchNoteReposit
 use crate::database::repositories::research_project_repository::ResearchProjectRepository;
 use crate::database::repositories::research_report_repository::ResearchReportRepository;
 use crate::database::repositories::research_source_repository::ResearchSourceRepository;
+use crate::database::repositories::sentiment_repository::SentimentRepository;
 use crate::database::repositories::settings_repository::SettingsRepository;
 use crate::database::repositories::strategy_leg_repository::StrategyLegRepository;
 use crate::database::repositories::thesis_repository::ThesisRepository;
@@ -41,6 +42,8 @@ use crate::database::repositories::valuation_repository::ValuationRepository;
 
 use crate::error::AppError;
 use crate::providers::ai::OpenAiResearchProvider;
+use crate::providers::news::FixtureNewsProvider;
+use crate::providers::sentiment::{LlmSentimentProvider, SentimentProvider};
 use crate::services::activity_import_service::ActivityImportService;
 use crate::services::activity_service::ActivityService;
 use crate::services::agent_service::AgentService;
@@ -62,6 +65,7 @@ use crate::services::research_note_service::ResearchNoteService;
 use crate::services::research_project_service::ResearchProjectService;
 use crate::services::research_report_service::ResearchReportService;
 use crate::services::research_source_service::ResearchSourceService;
+use crate::services::sentiment_service::SentimentService;
 use crate::services::settings_service::SettingsService;
 use crate::services::snapshot_service::SnapshotService;
 use crate::services::strategy_service::StrategyService;
@@ -121,6 +125,8 @@ pub struct AppState {
     pub goose_service: Option<Arc<GooseService>>,
     /// Proposal service for human-approved agent proposals (M10-G4)
     pub proposal_service: ProposalService,
+    /// Sentiment / narrative analysis (migration 0025)
+    pub sentiment_service: SentimentService,
 }
 
 impl AppState {
@@ -266,6 +272,20 @@ impl AppState {
         let artifact_manager = Arc::new(ArtifactManager::new(app_handle.clone()));
         let sec_edgar_service = Arc::new(SecEdgarService::new());
 
+        // Sentiment / narrative analysis.
+        //
+        // Phase 1 registers only the deterministic fixture news provider, so the
+        // feature works offline and without credentials. Real sources implement
+        // `NewsProvider` and are appended here; scoring uses the LLM adapter,
+        // which reads the same OpenAI key as the research provider.
+        let sentiment_repository = Arc::new(SentimentRepository::new(db_pool.clone()));
+        let sentiment_provider: Arc<dyn SentimentProvider> = Arc::new(LlmSentimentProvider::new()?);
+        let sentiment_service = SentimentService::new(
+            sentiment_repository,
+            vec![Arc::new(FixtureNewsProvider::new())],
+            sentiment_provider,
+        );
+
         Ok(Self {
             db_pool: db_pool.clone(),
             sec_edgar_service,
@@ -316,6 +336,7 @@ impl AppState {
             proposal_service: ProposalService::with_repository(ProposalRepository::new(
                 db_pool.clone(),
             )),
+            sentiment_service,
         })
     }
 }

@@ -82,7 +82,7 @@ check("Version Consistency", () => {
   return `All packages synchronized at v${rootPkg.version}`;
 });
 
-// 3. Verify SQLite Migrations Sequence (0001 -> 0023)
+// 3. Verify SQLite Migrations Sequence (0001 -> 0025)
 check("SQLite Database Migrations Integrity", () => {
   const migrationsDir = path.join(rootDir, "apps", "desktop", "src-tauri", "migrations");
   if (!fs.existsSync(migrationsDir)) {
@@ -93,8 +93,8 @@ check("SQLite Database Migrations Integrity", () => {
     throw new Error("No SQL migrations found");
   }
 
-  // Ensure consecutive 0001 to 0023 sequence exists
-  for (let i = 1; i <= 23; i++) {
+  // Ensure consecutive 0001 to 0025 sequence exists
+  for (let i = 1; i <= 25; i++) {
     const prefix = String(i).padStart(4, "0");
     const found = files.find((f) => f.startsWith(prefix));
     if (!found) {
@@ -110,7 +110,7 @@ check("SQLite Database Migrations Integrity", () => {
     }
   }
 
-  return `${files.length} sequential migrations verified (0001_initial.sql through 0023_theses_portfolio_asset_link.sql)`;
+  return `${files.length} sequential migrations verified (0001_initial.sql through 0025_sentiment_analysis.sql)`;
 });
 
 // 4. Verify Internal Plugin Sandboxing

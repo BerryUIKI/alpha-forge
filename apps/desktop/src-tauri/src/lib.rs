@@ -272,6 +272,17 @@ pub fn run() {
             commands::goose::get_goose_proposal,
             commands::goose::accept_goose_proposal,
             commands::goose::reject_goose_proposal,
+            // Sentiment / narrative analysis commands
+            commands::sentiment::capture_sentiment,
+            commands::sentiment::list_sentiment_items,
+            commands::sentiment::get_sentiment_item,
+            commands::sentiment::get_sentiment_summary,
+            commands::sentiment::import_sentiment_url,
+            commands::sentiment::import_sentiment_text,
+            commands::sentiment::rescore_sentiment_item,
+            commands::sentiment::link_sentiment_asset,
+            commands::sentiment::unlink_sentiment_asset,
+            commands::sentiment::dismiss_sentiment_item,
         ])
         .run(tauri::generate_context!())
         .expect("failed to launch AlphaForge");

@@ -24,6 +24,7 @@ pub mod research_note_service;
 pub mod research_project_service;
 pub mod research_report_service;
 pub mod research_source_service;
+pub mod sentiment_service;
 pub mod settings_service;
 pub mod strategy_service;
 pub mod system_service;
@@ -93,3 +94,6 @@ mod activity_import_service_test;
 
 #[cfg(test)]
 mod activity_service_test;
+
+#[cfg(test)]
+mod sentiment_service_test;

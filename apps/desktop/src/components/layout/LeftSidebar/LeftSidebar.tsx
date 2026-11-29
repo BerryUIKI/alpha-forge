@@ -25,6 +25,7 @@ import {
   LineChart,
   TrendingUp,
   Puzzle,
+  MessageSquareText,
 } from "lucide-react";
 import { NavItem } from "./NavItem";
 import { NavGroup } from "./NavGroup";
@@ -57,6 +58,7 @@ export function LeftSidebar({
       label: t("navPipeline"),
       items: [
         { id: "research", label: t("navResearch"), icon: Search, route: "/research" },
+        { id: "sentiment", label: t("navSentiment"), icon: MessageSquareText, route: "/sentiment" },
         { id: "theses", label: t("navTheses"), icon: FileText, route: "/theses" },
         { id: "portfolio", label: t("navPortfolio"), icon: Briefcase, route: "/portfolio" },
         { id: "journal", label: t("navJournal"), icon: BookMarked, route: "/journal" },

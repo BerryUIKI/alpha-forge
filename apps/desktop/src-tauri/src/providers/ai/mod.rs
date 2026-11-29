@@ -122,7 +122,11 @@ fn research_completion_schema() -> Value {
     })
 }
 
-fn extract_output_text(response: &Value) -> Option<String> {
+/// Extracts the assistant text from an OpenAI Responses API payload.
+///
+/// Shared with the sentiment provider, which sends the same request envelope
+/// with a different JSON schema.
+pub(crate) fn extract_output_text(response: &Value) -> Option<String> {
     response
         .get("output_text")
         .and_then(Value::as_str)

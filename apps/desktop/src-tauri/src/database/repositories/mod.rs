@@ -39,6 +39,12 @@ pub mod snapshot_repository;
 pub mod taxonomy_repository;
 pub mod valuation_repository;
 
+// Sentiment / narrative analysis (migration 0025)
+pub mod sentiment_repository;
+
+#[cfg(test)]
+mod sentiment_repository_test;
+
 pub mod test_support;
 
 #[cfg(test)]

@@ -8,6 +8,7 @@ pub mod knowledge_graph;
 pub mod options;
 pub mod plugins;
 pub mod research;
+pub mod sentiment;
 pub mod settings;
 pub mod system;
 pub mod thesis;

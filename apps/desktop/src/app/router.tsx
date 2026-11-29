@@ -5,6 +5,7 @@ import { FeatureErrorBoundary } from "@/components/common/FeatureErrorBoundary";
 import { TodayPage } from "@/pages/today/TodayPage";
 import { ResearchPage } from "@/pages/research/ResearchPage";
 import { ThesesPage } from "@/pages/theses/ThesesPage";
+import { SentimentPage } from "@/pages/sentiment/SentimentPage";
 import { JournalPage } from "@/pages/journal/JournalPage";
 import { PortfolioPage } from "@/pages/portfolio/PortfolioPage";
 import { KnowledgePage } from "@/pages/knowledge/KnowledgePage";
@@ -41,6 +42,7 @@ export const router = createBrowserRouter([
       { index: true, element: withFeatureBoundary("today", <TodayPage />) },
       { path: "today", element: withFeatureBoundary("today", <TodayPage />) },
       { path: "research", element: withFeatureBoundary("research", <ResearchPage />) },
+      { path: "sentiment", element: withFeatureBoundary("sentiment", <SentimentPage />) },
       { path: "theses", element: withFeatureBoundary("thesis", <ThesesPage />) },
       { path: "journal", element: withFeatureBoundary("journal", <JournalPage />) },
       { path: "portfolio", element: withFeatureBoundary("portfolio", <PortfolioPage />) },
