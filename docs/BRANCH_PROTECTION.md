@@ -1,7 +1,7 @@
 # Branch Protection Rules
 
 **Date**: 2026-08-01
-**Updated**: 2026-11-13
+**Updated**: 2026-11-30
 **Status**: Active
 **Author**: Berry Wahlberg
 
@@ -9,43 +9,52 @@
 
 ## Summary
 
-Branch protection rules have been configured for AlphaForge to ensure code quality and production stability.
+Branch protection is configured on `main`, the single trunk. AlphaForge uses
+trunk-based development: there is no `dev` branch. See
+[ADR-0012](DECISIONS/0012-trunk-based-development.md) for why the branch model
+changed on 2026-11-30 and [`GIT_WORKFLOW.md`](GIT_WORKFLOW.md) for the
+operational workflow.
 
 ---
 
 ## Protected Branches
 
-### `dev` Branch - Default, Integration, and Release
+### `main` Branch - Default, Integration, and Release
 
 **Active protection** - enforced by GitHub
 
 | Rule | Status | Details |
 |------|--------|---------|
 | 🔒 **No Direct Pushes** | ✅ Enforced | All changes must go through Pull Request |
-| 🧪 **Status Checks** | ⚠️ Recommended | Quality Gates and CodeQL run on every PR; not configured as required checks |
-| 👥 **Required Reviews** | ✅ Required | Minimum 1 approval required |
-| 💬 **Conversation Resolution** | ⚠️ Recommended | Resolve discussions before merge; not enforced on `dev` |
-| 📏 **Linear History** | ⚠️ Recommended | Squash or rebase preferred; not enforced on `dev` |
-| 🔐 **Admin Enforcement** | ❌ Optional | Admins can push directly in emergencies |
-| 🚫 **No Force Pushes** | ✅ Blocked | Cannot overwrite history |
-| 🗑️ **No Deletions** | ✅ Blocked | Branch cannot be deleted |
-
-### `main` Branch - Frozen Historical Snapshot
-
-`main` is frozen since 2026-11-13. It is not a development or release target. Protection remains so the historical snapshot cannot be rewritten.
-
-| Rule | Status | Details |
-|------|--------|---------|
-| 🔒 **No Direct Pushes** | ✅ Enforced | Branch is frozen |
-| 🧪 **Required Status Checks** | ✅ Required | `Analyze (javascript-typescript)` and `Analyze (rust)` |
-| 👥 **Required Reviews** | ✅ Required | Minimum 1 approval required |
+| 🧪 **Required Status Checks** | ✅ Required | `Analyze (javascript-typescript)` and `Analyze (rust)`, strict |
+| 👥 **Required Reviews** | ✅ Required | Minimum 1 approval; stale reviews dismissed |
 | 💬 **Conversation Resolution** | ✅ Required | All discussions must be resolved |
 | 📏 **Linear History** | ✅ Required | Squash merge or rebase only |
-| 🔐 **Admin Enforcement** | ✅ Enforced | Even admins must follow PR process |
+| 🔐 **Admin Enforcement** | ✅ Enforced | Even admins must follow the PR process |
 | 🚫 **No Force Pushes** | ✅ Blocked | Cannot overwrite history |
 | 🗑️ **No Deletions** | ✅ Blocked | Branch cannot be deleted |
 
-No pull requests, merges, or releases target `main`. The protection rules above remain configured to prevent history rewrites; they are otherwise dormant.
+**Practical consequence:** because admin enforcement is on and one approval is
+required, a PR whose only remaining blocker is the review requirement cannot be
+merged at all. Either obtain a second approval, or deliberately lift protection,
+merge, and restore it — recording why.
+
+This exact configuration was restored on 2026-11-30 after being temporarily
+lifted to rewrite `main`.
+
+### `main-legacy-2026-11-30` - Retired History
+
+Holds the retired `main` line at `f3baf81`. It exists only so that history
+discarded during trunk consolidation remains recoverable.
+
+- Do not merge, rebase, or branch from it.
+- Do not delete it.
+- If content is needed, port it deliberately as a new change on `main`.
+
+### `feature/portfolio-integration` - Retained Historical Branch
+
+A long-lived historical branch kept under protection. It is not a development
+target and no new work should branch from it.
 
 ---
 
@@ -54,87 +63,51 @@ No pull requests, merges, or releases target `main`. The protection rules above 
 ### Standard Development Process
 
 ```bash
-# 1. Start from dev
-git checkout dev
-git pull origin dev
+# 1. Start from main
+git checkout main
+git pull origin main
 
-# 2. Create feature branch
+# 2. Create a short-lived branch
 git checkout -b feature/my-feature
 
 # 3. Develop and commit
 git add .
-git commit -m "feat: add new feature"
+git commit -m "feat: describe the change"
 
-# 4. Push and create PR to dev
-git push origin feature/my-feature
-# Create PR: feature/my-feature → dev
+# 4. Run checks before pushing
+pnpm lint && pnpm typecheck && pnpm test
+cargo fmt --check && cargo clippy --all-targets --all-features -- -D warnings && cargo test --workspace
 
-# 5. After approval and CI passes, merge to dev
-# Use squash merge on GitHub
+# 5. Push and open a PR to main
+git push -u origin feature/my-feature
+gh pr create --base main
 
-# 6. Delete feature branch
-git branch -d feature/my-feature
-git push origin --delete feature/my-feature
+# 6. After approval and CI pass, squash merge
+gh pr merge <number> --squash --delete-branch
 
-# 7. When ready for release, tag the accepted commit on dev
-#    git tag -a v0.1.0 -m "Release v0.1.0"
-#    git push origin v0.1.0
-```
-
-### Branch Naming Convention
-
-```
-feature/<description>   - New features
-fix/<description>       - Bug fixes
-docs/<description>      - Documentation updates
-refactor/<description>  - Code refactoring
-test/<description>      - Test additions/updates
-chore/<description>     - Maintenance tasks
-```
-
-### Examples
-
-```
-✅ feature/agent-runtime
-✅ fix/ipc-timeout
-✅ docs/api-reference
-✅ refactor/error-handling
-✅ test/agent-coverage
-
-❌ my-feature
-❌ fix-bug
-❌ updates
+# 7. Tag a release from the accepted commit on main
+git checkout main && git pull origin main
+git tag -a v0.1.0 -m "Release v0.1.0"
+git push origin v0.1.0
 ```
 
 ---
 
 ## CI Status Checks
 
-### Required for `main` (frozen)
+### Required on `main`
 
 - `Analyze (javascript-typescript)`
 - `Analyze (rust)`
 
-### Expected for `dev` (default)
+### Also expected before merge
 
-- **Quality Gates**: frontend and Rust quality gates
-- **CodeQL**: `Analyze (javascript-typescript)` and `Analyze (rust)`
+- **Quality Gates**: frontend and Rust quality gates (`pnpm lint`,
+  `pnpm typecheck`, `pnpm test`, `cargo fmt --check`, `cargo clippy -D warnings`,
+  `cargo test --workspace`)
 
-These checks run on every push and pull request but are not configured as required rules on `dev`; they should still pass before merge.
-
----
-
-## Key Differences
-
-| Aspect | `dev` | `main` |
-|--------|-------|--------|
-| Purpose | Default branch, integration, and releases | Frozen historical snapshot |
-| Protection Level | Active | Strict |
-| Direct Push | Blocked (admin bypass for emergencies) | Blocked |
-| Status Checks | Expected | Required (2) |
-| Review Required | Yes (1) | Yes (1) |
-| Admin Override | Yes (emergency only) | No |
-| Releases | Yes | No |
+These run on every pull request. Only the two CodeQL checks are configured as
+required rules.
 
 ---
 
@@ -152,14 +125,14 @@ These checks run on every push and pull request but are not configured as requir
 
 1. ✅ Respond to all comments
 2. ✅ Make changes in new commits
-3. ✅ Keep PR updated with target branch
+3. ✅ Keep PR updated with the target branch
 4. ✅ Resolve all conversations
 
 ### After Merge
 
 1. ✅ Delete the feature branch
 2. ✅ Update local repository
-3. ✅ Start next task from updated `dev`
+3. ✅ Start the next task from updated `main`
 
 ---
 
@@ -167,58 +140,29 @@ These checks run on every push and pull request but are not configured as requir
 
 ### Hotfix After a Release
 
-```bash
-# Create a fix branch from dev
-git checkout dev
-git pull origin dev
-git checkout -b fix/critical-issue
-
-# Fix, commit, and open a PR to dev
-# After approval and merge, tag a patch release on dev
-git checkout dev
-git pull origin dev
-git tag -a v0.1.1 -m "Release v0.1.1"
-git push origin v0.1.1
-```
-
-### Emergency Bypass on `dev`
-
-Administrators can bypass the review requirement for a critical fix:
+Fix released issues on a short-lived branch from `main`:
 
 ```bash
-# Only for critical situations, with release-owner approval
-gh pr merge <number> --squash --admin
+git checkout main && git pull origin main
+git checkout -b fix/urgent-issue
+# ... fix and commit ...
+git push -u origin fix/urgent-issue
+gh pr create --base main
 ```
 
-Never rewrite `dev` history or force-push; open a PR and use the admin merge override instead.
+Then rebase any open feature branch on `origin/main`.
 
----
+### Rewriting `main`
 
-## Policy Updates
+Rewriting the trunk requires lifting protection first, because
+`enforce_admins` and `allow_force_pushes: false` both apply to administrators:
 
-| Date | Change | Reason |
-|------|--------|--------|
-| 2026-08-01 | Initial branch protection setup | Establish code quality standards |
-| 2026-11-13 | Default branch moved from `main` to `dev`; `main` frozen as a historical snapshot ([ADR-0011](DECISIONS/0011-dev-default-release-line.md)) | `dev` is the complete product line; avoid two divergent release branches |
+```bash
+gh api --method DELETE repos/<owner>/<repo>/branches/main/protection
+# ... perform the rewrite ...
+# restore the exact previous configuration immediately afterwards
+```
 
----
-
-## Resources
-
-- [Git Workflow Documentation](GIT_WORKFLOW.md)
-- [Pull Request Best Practices](PR_BEST_PRACTICES.md)
-- [Contributing Guide](../CONTRIBUTING.md)
-
----
-
-## Questions?
-
-If you have questions about these rules:
-
-1. Check the [Git Workflow](GIT_WORKFLOW.md) documentation
-2. Ask in team chat or create a Discussion
-3. Reach out to maintainers
-
----
-
-**Remember**: These rules exist to protect production stability and ensure code quality. They help us maintain a high-quality codebase that's safe for everyone to work with.
+Always archive the discarded tip first (branch + tag), and restore protection in
+the same session. This was the procedure used on 2026-11-30 and is documented in
+ADR-0012 for audit.

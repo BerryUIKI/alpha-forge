@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Consolidated onto a single `main` trunk (ADR-0012):**
+  - Force-updated `main` to the tip of `dev` and restored it as the repository default branch, then deleted `dev` locally and remotely. `main` and `dev` had diverged on 2026-08-02 into two parallel implementations of the same milestones (including two separate CLI front ends); a merge would have deleted 74 files.
+  - Archived the retired `main` line at `f3baf81` as branch and tag `main-legacy-2026-11-30`. It is not a development target.
+  - Lifted and immediately restored `main` branch protection for the rewrite; the restored configuration is identical (required CodeQL checks, 1 approval, linear history, admin enforcement).
+  - Removed 20 merged historical remote branches and 24 unmerged local branches. Both sets were archived first to `alpha-forge-branches-backup-2026-11-30.bundle` and `alpha-forge-remote-branches-backup-2026-11-30.bundle` outside the repository.
+  - Rewrote `docs/GIT_WORKFLOW.md` and `docs/BRANCH_PROTECTION.md` for trunk-based development; updated the branch rules in `AGENTS.md`, `CONTRIBUTING.md`, and `CLAUDE.md`.
+
 ### Added
 - **Sentiment / Narrative Analysis (舆情分析 — Phase 1):**
   - Added `apps/desktop/src/pages/sentiment`, a dedicated surface with summary cards (total / positive / negative / neutral / unscored / new today), a filterable item list, and a detail panel showing provenance, every score with its rationale, and linked instruments.
