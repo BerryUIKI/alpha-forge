@@ -32,6 +32,7 @@ pub async fn run(pool: &SqlitePool) -> Result<(), AppError> {
     apply_thesis_timestamp_normalization(pool).await?;
     apply_option_support(pool).await?;
     apply_financial_migrations(pool).await?;
+    apply_sentiment_support(pool).await?;
 
     info!("migrations complete");
 
@@ -659,4 +660,20 @@ async fn apply_financial_migration(
         .map_err(|e| AppError::Internal(format!("migration transaction failed for {name}: {e}")))?;
 
     Ok(())
+}
+
+/// Sentiment / narrative analysis storage (see docs/SENTIMENT_ANALYSIS.md).
+///
+/// Depends on `workspaces` (0001) and `assets` (0016), both applied above, so it
+/// runs last. The DDL is purely additive and reuses the same transactional helper
+/// as the financial migrations.
+const SENTIMENT_MIGRATION_NAME: &str = "0025_sentiment_analysis";
+
+async fn apply_sentiment_support(pool: &SqlitePool) -> Result<(), AppError> {
+    apply_financial_migration(
+        pool,
+        SENTIMENT_MIGRATION_NAME,
+        include_str!("../../migrations/0025_sentiment_analysis.sql"),
+    )
+    .await
 }

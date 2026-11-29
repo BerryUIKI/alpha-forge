@@ -9,6 +9,7 @@ pub mod knowledge_graph;
 pub mod option;
 pub mod proposal;
 pub mod research;
+pub mod sentiment;
 pub mod task;
 pub mod thesis;
 pub mod workspace;

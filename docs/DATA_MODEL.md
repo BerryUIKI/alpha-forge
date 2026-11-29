@@ -373,6 +373,80 @@ Research ↔ financial linkage (Phase 4): an Investment Thesis directly referenc
 canonical portfolio asset (`investment_theses.portfolio_asset_id` → `assets.id`), making the
 research → decision → validation loop traceable to real portfolio instruments and holdings.
 
+## Sentiment / Narrative Analysis
+
+Introduced by migration `0025_sentiment_analysis`. See
+[`SENTIMENT_ANALYSIS.md`](SENTIMENT_ANALYSIS.md) for the provider contracts and
+the licensing rationale for scoring models.
+
+### Sentiment Item
+
+One captured piece of external narrative: a news article, a regulatory filing, a
+manually imported URL, or pasted text.
+
+```
+sentiment_items {
+  id              TEXT PK
+  workspace_id    TEXT FK -> workspaces(id) ON DELETE CASCADE
+  source_kind     TEXT CHECK (fixture | url | text | news_api | sec_edgar)
+  source_id       TEXT NULL      -- provider-native identifier
+  url             TEXT NULL
+  title           TEXT NOT NULL
+  snippet         TEXT NULL
+  content         TEXT NULL      -- truncated to 20 000 characters
+  language        TEXT CHECK (en | zh | unknown)
+  content_hash    TEXT NOT NULL  -- SHA-256(workspace + normalised title + url)
+  published_at    TEXT NULL      -- RFC3339
+  retrieved_at    TEXT NOT NULL  -- RFC3339
+  dismissed_at    TEXT NULL      -- soft dismissal
+  created_at      TEXT NOT NULL
+  updated_at      TEXT NOT NULL
+  UNIQUE (workspace_id, content_hash)
+}
+```
+
+`content_hash` deliberately excludes the body: two captures of the same headline
+from the same source are the same narrative even if the article text was edited.
+
+### Sentiment Score
+
+One judgement about an item from one engine.
+
+```
+sentiment_scores {
+  id          TEXT PK
+  item_id     TEXT FK -> sentiment_items(id) ON DELETE CASCADE
+  engine      TEXT CHECK (llm | local | fixture)
+  model_id    TEXT NULL
+  label       TEXT CHECK (positive | negative | neutral)
+  confidence  INTEGER CHECK (0..100)
+  rationale   TEXT NOT NULL      -- required, never empty
+  scored_at   TEXT NOT NULL
+  UNIQUE (item_id, engine)
+}
+```
+
+Scores are a separate table so one item can carry both an LLM verdict and a
+local-model verdict. Re-scoring replaces the previous verdict from the same
+engine instead of accumulating contradictory rows. The UI prefers `llm`, then
+`local`, then `fixture`.
+
+A score is information only. Nothing in this module writes to
+`investment_theses`; confidence changes stay a user action.
+
+### Sentiment Item Asset
+
+```
+sentiment_item_assets {
+  item_id    TEXT FK -> sentiment_items(id) ON DELETE CASCADE
+  asset_id   TEXT FK -> assets(id) ON DELETE CASCADE
+  linked_at  TEXT NOT NULL
+  PRIMARY KEY (item_id, asset_id)
+}
+```
+
+Linking an item to an instrument is always user-initiated.
+
 ## Design Rules
 
 - UUIDs for all primary keys.

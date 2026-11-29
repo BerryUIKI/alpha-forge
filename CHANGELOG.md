@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Sentiment / Narrative Analysis (舆情分析 — Phase 1):**
+  - Added `apps/desktop/src/pages/sentiment`, a dedicated surface with summary cards (total / positive / negative / neutral / unscored / new today), a filterable item list, and a detail panel showing provenance, every score with its rationale, and linked instruments.
+  - Added migration `0025_sentiment_analysis` with `sentiment_items` (unique `content_hash` per workspace for de-duplication), `sentiment_scores` (one row per item and engine, so LLM and local verdicts coexist), and `sentiment_item_assets`.
+  - Added two independent provider traits. `NewsProvider` (capture) ships a deterministic bilingual fixture provider so the pipeline works offline; real news sources implement the same trait. `SentimentProvider` (judgement) ships an LLM adapter over the OpenAI Responses API with a strict JSON schema.
+  - Added `SentimentService`, which orchestrates fetch → normalise → SHA-256 de-duplication → persist → score, and keeps capture working when scoring fails.
+  - Added ten IPC commands plus Zod-validated `desktop-api/sentiment.ts`; all 189 commands are now registration-parity verified.
+  - Added `docs/SENTIMENT_ANALYSIS.md` documenting the provider contracts and the model licensing analysis (ProsusAI/finbert rejected as non-commercial; Apache-2.0 Apache-2.0 replacements selected for Phase 2 local inference).
+  - Sentiment scores never modify an investment thesis automatically; linking items to instruments and changing thesis confidence remain explicit user actions.
+
+### Changed
+- Extended the packaged smoke harness migration assertion from `0001–0023` to `0001–0025`, fixing a pre-existing gap left by migration `0024`.
 - **AlphaForge CLI (`alphaforge`):**
   - Added `apps/cli`, a headless terminal front end that reuses the desktop Rust library, SQLite database, migrations, services, OS-keychain credential adapter, and agent task executor without starting a Tauri runtime.
   - Added `workspace list/create`, `task list/create/start/cancel`, `provider status/set-key/clear-key` (hidden input), and `artifact list` commands with human-readable and `--json` output, `--db` database selection, and dedicated exit codes for failed or cancelled tasks.
