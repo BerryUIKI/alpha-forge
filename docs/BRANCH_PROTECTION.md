@@ -30,7 +30,7 @@ operational workflow.
 | 👥 **Required Reviews** | ✅ Required | Minimum 1 approval; stale reviews dismissed |
 | 💬 **Conversation Resolution** | ✅ Required | All discussions must be resolved |
 | 📏 **Linear History** | ✅ Required | Squash merge or rebase only |
-| 🔐 **Admin Enforcement** | ✅ Enforced | Even admins must follow the PR process |
+| 🔐 **Admin Enforcement** | ⚠️ Off | Administrators may bypass the review requirement (`gh pr merge --admin`) |
 | 🚫 **No Force Pushes** | ✅ Blocked | Cannot overwrite history |
 | 🗑️ **No Deletions** | ✅ Blocked | Branch cannot be deleted |
 
@@ -154,8 +154,8 @@ Then rebase any open feature branch on `origin/main`.
 
 ### Rewriting `main`
 
-Rewriting the trunk requires lifting protection first, because
-`enforce_admins` and `allow_force_pushes: false` both apply to administrators:
+`allow_force_pushes: false` still applies to administrators, so a rewrite needs
+protection lifted even though admin bypass is enabled for normal merges:
 
 ```bash
 gh api --method DELETE repos/<owner>/<repo>/branches/main/protection
@@ -166,3 +166,16 @@ gh api --method DELETE repos/<owner>/<repo>/branches/main/protection
 Always archive the discarded tip first (branch + tag), and restore protection in
 the same session. This was the procedure used on 2026-11-30 and is documented in
 ADR-0012 for audit.
+
+### Bypassing the review requirement
+
+`enforce_admins` is off, so an administrator can merge without a second approval:
+
+```bash
+gh pr merge <number> --squash --delete-branch --admin
+```
+
+Required status checks are still enforced when protection is active; GitHub
+refuses even an admin merge while required checks are still running. Use this
+for solo maintenance, and prefer a real approval whenever a second reviewer is
+available.

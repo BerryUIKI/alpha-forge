@@ -38,7 +38,7 @@ release line.
 - 🔄 **Linear history** — Required
 - 🧪 **Status checks** — `Analyze (javascript-typescript)` and `Analyze (rust)` required, strict
 - 💬 **Conversation resolution** — Required before merge
-- ⚠️ **Administrators included** — `enforce_admins` is on; force pushes and deletions are denied
+- ⚠️ **Administrators may bypass review** — `enforce_admins` is off so an admin can merge without a second approval; force pushes and deletions are still denied
 
 **Workflow Rules**:
 
