@@ -193,7 +193,7 @@ financial models stay separate modules linked solely by `investment_theses.portf
 
 ## Workflow rules that are enforced socially, not by tooling
 
-- Branch from the latest `origin/dev`, target `dev`; never commit to `dev` or `main` directly.
+- Branch from the latest `origin/main` and target `main` (trunk-based; see `docs/DECISIONS/0012-trunk-based-development.md`). There is no `dev` branch. Never commit to `main` directly.
   Conventional Commits. Do not commit, push, or merge unless explicitly asked (AGENTS.md §14).
 - Documentation updates ship in the same PR as the code change — architecture, roadmap, README and
   status docs are never deferred (AGENTS.md §14).

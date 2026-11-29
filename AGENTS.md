@@ -655,7 +655,7 @@ See [`docs/GIT_WORKFLOW.md`](docs/GIT_WORKFLOW.md) for the full branching model,
 
 Mandatory rules:
 
-- Never develop directly on `dev` or `main`; `dev` is the default branch and `main` is frozen.
+- Never develop directly on `main`; it is the single trunk and the default branch. Work on a short-lived branch and merge through a PR (see `docs/GIT_WORKFLOW.md` and ADR-0012).
 - Never commit or push unless explicitly requested.
 - Never merge branches without explicit instruction.
 - Do not run destructive Git commands (`git reset --hard`, `git clean -fd`, `git push --force`, `git branch -D`).
@@ -729,7 +729,7 @@ and
 
 Key rules:
 
-- Create each M11 task branch from the latest `origin/dev` and target `dev`.
+- Create each M11 task branch from the latest `origin/main` and target `main`.
   Never develop directly on `dev` or `main`.
 - Financial persistence uses **SQLx** (same as the rest of this repo).
   Do not introduce Diesel.

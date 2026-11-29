@@ -81,7 +81,7 @@ This project and everyone participating in it is governed by our [Code of Conduc
 
 2. **Choose the right branch**
    - `dev` - Default integration and release branch
-   - Create feature branches from `dev`
+   - Create feature branches from `main`
    - `main` is frozen as a historical snapshot; do not branch from it
    - Use descriptive branch names: `feat/agent-runtime`, `fix/ipc-error`, `docs/api-guide`
 

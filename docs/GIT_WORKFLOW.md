@@ -2,23 +2,27 @@
 
 ## Branch Strategy
 
-AlphaForge uses a **two-tier branching model**. `dev` is the default branch, the integration branch, and the release line; `main` is a frozen historical snapshot.
+AlphaForge uses **trunk-based development** with a single `main` branch.
 
 ```
-dev (default; integration and release line)
+main (default branch; integration and release line)
   ↑
   │ PR (requires review + CI)
   │
-feature/* (development)
-
-main (frozen historical snapshot; no merges, PRs, or releases)
+feature/* (short-lived development branches)
 ```
+
+There is no `dev` branch. It was deleted on 2026-11-30 when `main` was
+force-updated to carry the complete product history. See
+[ADR-0012](DECISIONS/0012-trunk-based-development.md) for the decision and for
+how the retired `main` history is preserved.
 
 ### Branch Types
 
-#### 1. `dev` - Default, Integration, and Release Branch
+#### 1. `main` - Default, Integration, and Release Branch
 
-`dev` is the repository **default branch**, the integration branch, and the release line.
+`main` is the repository **default branch**, the integration branch, and the
+release line.
 
 **Purpose**:
 
@@ -27,34 +31,33 @@ main (frozen historical snapshot; no merges, PRs, or releases)
 - Is the source of every release tag and package
 - Aggregates changes for the next release
 
-**Branch Rules** (configured in GitHub):
+**Branch Rules** (configured in GitHub, restored 2026-11-30):
 
 - 🔒 **Direct pushes are BLOCKED** — All changes must go through a Pull Request
 - ✅ **Pull Request required** — At least 1 approval needed
-- 🔄 **Linear history** — Squash or rebase preferred; not enforced on `dev`
-- 🧪 **Status checks** — Quality Gates and CodeQL should pass before merge; not required rules on `dev`
-- 💬 **Conversation resolution** — Resolve discussions before merge; not enforced on `dev`
-- ⚠️ **Administrators can bypass** — For emergencies only
+- 🔄 **Linear history** — Required
+- 🧪 **Status checks** — `Analyze (javascript-typescript)` and `Analyze (rust)` required, strict
+- 💬 **Conversation resolution** — Required before merge
+- ⚠️ **Administrators included** — `enforce_admins` is on; force pushes and deletions are denied
 
 **Workflow Rules**:
 
-1. **All feature branches must branch from `dev`**
+1. **All feature branches must branch from `main`**
    ```bash
-   git checkout dev
-   git pull origin dev
+   git checkout main
+   git pull origin main
    git checkout -b feature/my-new-feature
    ```
 
-2. **Feature branches PR back to `dev`**
-   - Never directly to `main`
+2. **Feature branches PR back to `main`**
    - Requires code review
    - Must pass CI checks
 
-3. **`dev` is the release line**
-   - Release candidates are cut and tagged from `dev`
+3. **`main` is the release line**
+   - Release candidates are cut and tagged from `main`
    - Publishing remains a separate release-owner action
 
-**What Goes in `dev`**:
+**What Goes in `main`**:
 
 - ✅ Completed features
 - ✅ Bug fixes
@@ -62,7 +65,7 @@ main (frozen historical snapshot; no merges, PRs, or releases)
 - ✅ Refactoring
 - ✅ Test improvements
 
-**What Does NOT Go in `dev`**:
+**What Does NOT Go in `main`**:
 
 - ❌ Broken code
 - ❌ Half-finished features
@@ -71,23 +74,22 @@ main (frozen historical snapshot; no merges, PRs, or releases)
 
 ---
 
-#### 2. `main` - Frozen Historical Branch
+#### 2. Retired Branches
 
-`main` was the original production branch. On 2026-11-13 the repository default branch moved to `dev`; `main` is now frozen at commit `f3baf81` as a historical snapshot.
+Two branches are kept for history only. Neither is a development target.
 
-**Rules**:
+| Branch | Commit | Meaning |
+| --- | --- | --- |
+| `main-legacy-2026-11-30` | `f3baf81` | The retired `main` line, archived before trunk consolidation. Do not merge. |
+| `feature/portfolio-integration` | — | Historical portfolio integration branch, retained under protection. Do not branch from it. |
 
-- No new merges, pull requests, or releases target `main`.
-- Do not create feature branches from `main`; use `origin/dev`.
-- Branch protection remains in place so the frozen history cannot be rewritten.
-- Release packages and tags are produced from `dev`, not `main`.
+**Why `main` was rewritten**: `main` and `dev` had diverged on 2026-08-02 into
+two parallel implementations of the same milestones, including two separate CLI
+front ends. Merging them would have deleted 74 files. Consolidating onto `main`
+removed the possibility of a two-track divergence.
 
-**Why the change**:
-
-- `dev` contains the complete product history and every completed milestone.
-- `main` had diverged into an older M1.5 line; keeping two release branches would duplicate code and confuse releases.
-
-See [ADR-0011](DECISIONS/0011-dev-default-release-line.md) for the full decision record.
+If you need content from the retired line, port it deliberately as a new change.
+Do not merge or rebase against `main-legacy-2026-11-30`.
 
 ---
 
@@ -121,10 +123,10 @@ test/add-agent-coverage
 
 **Branch Creation Rules**:
 
-1. **Always branch from `dev`**:
+1. **Always branch from `main`**:
    ```bash
-   git checkout dev
-   git pull origin dev
+   git checkout main
+   git pull origin main
    git checkout -b feature/my-feature
    ```
 
@@ -133,11 +135,11 @@ test/add-agent-coverage
    - Complete within 1-2 weeks
    - Delete after merging
 
-3. **Rebase regularly on `dev`**:
+3. **Rebase regularly on `main`**:
    ```bash
    git checkout feature/my-feature
    git fetch origin
-   git rebase origin/dev
+   git rebase origin/main
    ```
 
 ---
@@ -147,9 +149,9 @@ test/add-agent-coverage
 ### Step 1: Start New Feature
 
 ```bash
-# Ensure dev is up-to-date
-git checkout dev
-git pull origin dev
+# Ensure main is up-to-date
+git checkout main
+git pull origin main
 
 # Create feature branch
 git checkout -b feature/agent-runtime
@@ -170,9 +172,9 @@ cargo fmt --check && cargo clippy && cargo test
 git push origin feature/agent-runtime
 ```
 
-### Step 3: Create Pull Request to `dev`
+### Step 3: Create Pull Request to `main`
 
-1. Create PR: `feature/agent-runtime` → `dev`
+1. Create PR: `feature/agent-runtime` → `main`
 2. Fill in PR template:
    - Summary of changes
    - Testing performed
@@ -181,7 +183,7 @@ git push origin feature/agent-runtime
 4. Address feedback
 5. Ensure CI passes
 
-### Step 4: Merge to `dev`
+### Step 4: Merge to `main`
 
 After approval:
 
@@ -192,7 +194,7 @@ gh pr merge <number> --squash
 # Or use the GitHub UI's "Squash and merge" button
 ```
 
-Do not push directly to `dev`; branch protection rejects it.
+Do not push directly to `main`; branch protection rejects it.
 
 ### Step 5: Delete Feature Branch
 
@@ -204,19 +206,17 @@ git branch -d feature/agent-runtime
 git push origin --delete feature/agent-runtime
 ```
 
-### Step 6: Release from `dev`
+### Step 6: Release from `main`
 
 When the release owner accepts a candidate:
 
 ```bash
-# Tag the accepted commit on dev
-git checkout dev
-git pull origin dev
+# Tag the accepted commit on main
+git checkout main
+git pull origin main
 git tag -a v0.1.0 -m "Release v0.1.0"
 git push origin v0.1.0
 ```
-
-`main` is not updated by the release process.
 
 ---
 
@@ -224,13 +224,10 @@ git push origin v0.1.0
 
 | Branch    | Direct Push | PR Required | Approvals | CI Required | Target    |
 |-----------|-------------|-------------|-----------|-------------|-----------|
-| `dev` (default) | ❌ Blocked | ✅ Required | 1+ | ⚠️ Recommended | N/A |
-| `main` (frozen) | ❌ Blocked | ✅ Required | 1+ | ✅ Required | No merges |
-| `feature/*` | ✅ Allowed | ❌ Optional | Optional  | ⚠️ Recommended | `dev`   |
-| `fix/*`     | ✅ Allowed | ❌ Optional | Optional  | ⚠️ Recommended | `dev`   |
-| `docs/*`    | ✅ Allowed | ❌ Optional | Optional  | ❌ Optional    | `dev`   |
-
-`main` is frozen; its protection rules are dormant because no PRs or merges should target it.
+| `main` (default) | ❌ Blocked | ✅ Required | 1+ | ✅ Required | N/A     |
+| `feature/*` | ✅ Allowed | ❌ Optional | Optional  | ⚠️ Recommended | `main`  |
+| `fix/*`     | ✅ Allowed | ❌ Optional | Optional  | ⚠️ Recommended | `main`  |
+| `docs/*`    | ✅ Allowed | ❌ Optional | Optional  | ❌ Optional    | `main`  |
 
 ---
 
@@ -250,9 +247,9 @@ feature/agent-runtime (Parent)
 
 **Sub-Branch Rules**:
 
-- Sub-branches PR to the parent branch (not directly to `dev`)
+- Sub-branches PR to the parent branch (not directly to `main`)
 - Sub-branches still require code review
-- After all sub-branches merge, parent PRs to `dev`
+- After all sub-branches merge, parent PRs to `main`
 - Maintains clean history on the parent branch
 
 **Example Workflow**:
@@ -453,9 +450,9 @@ git merge main
 
 - Delete user changes
 - Overwrite uncommitted work
-- Push directly to `main` or `dev`
+- Push directly to `main`
 - Skip code review
-- Merge the frozen `main` branch into `dev`
+- Merge or rebase against `main-legacy-2026-11-30`
 
 ---
 
@@ -468,7 +465,7 @@ Keep your feature branch up-to-date:
 ```bash
 # On feature branch
 git fetch origin
-git rebase origin/dev
+git rebase origin/main
 
 # Resolve conflicts if any
 git add .
@@ -480,7 +477,7 @@ git push --force-with-lease origin feature/my-feature
 
 ### Hotfixes After a Release
 
-`main` is frozen and never receives hotfixes. Fix released issues on a branch from `dev`:
+Fix released issues on a short-lived branch from `main`:
 
 ```bash
 git checkout dev
@@ -495,7 +492,7 @@ git tag -a v0.1.1 -m "Release v0.1.1"
 git push origin v0.1.1
 ```
 
-Then rebase any open feature branch on `origin/dev`.
+Then rebase any open feature branch on `origin/main`.
 
 ---
 
