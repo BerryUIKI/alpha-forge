@@ -60,7 +60,8 @@ Adopt **trunk-based development with a single `main` branch**.
   a merge.
 - Rewriting `main` required temporarily lifting branch protection
   (`enforce_admins` and `allow_force_pushes`). Protection was restored
-  immediately afterwards with the same configuration.
+  immediately afterwards, and `enforce_admins` was subsequently turned off for
+  good — see the amendment below.
 - Contributors who had local `dev` checkouts must switch to `main`:
   `git fetch origin && git checkout main`.
 
@@ -69,12 +70,19 @@ Adopt **trunk-based development with a single `main` branch**.
 - Required status checks: `Analyze (javascript-typescript)`, `Analyze (rust)`
   (strict).
 - Required pull request reviews: 1 approval, dismiss stale reviews.
-- Administrators included; linear history required; force pushes and deletions
-  denied; conversation resolution required.
+- `enforce_admins` **off** (changed 2026-11-30): an administrator may merge
+  without a second approval via `gh pr merge --admin`. Required status checks
+  are still enforced, including against administrators, while checks are
+  running.
+- Linear history required; force pushes and deletions denied; conversation
+  resolution required.
 
-Because approvals are required and administrators are enforced, a change whose
-only blocker is the review requirement cannot be merged without either a second
-approver or a deliberate, recorded bypass.
+**Amendment (2026-11-30):** this ADR originally recorded `enforce_admins` as
+on. It was turned off on the same day because the repository is maintained by a
+single account, which made every PR unmergeable without lifting protection
+first. The remaining rules — required checks, linear history, no force pushes,
+no deletions — are unchanged, so the trunk is still protected; only the
+second-approver requirement is now admin-bypassable.
 
 ## Related
 
