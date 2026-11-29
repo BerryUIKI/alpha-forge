@@ -2,9 +2,9 @@ name: Quality Gates
 
 on:
   push:
-    branches: ["main", "dev"]
+    branches: ["main"]
   pull_request:
-    branches: ["dev"]
+    branches: [ "main" ]
 
 concurrency:
   group: quality-gates-${{ github.ref }}
