@@ -18,6 +18,46 @@ pub struct ImportedWebPage {
 }
 
 pub async fn fetch_web_page(input: &str) -> Result<ImportedWebPage, AppError> {
+    let page = fetch_text_resource(
+        input,
+        "text/html, text/plain;q=0.9",
+        &["text/html", "text/plain"],
+        "Web page",
+    )
+    .await?;
+    let raw = page.body;
+    let url = page.url;
+    let content = extract_text(&raw, page.format)?;
+    if content.is_empty() {
+        return Err(AppError::Validation(
+            "Web page does not contain extractable text".into(),
+        ));
+    }
+    let title = extract_title(&raw).unwrap_or_else(|| {
+        Url::parse(&url)
+            .ok()
+            .and_then(|parsed| parsed.host_str().map(str::to_string))
+            .unwrap_or_else(|| "Imported web page".into())
+    });
+    Ok(ImportedWebPage {
+        url,
+        title,
+        content,
+    })
+}
+
+/// A non-HTML text resource fetched through the same hardening as `fetch_web_page`:
+/// HTTPS only, public hosts only, capped size, bounded redirects.
+///
+/// Added for the RSS/Atom news provider, which needs the raw XML rather than
+/// extracted text. Keeping it here means the SSRF policy has exactly one
+/// implementation (AGENTS.md §8 — do not duplicate privileged fetch logic).
+pub async fn fetch_text_resource(
+    input: &str,
+    accept: &str,
+    allowed_content_types: &[&str],
+    resource_label: &str,
+) -> Result<FetchedTextResource, AppError> {
     let mut url = normalize_research_url(input)?;
     let client = Client::builder()
         .redirect(redirect::Policy::none())
@@ -29,26 +69,30 @@ pub async fn fetch_web_page(input: &str) -> Result<ImportedWebPage, AppError> {
         validate_fetch_target(&url).await?;
         let response = client
             .get(&url)
-            .header("Accept", "text/html, text/plain;q=0.9")
+            .header("Accept", accept)
             .send()
             .await
-            .map_err(|_| AppError::Validation("Web page could not be retrieved".into()))?;
+            .map_err(|_| {
+                AppError::Validation(format!("{resource_label} could not be retrieved"))
+            })?;
         if response.status().is_redirection() {
             let location = response
                 .headers()
                 .get(LOCATION)
                 .and_then(|value| value.to_str().ok())
-                .ok_or_else(|| AppError::Validation("Web page redirect is invalid".into()))?;
+                .ok_or_else(|| {
+                    AppError::Validation(format!("{resource_label} redirect is invalid"))
+                })?;
             url = Url::parse(&url)
                 .and_then(|base| base.join(location))
-                .map_err(|_| AppError::Validation("Web page redirect is invalid".into()))?
+                .map_err(|_| AppError::Validation(format!("{resource_label} redirect is invalid")))?
                 .to_string();
             continue;
         }
         if !response.status().is_success() {
-            return Err(AppError::Validation(
-                "Web page returned an unsuccessful status".into(),
-            ));
+            return Err(AppError::Validation(format!(
+                "{resource_label} returned an unsuccessful status"
+            )));
         }
         let content_type = response
             .headers()
@@ -57,54 +101,52 @@ pub async fn fetch_web_page(input: &str) -> Result<ImportedWebPage, AppError> {
             .unwrap_or_default();
         let format = if content_type.starts_with("text/html") {
             ContentFormat::Html
-        } else if content_type.starts_with("text/plain") {
+        } else if allowed_content_types
+            .iter()
+            .any(|allowed| content_type.starts_with(allowed))
+        {
             ContentFormat::PlainText
         } else {
-            return Err(AppError::Validation(
-                "Web page must return HTML or plain text".into(),
-            ));
+            return Err(AppError::Validation(format!(
+                "{resource_label} returned an unsupported content type"
+            )));
         };
         if response
             .content_length()
             .is_some_and(|length| length > MAX_WEB_BYTES as u64)
         {
-            return Err(AppError::Validation("Web page is larger than 5 MB".into()));
+            return Err(AppError::Validation(format!(
+                "{resource_label} is larger than 5 MB"
+            )));
         }
         let mut bytes = Vec::new();
         let mut response = response;
         while let Some(chunk) = response
             .chunk()
             .await
-            .map_err(|_| AppError::Validation("Web page could not be read".into()))?
+            .map_err(|_| AppError::Validation(format!("{resource_label} could not be read")))?
         {
             if bytes.len() + chunk.len() > MAX_WEB_BYTES {
-                return Err(AppError::Validation("Web page is larger than 5 MB".into()));
+                return Err(AppError::Validation(format!(
+                    "{resource_label} is larger than 5 MB"
+                )));
             }
             bytes.extend_from_slice(&chunk);
         }
-        let raw = String::from_utf8(bytes)
-            .map_err(|_| AppError::Validation("Web page must use UTF-8 text".into()))?;
-        let content = extract_text(&raw, format)?;
-        if content.is_empty() {
-            return Err(AppError::Validation(
-                "Web page does not contain extractable text".into(),
-            ));
-        }
-        let title = extract_title(&raw).unwrap_or_else(|| {
-            Url::parse(&url)
-                .ok()
-                .and_then(|parsed| parsed.host_str().map(str::to_string))
-                .unwrap_or_else(|| "Imported web page".into())
-        });
-        return Ok(ImportedWebPage {
-            url,
-            title,
-            content,
-        });
+        let body = String::from_utf8(bytes)
+            .map_err(|_| AppError::Validation(format!("{resource_label} must use UTF-8 text")))?;
+        return Ok(FetchedTextResource { url, body, format });
     }
-    Err(AppError::Validation(
-        "Web page exceeded the redirect limit".into(),
-    ))
+    Err(AppError::Validation(format!(
+        "{resource_label} exceeded the redirect limit"
+    )))
+}
+
+/// Raw text resource returned by [`fetch_text_resource`].
+pub struct FetchedTextResource {
+    pub url: String,
+    pub body: String,
+    pub format: ContentFormat,
 }
 
 async fn validate_fetch_target(input: &str) -> Result<(), AppError> {

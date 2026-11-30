@@ -66,10 +66,28 @@ pub trait NewsProvider: Send + Sync {
 }
 ```
 
-Phase 1 registers only `FixtureNewsProvider`, which returns a deterministic
-six-item corpus (three English, three Chinese) matching the query. This keeps
-the whole pipeline testable and demoable offline. Real sources implement the
-same trait and are appended in `AppState::new`; nothing downstream changes.
+Two providers ship in Phase 1:
+
+| Provider | Purpose | Requires network |
+| --- | --- | --- |
+| `FixtureNewsProvider` | Deterministic six-item bilingual corpus (three English, three Chinese). Keeps the pipeline testable and demoable offline, and is the fallback on a fresh install. | No |
+| `RssNewsProvider` | Real RSS 2.0 / Atom capture from user-configured feed URLs. | Yes |
+
+`RssNewsProvider` is built per capture from the `sentiment.news_feeds` setting,
+so changing feeds takes effect without restarting the app. When at least one
+feed is configured it takes precedence over the fixture corpus; an empty list
+falls back to the fixture.
+
+Feed URLs are user settings, not agent output. They are validated at write time
+with the same policy as every other outbound request (HTTPS only, public
+hostname, no credentials, no custom port), capped at 20 feeds, and duplicates
+are rejected. The settings UI reports the active source (`RSS`, `FIXTURE`, or
+`NONE`) so a user can tell real data from demo data.
+
+Parsing uses `quick-xml`, which is already in the dependency tree via
+`tauri-utils -> plist`; declaring it directly adds no new crate. Fetching goes
+through `documents::web_import::fetch_text_resource`, the same hardened path as
+web-page import, so there is exactly one implementation of the SSRF policy.
 
 ### 3.2 SentimentProvider
 
@@ -181,6 +199,8 @@ URL.
 | `rescore_sentiment_item` | Re-run the active engine on one item |
 | `link_sentiment_asset` / `unlink_sentiment_asset` | Manual instrument association |
 | `dismiss_sentiment_item` | Soft dismissal |
+| `list_news_feeds` / `save_news_feeds` | Read and persist RSS/Atom feed URLs |
+| `get_news_provider_status` | Which provider the next capture will use |
 
 All are registered in `lib.rs` and mirrored in `lib/desktop-api/sentiment.ts`
 with Zod schemas. `scripts/check-ipc-registration.mjs` enforces parity.
@@ -196,6 +216,14 @@ with Zod schemas. `scripts/check-ipc-registration.mjs` enforces parity.
   runs, and the rule that a scoring failure keeps the item.
 - `pages/sentiment/SentimentPage.test.tsx` — empty, success, error, capture, and
   "unscored is shown as unscored" states.
+- `providers::news::rss` — RSS and Atom parsing, entity and CDATA handling,
+  markup stripping, date formats, invalid-feed rejection, feed caps.
+- `services::news_feed_service` — URL validation, de-duplication, cap.
+- `services::sentiment_service_test` — configured feeds take precedence over
+  the fixture; an empty list falls back; an invalid stored feed surfaces a
+  validation error.
+- `pages/settings/NewsFeedSettings.test.tsx` — add, remove, save failure, load
+  failure.
 
 Run them with:
 
@@ -206,7 +234,12 @@ pnpm vitest run apps/desktop/src/pages/sentiment
 
 ## 8. Known gaps
 
-- No real news source yet; only the fixture provider is registered.
+- Feed discovery is not implemented: the user must supply a feed URL rather than
+  a site URL.
+- Only RSS 2.0 and Atom are parsed. JSON Feed is not supported.
+- Symbol matching is substring-based over entry text, so a ticker that also
+  appears as an ordinary word can produce false positives. The user reviews
+  before linking, so this is a capture-quality limit, not a correctness one.
 - Scoring is one HTTP call per item; batching is not implemented.
 - Local models are not implemented (Phase 2).
 - There is no cross-ticker aggregation or trend chart yet.

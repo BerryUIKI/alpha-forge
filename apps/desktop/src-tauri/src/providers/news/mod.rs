@@ -12,6 +12,10 @@
 // Phase 1 ships `FixtureNewsProvider` only. Real sources (news APIs, SEC EDGAR)
 // implement the same trait and are registered later; nothing downstream changes.
 
+pub mod rss;
+
+pub use rss::RssNewsProvider;
+
 use std::time::Duration;
 
 use async_trait::async_trait;

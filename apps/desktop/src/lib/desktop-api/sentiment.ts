@@ -198,3 +198,23 @@ export async function unlinkSentimentAsset(itemId: string, assetId: string): Pro
 export async function dismissSentimentItem(itemId: string): Promise<void> {
   await invoke("dismiss_sentiment_item", { itemId });
 }
+
+// --- News feed configuration -------------------------------------------------
+
+/** Configured RSS/Atom feed URLs. */
+export async function listNewsFeeds(): Promise<string[]> {
+  const response: unknown = await invoke("list_news_feeds");
+  return z.array(z.string()).parse(response);
+}
+
+/** Validates and persists the feed list, returning the normalised result. */
+export async function saveNewsFeeds(feeds: string[]): Promise<string[]> {
+  const response: unknown = await invoke("save_news_feeds", { feeds });
+  return z.array(z.string()).parse(response);
+}
+
+/** Provider that will be used for the next capture: "RSS", "FIXTURE", "NONE". */
+export async function getNewsProviderStatus(): Promise<string> {
+  const response: unknown = await invoke("get_news_provider_status");
+  return z.string().parse(response);
+}

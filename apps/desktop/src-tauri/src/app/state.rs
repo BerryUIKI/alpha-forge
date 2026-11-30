@@ -65,7 +65,7 @@ use crate::services::research_note_service::ResearchNoteService;
 use crate::services::research_project_service::ResearchProjectService;
 use crate::services::research_report_service::ResearchReportService;
 use crate::services::research_source_service::ResearchSourceService;
-use crate::services::sentiment_service::SentimentService;
+use crate::services::sentiment_service::{FeedUrlSource, SentimentService};
 use crate::services::settings_service::SettingsService;
 use crate::services::snapshot_service::SnapshotService;
 use crate::services::strategy_service::StrategyService;
@@ -127,6 +127,8 @@ pub struct AppState {
     pub proposal_service: ProposalService,
     /// Sentiment / narrative analysis (migration 0025)
     pub sentiment_service: SentimentService,
+    /// Settings repository, exposed for narrow settings-backed services.
+    pub settings_repo: Arc<SettingsRepository>,
 }
 
 impl AppState {
@@ -280,11 +282,17 @@ impl AppState {
         // which reads the same OpenAI key as the research provider.
         let sentiment_repository = Arc::new(SentimentRepository::new(db_pool.clone()));
         let sentiment_provider: Arc<dyn SentimentProvider> = Arc::new(LlmSentimentProvider::new()?);
+        // Feeds come from the user setting; the fixture corpus remains the
+        // fallback so the page is never empty on a fresh install.
+        let feed_source: Arc<dyn FeedUrlSource> = Arc::new(SettingsFeedSource {
+            settings: settings_repo.clone(),
+        });
         let sentiment_service = SentimentService::new(
             sentiment_repository,
             vec![Arc::new(FixtureNewsProvider::new())],
             sentiment_provider,
-        );
+        )
+        .with_feed_source(feed_source);
 
         Ok(Self {
             db_pool: db_pool.clone(),
@@ -337,6 +345,35 @@ impl AppState {
                 db_pool.clone(),
             )),
             sentiment_service,
+            settings_repo,
         })
     }
+}
+
+/// Reads configured news feed URLs from the settings repository.
+///
+/// Kept in the composition root so `SentimentService` stays free of the settings
+/// repository, and so a settings change is picked up on the next capture without
+/// rebuilding `AppState`.
+struct SettingsFeedSource {
+    settings: Arc<SettingsRepository>,
+}
+
+#[async_trait::async_trait]
+impl FeedUrlSource for SettingsFeedSource {
+    async fn feed_urls(&self) -> Result<Vec<String>, AppError> {
+        let raw = self
+            .settings
+            .get(crate::services::news_feed_service::NEWS_FEEDS_SETTING_KEY)
+            .await?;
+        Ok(raw
+            .as_deref()
+            .and_then(parse_feed_setting)
+            .unwrap_or_default())
+    }
+}
+
+/// A malformed stored setting reads as "no feeds" rather than failing capture.
+fn parse_feed_setting(raw: &str) -> Option<Vec<String>> {
+    serde_json::from_str::<Vec<String>>(raw).ok()
 }

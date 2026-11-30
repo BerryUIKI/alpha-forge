@@ -16,6 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Rewrote `docs/GIT_WORKFLOW.md` and `docs/BRANCH_PROTECTION.md` for trunk-based development; updated the branch rules in `AGENTS.md`, `CONTRIBUTING.md`, and `CLAUDE.md`.
 
 ### Added
+- **Sentiment capture from real RSS/Atom feeds:**
+  - Added `RssNewsProvider`, which captures from user-configured feed URLs and takes precedence over the offline fixture corpus when at least one feed is set.
+  - Added `fetch_text_resource` in `documents/web_import.rs` so feed fetching reuses the existing SSRF policy (HTTPS only, public host, 5 MB cap, bounded redirects) instead of duplicating it; `fetch_web_page` now delegates to it with unchanged behaviour.
+  - Added `news_feed_service` and the `list_news_feeds` / `save_news_feeds` / `get_news_provider_status` commands, plus a "Sentiment sources" section in Settings that shows the active source.
+  - Feed URLs are validated at write time, capped at 20, and de-duplicated; they are stored in the existing settings key-value table, so no new migration was needed.
+  - Parsing uses `quick-xml`, already present transitively via `tauri-utils -> plist`; no new crate was added.
 - **Sentiment / Narrative Analysis (舆情分析 — Phase 1):**
   - Added `apps/desktop/src/pages/sentiment`, a dedicated surface with summary cards (total / positive / negative / neutral / unscored / new today), a filterable item list, and a detail panel showing provenance, every score with its rationale, and linked instruments.
   - Added migration `0025_sentiment_analysis` with `sentiment_items` (unique `content_hash` per workspace for de-duplication), `sentiment_scores` (one row per item and engine, so LLM and local verdicts coexist), and `sentiment_item_assets`.

@@ -1086,6 +1086,16 @@ const messages = {
     sentimentFilterAll: "全部",
     sentimentScoreDisclosure: "情绪分数是分析判断，不是投资建议。是否调整论点置信度由你决定。",
     sentimentDismissConfirm: "忽略后该条目不再计入统计。确定忽略？",
+    newsFeedsTitle: "舆情数据源",
+    newsFeedsDescription: "为舆情抓取配置 RSS/Atom 订阅源。留空则使用内置演示数据。",
+    newsFeedsAdd: "添加",
+    newsFeedsAddPlaceholder: "https://example.com/feed.xml",
+    newsFeedsRemove: "移除",
+    newsFeedsEmpty: "尚未配置订阅源，当前使用内置演示数据。",
+    newsFeedsSaved: "订阅源已保存。",
+    newsFeedsInvalid: "订阅源无效：仅支持 HTTPS 公开地址，且不能重复。",
+    newsFeedsLoadFailed: "订阅源加载失败。",
+    newsFeedsActiveSource: "当前数据源",
   },
   en: {
     today: "Today",
@@ -2176,6 +2186,16 @@ const messages = {
     sentimentScoreDisclosure:
       "A sentiment score is an analytical judgement, not investment advice. Changing a thesis confidence stays your decision.",
     sentimentDismissConfirm: "Dismissed items stop counting in the summary. Dismiss this item?",
+    newsFeedsTitle: "Sentiment sources",
+    newsFeedsDescription: "Configure RSS/Atom feeds for sentiment capture. Leave empty to use the built-in demo data.",
+    newsFeedsAdd: "Add",
+    newsFeedsAddPlaceholder: "https://example.com/feed.xml",
+    newsFeedsRemove: "Remove",
+    newsFeedsEmpty: "No feeds configured. Built-in demo data is in use.",
+    newsFeedsSaved: "Feeds saved.",
+    newsFeedsInvalid: "Invalid feed: HTTPS public URLs only, and no duplicates.",
+    newsFeedsLoadFailed: "Feeds could not be loaded.",
+    newsFeedsActiveSource: "Active source",
   },
 } as const;
 
