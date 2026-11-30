@@ -130,8 +130,11 @@ declared there.
   table (`INSERT INTO _migrations (name)`). Files `0002`–`0006` are legacy and are deliberately not
   applied; `0022_proposals.sql` and `0023_theses_portfolio_asset_link.sql` exist on disk but are not
   referenced by the runner. A new migration therefore needs both the SQL file **and** a new
-  `apply_*` function wired into `database::migrations::run`. `pnpm test:smoke` additionally asserts
-  the `0001`–`0023` filename sequence is contiguous, so keep that numbering going.
+  `apply_*` function wired into `database::migrations::run`.
+- The next free migration number is **0026**. `0024_agent_task_status_constraint` and
+  `0025_sentiment_analysis` are both taken and applied; check `ls src-tauri/migrations | tail -3`
+  before picking a number. `pnpm test:smoke` asserts the `0001`–`0025` filename sequence is
+  contiguous, so raise that bound in `scripts/smoke-packaged-flows.mjs` with any new migration.
 - Migrations are append-only after release: never edit an applied migration (AGENTS.md §6).
 - Persisted-data changes ripple through migration → row type → domain model → repository → service
   → command → DTO → Zod schema → tests → docs.
