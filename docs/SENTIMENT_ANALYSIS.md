@@ -30,6 +30,24 @@ A sentiment score **never** changes an investment thesis on its own.
 
 This is the same boundary that governs the Goose proposal flow (AGENTS.md §15).
 
+### 2.1 The thesis cross-link
+
+The link runs in one direction only: the thesis page **reads** a count, and
+nothing flows back.
+
+- `get_sentiment_asset_digest(workspaceId, assetId, recentSince)` returns counts
+  of undismissed items linked to the thesis's `portfolio_asset_id`
+  (`SentimentAssetDigest`). It deliberately carries no score, no label verdict,
+  and no suggested delta.
+- `ThesisSentimentPrompt` renders those counts plus a link into
+  `/sentiment?assetId=…`. It has no control that writes confidence; the
+  confidence slider above it remains the only path, and it is the user's.
+- A dismissed item is excluded from the digest, so dismissal is final for the
+  prompt too rather than only for the sentiment page.
+- The digest window (`recentSince`) is supplied by the caller. Omitting it
+  returns `recent: 0` rather than an implied default, so the UI can never show
+  an "N new" figure it did not actually ask for.
+
 ## 3. Architecture
 
 ```
@@ -224,12 +242,17 @@ with Zod schemas. `scripts/check-ipc-registration.mjs` enforces parity.
   validation error.
 - `pages/settings/NewsFeedSettings.test.tsx` — add, remove, save failure, load
   failure.
+- `features/thesis/components/ThesisSentimentPrompt.test.tsx` — empty state,
+  counts and disclosure, deep-link href, load failure, and the negative
+  assertion that the prompt reads exactly one function and never writes a
+  confidence.
 
 Run them with:
 
 ```bash
 cargo test -p alpha-forge sentiment
 pnpm vitest run apps/desktop/src/pages/sentiment
+pnpm vitest run apps/desktop/src/features/thesis
 ```
 
 ## 8. Known gaps
@@ -243,5 +266,8 @@ pnpm vitest run apps/desktop/src/pages/sentiment
 - Scoring is one HTTP call per item; batching is not implemented.
 - Local models are not implemented (Phase 2).
 - There is no cross-ticker aggregation or trend chart yet.
+- The thesis prompt is a one-way read. There is no "attach this item as
+  evidence" action; a user who wants the item on the thesis record adds it
+  manually through the existing evidence form.
 - `watchlists` (`0001_initial.sql`) exists but is unreferenced; automatic
   per-watchlist capture is not wired.

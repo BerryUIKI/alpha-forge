@@ -9,11 +9,14 @@
  */
 
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Activity,
+  Filter,
   Plus,
   RefreshCw,
   WifiOff,
+  X,
 } from "lucide-react";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { EmptyState } from "@/components/common/EmptyState";
@@ -52,6 +55,10 @@ export function SentimentPage() {
   const { t } = useLocale();
   const workspaceId = useActiveWorkspaceId();
   const { isOnline } = useNetworkStatus();
+  // `?assetId=` is the deep link the thesis page uses. It is read-only here so
+  // the page can be opened fresh from a thesis without extra state plumbing.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const assetFilter = searchParams.get("assetId") ?? "";
 
   const [labelFilter, setLabelFilter] = useState<LabelFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -64,9 +71,19 @@ export function SentimentPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const filter = useMemo(
-    () => ({ label: labelFilter === "all" ? null : labelFilter }),
-    [labelFilter],
+    () => ({
+      assetId: assetFilter || null,
+      label: labelFilter === "all" ? null : labelFilter,
+    }),
+    [assetFilter, labelFilter],
   );
+
+  const clearAssetFilter = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete("assetId");
+    setSearchParams(next, { replace: true });
+    setSelectedId(null);
+  };
 
   const itemsQuery = useSentimentItems(workspaceId, filter);
   const summaryQuery = useSentimentSummary(workspaceId);
@@ -77,6 +94,12 @@ export function SentimentPage() {
 
   const items = itemsQuery.data ?? [];
   const selected = items.find((row) => row.item.id === selectedId) ?? null;
+  // Narrowing to one instrument empties the list whenever nothing is linked
+  // yet; that is a different situation from "no sentiment at all" and needs its
+  // own copy so the filter does not look broken.
+  const emptyState = assetFilter
+    ? { title: t("sentimentAssetFilterEmpty"), description: t("sentimentAssetFilterEmptyHint") }
+    : { title: t("sentimentNoItems"), description: t("sentimentNoItemsHint") };
 
   const handleCapture = () => {
     setNotice(null);
@@ -287,6 +310,24 @@ export function SentimentPage() {
 
           <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[minmax(280px,380px)_1fr]">
             <section aria-label={t("sentimentTitle")} className="min-h-0 space-y-3">
+              {assetFilter && (
+                <div className="flex items-center justify-between gap-2 rounded-md border bg-muted/40 px-3 py-2 text-xs">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Filter className="h-3 w-3" aria-hidden="true" />
+                    {t("sentimentAssetFilter")}:{" "}
+                    <span className="font-mono font-semibold">{assetFilter}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={clearAssetFilter}
+                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-accent"
+                    aria-label={t("sentimentAssetFilterClear")}
+                  >
+                    <X className="h-3 w-3" aria-hidden="true" />
+                    {t("sentimentAssetFilterClear")}
+                  </button>
+                </div>
+              )}
               <div className="flex items-center gap-2" role="group" aria-label={t("sentimentFilterLabel")}>
                 {(["all", "positive", "negative", "neutral"] as LabelFilter[]).map((value) => (
                   <button
@@ -309,8 +350,8 @@ export function SentimentPage() {
               {items.length === 0 ? (
                 <EmptyState
                   icon={<Activity className="h-8 w-8 text-muted-foreground" aria-hidden="true" />}
-                  title={t("sentimentNoItems")}
-                  description={t("sentimentNoItemsHint")}
+                  title={emptyState.title}
+                  description={emptyState.description}
                 />
               ) : (
                 <ul className="max-h-[60vh] space-y-2 overflow-y-auto pr-1">

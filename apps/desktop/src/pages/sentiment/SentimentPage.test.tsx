@@ -6,6 +6,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import { SentimentPage } from "./SentimentPage";
 import { desktopApi } from "@/lib/desktop-api";
 
@@ -72,11 +73,13 @@ const emptySummary = {
   dismissed: 0,
 };
 
-function renderPage() {
+function renderPage(initialPath = "/sentiment") {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
-      <SentimentPage />
+      <MemoryRouter initialEntries={[initialPath]}>
+        <SentimentPage />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -194,5 +197,35 @@ describe("SentimentPage", () => {
     expect(
       screen.getAllByText(/^Unscored$|^未打分$/).length,
     ).toBeGreaterThan(0);
+  });
+
+  it("filters to one instrument from the ?assetId= deep link", async () => {
+    vi.mocked(desktopApi.sentiment.getSentimentSummary).mockResolvedValue({
+      ...emptySummary,
+      total: 1,
+      neutral: 1,
+    });
+    vi.mocked(desktopApi.sentiment.listSentimentItems).mockResolvedValue([
+      { item: makeItem("item-1", "Linked headline"), score: makeScore("item-1", "neutral") },
+    ]);
+
+    renderPage("/sentiment?assetId=asset-7");
+
+    expect(await screen.findByText("Linked headline")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(desktopApi.sentiment.listSentimentItems).toHaveBeenCalledWith(
+        expect.objectContaining({ assetId: "asset-7" }),
+      ),
+    );
+    // The active filter must be visible and removable.
+    expect(screen.getByText("asset-7")).toBeInTheDocument();
+  });
+
+  it("explains an empty state caused by the instrument filter", async () => {
+    renderPage("/sentiment?assetId=asset-7");
+
+    expect(
+      await screen.findByText(/No sentiment for this instrument|该标的暂无舆情条目/i),
+    ).toBeInTheDocument();
   });
 });

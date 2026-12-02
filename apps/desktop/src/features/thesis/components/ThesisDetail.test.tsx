@@ -41,6 +41,9 @@ vi.mock("@/lib/desktop-api", () => ({
       startGooseAnalysis: vi.fn(),
       cancelGooseAnalysis: vi.fn(),
     },
+    sentiment: {
+      getSentimentAssetDigest: vi.fn(),
+    },
   },
 }));
 
@@ -73,6 +76,15 @@ describe("ThesisDetail & Agent Research Loop (Direction 3)", () => {
     vi.mocked(desktopApi.knowledgeGraph.listThesisKnowledgeLinks).mockResolvedValue([]);
     vi.mocked(desktopApi.knowledgeGraph.listKnowledgeEntities).mockResolvedValue([]);
     vi.mocked(desktopApi.financial.listActiveAssets).mockResolvedValue([]);
+    vi.mocked(desktopApi.sentiment.getSentimentAssetDigest).mockResolvedValue({
+      total: 0,
+      positive: 0,
+      negative: 0,
+      neutral: 0,
+      unscored: 0,
+      recent: 0,
+      latestRetrievedAt: null,
+    });
     vi.mocked(desktopApi.goose.checkGooseHealth).mockResolvedValue({
       healthy: true,
       shadow_mode_available: true,

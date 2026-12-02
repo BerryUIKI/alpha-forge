@@ -196,7 +196,7 @@ React (AgentPanel)
 
 ## Current IPC Command Families
 
-The application registers command families for system/settings, credentials, workspaces, Agent tasks, research, theses, knowledge graph, portfolio, financial management, market data, Artifacts, internal plugins, Options, Goose scaffolding, and sentiment analysis. Registration parity across all 189 commands is verified by `scripts/check-ipc-registration.mjs`.
+The application registers command families for system/settings, credentials, workspaces, Agent tasks, research, theses, knowledge graph, portfolio, financial management, market data, Artifacts, internal plugins, Options, Goose scaffolding, and sentiment analysis. Registration parity across all 193 commands is verified by `scripts/check-ipc-registration.mjs`.
 
 Current integration status:
 

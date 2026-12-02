@@ -213,6 +213,26 @@ pub struct SentimentSummary {
     pub dismissed: i64,
 }
 
+/// Counts of undismissed sentiment items linked to one instrument.
+///
+/// This is what lets an investment thesis say "N items point at this
+/// instrument" without the thesis layer reading the sentiment tables directly.
+/// It is a count, never a verdict: nothing here feeds `investment_theses.confidence`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SentimentAssetDigest {
+    pub total: i64,
+    pub positive: i64,
+    pub negative: i64,
+    pub neutral: i64,
+    pub unscored: i64,
+    /// Items retrieved at or after the `since` instant the caller supplied.
+    /// Zero when no `since` was given, so the field never implies a window that
+    /// was not asked for.
+    pub recent: i64,
+    /// Retrieval time of the most recent item, `None` when nothing matched.
+    pub latest_retrieved_at: Option<DateTime<Utc>>,
+}
+
 /// A sentiment item together with its scores and linked assets, as returned
 /// to the UI.
 #[derive(Debug, Clone, Serialize, Deserialize)]

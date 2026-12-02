@@ -8,12 +8,21 @@
 
 use chrono::{DateTime, Utc};
 use domain::sentiment::{
-    NewSentimentItem, SentimentEngine, SentimentItem, SentimentLabel, SentimentLanguage,
-    SentimentScore, SentimentSourceKind, SentimentSummary,
+    NewSentimentItem, SentimentAssetDigest, SentimentEngine, SentimentItem, SentimentLabel,
+    SentimentLanguage, SentimentScore, SentimentSourceKind, SentimentSummary,
 };
 use sqlx::SqlitePool;
 
 use crate::error::AppError;
+
+/// Timestamps are stored as RFC 3339 TEXT. A value that fails to parse is
+/// treated as absent rather than fabricated as "now", which is what the item
+/// rows did; a digest must not claim a freshness it cannot prove.
+fn parse_rfc3339(value: &str) -> Option<DateTime<Utc>> {
+    DateTime::parse_from_rfc3339(value)
+        .ok()
+        .map(|parsed| parsed.with_timezone(&Utc))
+}
 
 /// Filters accepted by `list_items`. All fields are optional and combine with AND.
 #[derive(Debug, Clone, Default)]
@@ -387,6 +396,65 @@ impl SentimentRepository {
         Ok(())
     }
 
+    /// Aggregate counts for the items linked to one instrument.
+    ///
+    /// Dismissed items are excluded everywhere: a dismissed item is one the user
+    /// decided is noise, and counting it in a thesis prompt would resurrect it.
+    /// `since` only affects `recent`; the label counts always cover all time.
+    pub async fn digest_for_asset(
+        &self,
+        workspace_id: &str,
+        asset_id: &str,
+        since: Option<DateTime<Utc>>,
+    ) -> Result<SentimentAssetDigest, AppError> {
+        let workspace_id = workspace_id.trim();
+        if workspace_id.is_empty() {
+            return Err(AppError::Validation(
+                "A workspace id is required for a sentiment digest".to_string(),
+            ));
+        }
+        if asset_id.trim().is_empty() {
+            return Err(AppError::Validation(
+                "An asset id is required for a sentiment digest".to_string(),
+            ));
+        }
+
+        let since = since.map(|value| value.to_rfc3339());
+        let row = sqlx::query_as::<_, DigestRow>(
+            "SELECT \
+               COUNT(*) AS total, \
+               COALESCE(SUM(CASE WHEN s.label = 'positive' THEN 1 ELSE 0 END), 0) AS positive, \
+               COALESCE(SUM(CASE WHEN s.label = 'negative' THEN 1 ELSE 0 END), 0) AS negative, \
+               COALESCE(SUM(CASE WHEN s.label = 'neutral' THEN 1 ELSE 0 END), 0) AS neutral, \
+               COALESCE(SUM(CASE WHEN s.item_id IS NULL THEN 1 ELSE 0 END), 0) AS unscored, \
+               COALESCE(SUM(CASE WHEN ? IS NOT NULL AND i.retrieved_at >= ? THEN 1 ELSE 0 END), 0) AS recent, \
+               MAX(i.retrieved_at) AS latest_retrieved_at \
+             FROM sentiment_items i \
+             JOIN sentiment_item_assets lia ON lia.item_id = i.id AND lia.asset_id = ? \
+             LEFT JOIN sentiment_scores s ON s.id = ( \
+               SELECT id FROM sentiment_scores WHERE item_id = i.id \
+               ORDER BY CASE engine WHEN 'llm' THEN 0 WHEN 'local' THEN 1 ELSE 2 END LIMIT 1) \
+             WHERE i.workspace_id = ? AND i.dismissed_at IS NULL",
+        )
+        .bind(&since)
+        .bind(&since)
+        .bind(asset_id.trim())
+        .bind(workspace_id)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(|e| AppError::Internal(format!("Failed to build sentiment digest: {e}")))?;
+
+        Ok(SentimentAssetDigest {
+            total: row.total,
+            positive: row.positive,
+            negative: row.negative,
+            neutral: row.neutral,
+            unscored: row.unscored,
+            recent: row.recent,
+            latest_retrieved_at: row.latest_retrieved_at.as_deref().and_then(parse_rfc3339),
+        })
+    }
+
     pub async fn summary(&self, workspace_id: &str) -> Result<SentimentSummary, AppError> {
         if workspace_id.trim().is_empty() {
             return Err(AppError::Validation(
@@ -522,4 +590,15 @@ struct SummaryRow {
     neutral: i64,
     unscored: i64,
     today: i64,
+}
+
+#[derive(sqlx::FromRow)]
+struct DigestRow {
+    total: i64,
+    positive: i64,
+    negative: i64,
+    neutral: i64,
+    unscored: i64,
+    recent: i64,
+    latest_retrieved_at: Option<String>,
 }

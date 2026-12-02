@@ -447,6 +447,23 @@ sentiment_item_assets {
 
 Linking an item to an instrument is always user-initiated.
 
+### Sentiment Asset Digest (derived, not stored)
+
+The thesis page shows "N items reference this instrument". That figure is a
+query over `sentiment_items` + `sentiment_item_assets` + `sentiment_scores`, not
+a table:
+
+- it joins on the thesis's `portfolio_asset_id`;
+- it excludes dismissed items;
+- it returns label counts, an unscored count, an optional `recent` count for a
+  caller-supplied window, and the latest `retrieved_at`;
+- it returns no score, so the thesis surface cannot derive a confidence change
+  from it.
+
+There is deliberately no denormalised counter: the counts are cheap to compute
+and a stale counter on the thesis row would be a second source of truth for the
+same facts.
+
 ## Design Rules
 
 - UUIDs for all primary keys.

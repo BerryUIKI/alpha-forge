@@ -29,6 +29,8 @@ export const SENTIMENT_KEYS = {
     ] as const,
   summary: (workspaceId: string) =>
     [...SENTIMENT_KEYS.all, "summary", workspaceId] as const,
+  assetDigest: (workspaceId: string, assetId: string) =>
+    [...SENTIMENT_KEYS.all, "asset-digest", workspaceId, assetId] as const,
   item: (itemId: string) => [...SENTIMENT_KEYS.all, "item", itemId] as const,
 };
 
@@ -67,6 +69,25 @@ export function useSentimentSummary(workspaceId: string) {
   });
 }
 
+/**
+ * Counts of items linked to one instrument, for the thesis page.
+ *
+ * The window is a parameter so the caller — not this hook — decides how "recent"
+ * is defined; passing `null` returns `recent: 0` instead of an implied default.
+ */
+export function useSentimentAssetDigest(
+  workspaceId: string,
+  assetId: string | null | undefined,
+  recentSince: string | null = null,
+) {
+  return useQuery({
+    queryKey: SENTIMENT_KEYS.assetDigest(workspaceId, assetId ?? ""),
+    queryFn: () =>
+      desktopApi.sentiment.getSentimentAssetDigest(workspaceId, assetId as string, recentSince),
+    enabled: Boolean(workspaceId) && Boolean(assetId),
+  });
+}
+
 export function useSentimentItem(itemId: string | null) {
   return useQuery({
     queryKey: SENTIMENT_KEYS.item(itemId ?? ""),
@@ -81,6 +102,11 @@ function useInvalidateSentiment(workspaceId: string) {
   return (itemId?: string) => {
     void queryClient.invalidateQueries({ queryKey: SENTIMENT_KEYS.lists(workspaceId) });
     void queryClient.invalidateQueries({ queryKey: SENTIMENT_KEYS.summary(workspaceId) });
+    // The thesis page's digest is derived from the same rows, so it must not
+    // keep showing pre-write counts.
+    void queryClient.invalidateQueries({
+      queryKey: [...SENTIMENT_KEYS.all, "asset-digest", workspaceId],
+    });
     if (itemId) {
       void queryClient.invalidateQueries({ queryKey: SENTIMENT_KEYS.item(itemId) });
     }

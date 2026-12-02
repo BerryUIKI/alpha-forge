@@ -13,8 +13,8 @@ use std::sync::Arc;
 
 use chrono::Utc;
 use domain::sentiment::{
-    NewSentimentItem, SentimentEngine, SentimentItem, SentimentItemDetail, SentimentLanguage,
-    SentimentSourceKind, SentimentSummary,
+    NewSentimentItem, SentimentAssetDigest, SentimentEngine, SentimentItem, SentimentItemDetail,
+    SentimentLanguage, SentimentSourceKind, SentimentSummary,
 };
 use sha2::{Digest, Sha256};
 
@@ -234,6 +234,23 @@ impl SentimentService {
 
     pub async fn summary(&self, workspace_id: &str) -> Result<SentimentSummary, AppError> {
         self.repository.summary(workspace_id).await
+    }
+
+    /// Counts of items linked to one instrument, for the thesis page prompt.
+    ///
+    /// `since` limits the `recent` count only. This is deliberately the only
+    /// sentiment read the thesis surface is allowed: it returns counts and a
+    /// timestamp, so the thesis UI can say "N items point here" without ever
+    /// importing a score into a confidence calculation (AGENTS.md §15).
+    pub async fn asset_digest(
+        &self,
+        workspace_id: &str,
+        asset_id: &str,
+        since: Option<chrono::DateTime<Utc>>,
+    ) -> Result<SentimentAssetDigest, AppError> {
+        self.repository
+            .digest_for_asset(workspace_id, asset_id, since)
+            .await
     }
 
     pub async fn detail(&self, item_id: &str) -> Result<SentimentItemDetail, AppError> {

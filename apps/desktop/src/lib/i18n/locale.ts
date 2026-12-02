@@ -1084,6 +1084,10 @@ const messages = {
     sentimentOffline: "当前离线，仅显示已保存的条目",
     sentimentFilterLabel: "情绪",
     sentimentFilterAll: "全部",
+    sentimentAssetFilter: "标的",
+    sentimentAssetFilterClear: "清除",
+    sentimentAssetFilterEmpty: "该标的暂无舆情条目",
+    sentimentAssetFilterEmptyHint: "清除标的筛选以查看全部条目，或先抓取一次最新舆情。",
     sentimentScoreDisclosure: "情绪分数是分析判断，不是投资建议。是否调整论点置信度由你决定。",
     sentimentDismissConfirm: "忽略后该条目不再计入统计。确定忽略？",
     newsFeedsTitle: "舆情数据源",
@@ -1096,6 +1100,19 @@ const messages = {
     newsFeedsInvalid: "订阅源无效：仅支持 HTTPS 公开地址，且不能重复。",
     newsFeedsLoadFailed: "订阅源加载失败。",
     newsFeedsActiveSource: "当前数据源",
+    thesisSentimentTitle: "关联舆情",
+    thesisSentimentDescription:
+      "与该论点关联标的相关的外部叙事条目数。情绪分数仅供参考，是否调整置信度由你决定。",
+    thesisSentimentTotal: "共 {total} 条",
+    thesisSentimentBreakdown: "正面 {positive} · 中性 {neutral} · 负面 {negative}",
+    thesisSentimentRecent: "近 {days} 天新增 {count} 条",
+    thesisSentimentLatest: "最近抓取：{time}",
+    thesisSentimentUnscored: "{count} 条尚未打分",
+    thesisSentimentView: "查看舆情",
+    thesisSentimentNoLinkedAsset: "该论点尚未关联标的，关联后即可看到相关舆情。",
+    thesisSentimentEmpty: "暂无与该标的相关的舆情条目。",
+    thesisSentimentLoadFailed: "关联舆情加载失败",
+    thesisSentimentDisclosure: "情绪分数不会自动改变论点置信度。",
   },
   en: {
     today: "Today",
@@ -2183,6 +2200,11 @@ const messages = {
     sentimentOffline: "You are offline. Showing saved items only.",
     sentimentFilterLabel: "Sentiment",
     sentimentFilterAll: "All",
+    sentimentAssetFilter: "Instrument",
+    sentimentAssetFilterClear: "Clear",
+    sentimentAssetFilterEmpty: "No sentiment for this instrument",
+    sentimentAssetFilterEmptyHint:
+      "Clear the instrument filter to see everything, or capture the latest items first.",
     sentimentScoreDisclosure:
       "A sentiment score is an analytical judgement, not investment advice. Changing a thesis confidence stays your decision.",
     sentimentDismissConfirm: "Dismissed items stop counting in the summary. Dismiss this item?",
@@ -2196,6 +2218,21 @@ const messages = {
     newsFeedsInvalid: "Invalid feed: HTTPS public URLs only, and no duplicates.",
     newsFeedsLoadFailed: "Feeds could not be loaded.",
     newsFeedsActiveSource: "Active source",
+    thesisSentimentTitle: "Related sentiment",
+    thesisSentimentDescription:
+      "External narrative captured for the instrument linked to this thesis. Scores are informational; changing confidence stays your decision.",
+    thesisSentimentTotal: "{total} item(s)",
+    thesisSentimentBreakdown: "Positive {positive} · Neutral {neutral} · Negative {negative}",
+    thesisSentimentRecent: "{count} new in the last {days} days",
+    thesisSentimentLatest: "Last retrieved: {time}",
+    thesisSentimentUnscored: "{count} not scored yet",
+    thesisSentimentView: "Open sentiment",
+    thesisSentimentNoLinkedAsset:
+      "This thesis has no linked instrument. Link one to see related narrative.",
+    thesisSentimentEmpty: "No sentiment items reference this instrument yet.",
+    thesisSentimentLoadFailed: "Related sentiment could not be loaded",
+    thesisSentimentDisclosure:
+      "Sentiment scores never change thesis confidence automatically.",
   },
 } as const;
 

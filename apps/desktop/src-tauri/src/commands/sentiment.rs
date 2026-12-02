@@ -138,6 +138,38 @@ pub struct ListSentimentInput {
     pub offset: Option<i64>,
 }
 
+/// Counts of undismissed items linked to one instrument.
+///
+/// Shaped for the thesis page prompt: counts plus a timestamp, never a score
+/// that could be mistaken for a recommendation.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SentimentAssetDigestDto {
+    pub total: i64,
+    pub positive: i64,
+    pub negative: i64,
+    pub neutral: i64,
+    pub unscored: i64,
+    /// Items retrieved at or after the requested window; zero when no window
+    /// was asked for.
+    pub recent: i64,
+    pub latest_retrieved_at: Option<String>,
+}
+
+impl From<domain::sentiment::SentimentAssetDigest> for SentimentAssetDigestDto {
+    fn from(digest: domain::sentiment::SentimentAssetDigest) -> Self {
+        Self {
+            total: digest.total,
+            positive: digest.positive,
+            negative: digest.negative,
+            neutral: digest.neutral,
+            unscored: digest.unscored,
+            recent: digest.recent,
+            latest_retrieved_at: digest.latest_retrieved_at.map(|value| value.to_rfc3339()),
+        }
+    }
+}
+
 fn to_dto(detail: domain::sentiment::SentimentItemDetail) -> SentimentItemDetailDto {
     SentimentItemDetailDto {
         item: detail.item.into(),
@@ -207,6 +239,39 @@ pub async fn get_sentiment_summary(
     state: State<'_, AppState>,
 ) -> Result<SentimentSummary, AppError> {
     state.sentiment_service.summary(&workspace_id).await
+}
+
+/// Counts of undismissed sentiment items linked to one instrument.
+///
+/// `recent_since` (RFC 3339) restricts only the `recent` count; passing `None`
+/// returns `recent: 0` rather than guessing a window. Read-only, and the only
+/// sentiment call the thesis surface makes.
+#[tauri::command]
+pub async fn get_sentiment_asset_digest(
+    workspace_id: String,
+    asset_id: String,
+    recent_since: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<SentimentAssetDigestDto, AppError> {
+    let since = match recent_since
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+    {
+        Some(raw) => Some(DateTime::parse_from_rfc3339(raw).map_err(|_| {
+            AppError::Validation("recent_since must be an RFC 3339 timestamp".to_string())
+        })?),
+        None => None,
+    };
+    let digest = state
+        .sentiment_service
+        .asset_digest(
+            &workspace_id,
+            &asset_id,
+            since.map(|value| value.with_timezone(&Utc)),
+        )
+        .await?;
+    Ok(digest.into())
 }
 
 /// Imports a web page by URL. The URL is fetched through the existing hardened
