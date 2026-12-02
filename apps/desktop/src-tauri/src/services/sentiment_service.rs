@@ -23,7 +23,7 @@ use crate::database::repositories::sentiment_repository::{
 };
 use crate::documents::web_import::fetch_web_page;
 use crate::error::AppError;
-use crate::providers::news::{NewsProvider, NewsQuery, RawNewsItem};
+use crate::providers::news::{NewsProvider, NewsQuery, RawNewsItem, RssNewsProvider};
 use crate::providers::sentiment::{ScoreInput, SentimentProvider};
 
 /// Maximum characters of body text kept for scoring and display. Providers can
@@ -63,6 +63,19 @@ pub struct SentimentService {
     repository: Arc<SentimentRepository>,
     news_providers: Vec<Arc<dyn NewsProvider>>,
     sentiment_provider: Arc<dyn SentimentProvider>,
+    /// Optional dynamic source of feed URLs (the user setting). When present,
+    /// an RSS provider is rebuilt per capture so a settings change applies
+    /// without restarting the application.
+    feed_source: Option<Arc<dyn FeedUrlSource>>,
+}
+
+/// Supplies the currently configured feed URLs.
+///
+/// A trait rather than a concrete type so tests can inject a fixed list and so
+/// the service layer does not depend on the settings repository.
+#[async_trait::async_trait]
+pub trait FeedUrlSource: Send + Sync {
+    async fn feed_urls(&self) -> Result<Vec<String>, AppError>;
 }
 
 impl SentimentService {
@@ -78,7 +91,39 @@ impl SentimentService {
             repository,
             news_providers,
             sentiment_provider,
+            feed_source: None,
         }
+    }
+
+    /// Attaches a dynamic feed source. When the configured list is non-empty it
+    /// takes precedence over the static providers passed to `new`.
+    pub fn with_feed_source(mut self, source: Arc<dyn FeedUrlSource>) -> Self {
+        self.feed_source = Some(source);
+        self
+    }
+
+    /// Resolves the providers for one capture. Configured feeds win because a
+    /// user who entered a feed expects that feed, not the fixture corpus.
+    async fn resolve_news_providers(&self) -> Result<Vec<Arc<dyn NewsProvider>>, AppError> {
+        if let Some(source) = &self.feed_source {
+            let feeds = source.feed_urls().await?;
+            if !feeds.is_empty() {
+                let provider = RssNewsProvider::new(feeds)?;
+                if provider.is_configured() {
+                    return Ok(vec![Arc::new(provider)]);
+                }
+            }
+        }
+        Ok(self.news_providers.clone())
+    }
+
+    /// Provider id that would be used for the next capture, for diagnostics.
+    pub async fn active_news_provider_id(&self) -> Result<Option<&'static str>, AppError> {
+        Ok(self
+            .resolve_news_providers()
+            .await?
+            .first()
+            .map(|provider| provider.id()))
     }
 
     /// The provider that will be used for the next fetch.
@@ -103,8 +148,9 @@ impl SentimentService {
         score_new_items: bool,
     ) -> Result<CaptureReport, AppError> {
         let workspace_id = require_workspace(workspace_id)?;
-        let provider = self
-            .active_news_provider()
+        let providers = self.resolve_news_providers().await?;
+        let provider = providers
+            .first()
             .ok_or_else(|| AppError::Internal("No news provider is registered".to_string()))?;
 
         let query = NewsQuery::new(symbols).with_limit(NewsQuery::MAX_LIMIT);

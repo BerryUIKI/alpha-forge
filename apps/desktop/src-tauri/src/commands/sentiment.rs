@@ -15,6 +15,7 @@ use tauri::State;
 use crate::app::state::AppState;
 use crate::database::repositories::sentiment_repository::SentimentFilter;
 use crate::error::AppError;
+use crate::services::news_feed_service::NewsFeedService;
 use crate::services::sentiment_service::CaptureReport;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -278,4 +279,31 @@ pub async fn dismiss_sentiment_item(
     state: State<'_, AppState>,
 ) -> Result<(), AppError> {
     state.sentiment_service.dismiss(&item_id).await
+}
+
+#[tauri::command]
+pub async fn list_news_feeds(state: State<'_, AppState>) -> Result<Vec<String>, AppError> {
+    NewsFeedService::new(&state.settings_service).list().await
+}
+
+#[tauri::command]
+pub async fn save_news_feeds(
+    feeds: Vec<String>,
+    state: State<'_, AppState>,
+) -> Result<Vec<String>, AppError> {
+    NewsFeedService::new(&state.settings_service)
+        .save(feeds)
+        .await
+}
+
+/// Which provider would be used for the next capture, so the UI can tell the
+/// user whether they are seeing a real feed or the offline fixture.
+#[tauri::command]
+pub async fn get_news_provider_status(state: State<'_, AppState>) -> Result<String, AppError> {
+    Ok(state
+        .sentiment_service
+        .active_news_provider_id()
+        .await?
+        .unwrap_or("NONE")
+        .to_string())
 }

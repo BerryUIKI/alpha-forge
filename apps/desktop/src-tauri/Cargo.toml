@@ -29,6 +29,10 @@ tokio.workspace = true
 tokio-util = "0.7"
 serde.workspace = true
 serde_json.workspace = true
+# Already present transitively via tauri-utils -> plist; declaring it directly
+# adds no new crate to the build. Used only for RSS/Atom parsing in the news
+# provider.
+quick-xml = { version = "0.41", features = ["serialize"] }
 tracing.workspace = true
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 async-trait = "0.1"

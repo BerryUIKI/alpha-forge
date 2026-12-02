@@ -26,12 +26,19 @@ const demoDataMock = vi.hoisted(() => ({
   seedDemoData: vi.fn(),
 }));
 
+const sentimentMock = vi.hoisted(() => ({
+  listNewsFeeds: vi.fn().mockResolvedValue([]),
+  saveNewsFeeds: vi.fn().mockResolvedValue([]),
+  getNewsProviderStatus: vi.fn().mockResolvedValue("FIXTURE"),
+}));
+
 vi.mock("@/lib/desktop-api", () => ({
   desktopApi: {
     credentials: credentialsMock,
     plugins: pluginsMock,
     settings: settingsMock,
     system: systemMock,
+    sentiment: sentimentMock,
   },
 }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));

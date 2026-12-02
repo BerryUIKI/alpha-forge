@@ -20,7 +20,7 @@ mod tests {
         NewsProvider, NewsProviderCapabilities, NewsQuery, NewsRateLimit, RawNewsItem,
     };
     use crate::providers::sentiment::{ScoreInput, ScoreOutput, SentimentProvider};
-    use crate::services::sentiment_service::SentimentService;
+    use crate::services::sentiment_service::{FeedUrlSource, SentimentService};
 
     async fn setup_test_db() -> SqlitePool {
         let pool = SqlitePool::connect(":memory:").await.unwrap();
@@ -407,5 +407,68 @@ mod tests {
                 .map(|provider| provider.priority()),
             Some(1)
         );
+    }
+
+    struct FixedFeedSource(Vec<String>);
+
+    #[async_trait]
+    impl FeedUrlSource for FixedFeedSource {
+        async fn feed_urls(&self) -> Result<Vec<String>, AppError> {
+            Ok(self.0.clone())
+        }
+    }
+
+    #[tokio::test]
+    async fn configured_feeds_take_precedence_over_the_static_provider() {
+        let pool = setup_test_db().await;
+        let service = SentimentService::new(
+            Arc::new(SentimentRepository::new(pool)),
+            vec![Arc::new(StubNewsProvider { items: Vec::new() })],
+            Arc::new(StubSentimentProvider { fail: false }),
+        )
+        .with_feed_source(Arc::new(FixedFeedSource(vec![
+            "https://example.com/feed.xml".to_string(),
+        ])));
+
+        assert_eq!(
+            service.active_news_provider_id().await.unwrap(),
+            Some("RSS"),
+            "a configured feed must win over the fixture corpus"
+        );
+    }
+
+    #[tokio::test]
+    async fn empty_feed_configuration_falls_back_to_the_static_provider() {
+        let pool = setup_test_db().await;
+        let service = SentimentService::new(
+            Arc::new(SentimentRepository::new(pool)),
+            vec![Arc::new(StubNewsProvider { items: Vec::new() })],
+            Arc::new(StubSentimentProvider { fail: false }),
+        )
+        .with_feed_source(Arc::new(FixedFeedSource(Vec::new())));
+
+        assert_eq!(
+            service.active_news_provider_id().await.unwrap(),
+            Some("STUB")
+        );
+    }
+
+    #[tokio::test]
+    async fn invalid_stored_feed_surfaces_a_validation_error() {
+        let pool = setup_test_db().await;
+        let service = SentimentService::new(
+            Arc::new(SentimentRepository::new(pool)),
+            vec![Arc::new(StubNewsProvider { items: Vec::new() })],
+            Arc::new(StubSentimentProvider { fail: false }),
+        )
+        .with_feed_source(Arc::new(FixedFeedSource(vec![
+            "http://insecure.test/feed".to_string()
+        ])));
+
+        let error = service
+            .active_news_provider_id()
+            .await
+            .expect_err("an invalid stored feed must be reported");
+        assert_eq!(error.code(), "VALIDATION");
     }
 }

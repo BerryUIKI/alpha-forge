@@ -283,6 +283,9 @@ pub fn run() {
             commands::sentiment::link_sentiment_asset,
             commands::sentiment::unlink_sentiment_asset,
             commands::sentiment::dismiss_sentiment_item,
+            commands::sentiment::list_news_feeds,
+            commands::sentiment::save_news_feeds,
+            commands::sentiment::get_news_provider_status,
         ])
         .run(tauri::generate_context!())
         .expect("failed to launch AlphaForge");
