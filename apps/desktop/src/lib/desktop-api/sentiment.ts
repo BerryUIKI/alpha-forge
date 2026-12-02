@@ -100,6 +100,24 @@ export const CaptureSentimentReportSchema = z
   .strict();
 export type CaptureSentimentReport = z.infer<typeof CaptureSentimentReportSchema>;
 
+/**
+ * Counts of undismissed items linked to one instrument. Deliberately carries no
+ * score: the thesis page shows "N items point here" and never derives a
+ * confidence change from it.
+ */
+export const SentimentAssetDigestSchema = z
+  .object({
+    total: z.number().int().min(0),
+    positive: z.number().int().min(0),
+    negative: z.number().int().min(0),
+    neutral: z.number().int().min(0),
+    unscored: z.number().int().min(0),
+    recent: z.number().int().min(0),
+    latestRetrievedAt: z.string().nullable(),
+  })
+  .strict();
+export type SentimentAssetDigest = z.infer<typeof SentimentAssetDigestSchema>;
+
 export interface ListSentimentParams {
   workspaceId: string;
   assetId?: string | null;
@@ -152,6 +170,25 @@ export async function getSentimentItem(itemId: string): Promise<SentimentItemDet
 export async function getSentimentSummary(workspaceId: string): Promise<SentimentSummary> {
   const response: unknown = await invoke("get_sentiment_summary", { workspaceId });
   return SentimentSummarySchema.parse(response);
+}
+
+/**
+ * Counts for the items linked to one instrument.
+ *
+ * `recentSince` is an RFC 3339 timestamp; it only affects `recent`. Omitting it
+ * yields `recent: 0` rather than an implied default window.
+ */
+export async function getSentimentAssetDigest(
+  workspaceId: string,
+  assetId: string,
+  recentSince: string | null = null,
+): Promise<SentimentAssetDigest> {
+  const response: unknown = await invoke("get_sentiment_asset_digest", {
+    workspaceId,
+    assetId,
+    recentSince,
+  });
+  return SentimentAssetDigestSchema.parse(response);
 }
 
 export async function importSentimentUrl(

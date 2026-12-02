@@ -26,6 +26,7 @@ import { useListActiveAssets } from "@/features/portfolio/hooks/useFinancialData
 import { useLocale } from "@/lib/i18n/useLocale";
 import { formatMessage } from "@/lib/i18n/locale";
 import { ShadowAnalysis } from "@/features/goose";
+import { ThesisSentimentPrompt } from "./ThesisSentimentPrompt";
 
 interface ThesisDetailProps {
   thesis: InvestmentThesis;
@@ -338,6 +339,16 @@ export function ThesisDetail({ thesis, onDeleted }: ThesisDetailProps) {
               {t("link")}
             </button>
           </div>
+        )}
+        {thesis.portfolioAssetId ? (
+          <div className="mt-3">
+            <ThesisSentimentPrompt
+              workspaceId={thesis.workspaceId}
+              assetId={thesis.portfolioAssetId}
+            />
+          </div>
+        ) : (
+          <p className="mt-3 text-xs text-muted-foreground">{t("thesisSentimentNoLinkedAsset")}</p>
         )}
       </div>
       <div className="border-t border-border pt-4">

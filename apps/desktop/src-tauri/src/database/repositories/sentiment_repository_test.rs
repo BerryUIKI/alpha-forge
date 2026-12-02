@@ -2,6 +2,7 @@
 
 #[cfg(test)]
 mod tests {
+    use chrono::Utc;
     use sqlx::SqlitePool;
 
     use crate::database::repositories::sentiment_repository::{
@@ -377,6 +378,148 @@ mod tests {
             repo.list_items(SentimentFilter::for_workspace("  "))
                 .await
                 .expect_err("blank workspace must fail")
+                .code(),
+            "VALIDATION"
+        );
+    }
+
+    #[tokio::test]
+    async fn digest_counts_only_items_linked_to_the_asset() {
+        let repo = SentimentRepository::new(setup_test_db().await);
+        let linked = repo
+            .insert_if_new(item("h1", "Linked positive"))
+            .await
+            .unwrap()
+            .unwrap();
+        let other = repo
+            .insert_if_new(item("h2", "Unlinked negative"))
+            .await
+            .unwrap()
+            .unwrap();
+
+        repo.upsert_score(
+            &linked.id,
+            SentimentEngine::Llm,
+            None,
+            SentimentLabel::Positive,
+            80,
+            "Demand strong.",
+        )
+        .await
+        .unwrap();
+        repo.upsert_score(
+            &other.id,
+            SentimentEngine::Llm,
+            None,
+            SentimentLabel::Negative,
+            70,
+            "Guidance cut.",
+        )
+        .await
+        .unwrap();
+        repo.link_asset(&linked.id, "asset-1").await.unwrap();
+
+        let digest = repo
+            .digest_for_asset("ws-1", "asset-1", None)
+            .await
+            .expect("digest must succeed");
+
+        assert_eq!(digest.total, 1, "unlinked items must not count");
+        assert_eq!(digest.positive, 1);
+        assert_eq!(digest.negative, 0, "another asset's item must not leak in");
+        assert_eq!(digest.unscored, 0);
+        assert!(digest.latest_retrieved_at.is_some());
+        assert_eq!(
+            digest.recent, 0,
+            "no window asked for means no recent count"
+        );
+    }
+
+    #[tokio::test]
+    async fn digest_excludes_dismissed_items() {
+        let repo = SentimentRepository::new(setup_test_db().await);
+        let kept = repo
+            .insert_if_new(item("h1", "Kept"))
+            .await
+            .unwrap()
+            .unwrap();
+        let hidden = repo
+            .insert_if_new(item("h2", "Dismissed"))
+            .await
+            .unwrap()
+            .unwrap();
+        repo.link_asset(&kept.id, "asset-1").await.unwrap();
+        repo.link_asset(&hidden.id, "asset-1").await.unwrap();
+        repo.dismiss(&hidden.id).await.unwrap();
+
+        let digest = repo
+            .digest_for_asset("ws-1", "asset-1", None)
+            .await
+            .unwrap();
+        assert_eq!(digest.total, 1, "a dismissed item must not be resurrected");
+        assert_eq!(digest.unscored, 1);
+    }
+
+    #[tokio::test]
+    async fn digest_recent_only_counts_items_inside_the_window() {
+        let repo = SentimentRepository::new(setup_test_db().await);
+        let old = repo
+            .insert_if_new(item("h1", "Old"))
+            .await
+            .unwrap()
+            .unwrap();
+        let fresh = repo
+            .insert_if_new(item("h2", "Fresh"))
+            .await
+            .unwrap()
+            .unwrap();
+        repo.link_asset(&old.id, "asset-1").await.unwrap();
+        repo.link_asset(&fresh.id, "asset-1").await.unwrap();
+
+        // Every row is inserted with retrieved_at = now, so a window that starts
+        // in the future matches none and one in the past matches both.
+        let future = Utc::now() + chrono::Duration::hours(1);
+        let past = Utc::now() - chrono::Duration::hours(1);
+
+        let none = repo
+            .digest_for_asset("ws-1", "asset-1", Some(future))
+            .await
+            .unwrap();
+        assert_eq!(none.recent, 0);
+        assert_eq!(none.total, 2, "the window must not shrink the label counts");
+
+        let both = repo
+            .digest_for_asset("ws-1", "asset-1", Some(past))
+            .await
+            .unwrap();
+        assert_eq!(both.recent, 2);
+    }
+
+    #[tokio::test]
+    async fn digest_reports_zero_for_an_unknown_asset() {
+        let repo = SentimentRepository::new(setup_test_db().await);
+        let digest = repo
+            .digest_for_asset("ws-1", "asset-2", None)
+            .await
+            .expect("an unknown asset is not an error");
+        assert_eq!(digest.total, 0);
+        assert!(digest.latest_retrieved_at.is_none());
+    }
+
+    #[tokio::test]
+    async fn digest_rejects_blank_inputs() {
+        let repo = SentimentRepository::new(setup_test_db().await);
+        assert_eq!(
+            repo.digest_for_asset("  ", "asset-1", None)
+                .await
+                .expect_err("blank workspace must fail")
+                .code(),
+            "VALIDATION"
+        );
+        assert_eq!(
+            repo.digest_for_asset("ws-1", "  ", None)
+                .await
+                .expect_err("blank asset must fail")
                 .code(),
             "VALIDATION"
         );

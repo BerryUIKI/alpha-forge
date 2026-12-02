@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Rewrote `docs/GIT_WORKFLOW.md` and `docs/BRANCH_PROTECTION.md` for trunk-based development; updated the branch rules in `AGENTS.md`, `CONTRIBUTING.md`, and `CLAUDE.md`.
 
 ### Added
+- **Thesis ↔ sentiment cross-link:**
+  - Added `get_sentiment_asset_digest`, which returns counts of undismissed sentiment items linked to one instrument. It carries no score, so the thesis surface cannot derive a confidence change from it.
+  - The thesis detail page now shows a "Related sentiment" panel (counts, the last 7 days' new items, unscored items, last retrieval time) and links into `/sentiment?assetId=…`.
+  - The sentiment page honours that `?assetId=` deep link with a visible, removable instrument filter and an empty state specific to the filter.
+  - `SentimentService::asset_digest` is the only sentiment read the thesis surface performs; the panel has no control that writes `investment_theses.confidence` (AGENTS.md §15).
 - **Sentiment capture from real RSS/Atom feeds:**
   - Added `RssNewsProvider`, which captures from user-configured feed URLs and takes precedence over the offline fixture corpus when at least one feed is set.
   - Added `fetch_text_resource` in `documents/web_import.rs` so feed fetching reuses the existing SSRF policy (HTTPS only, public host, 5 MB cap, bounded redirects) instead of duplicating it; `fetch_web_page` now delegates to it with unchanged behaviour.

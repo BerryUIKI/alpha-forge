@@ -277,6 +277,7 @@ pub fn run() {
             commands::sentiment::list_sentiment_items,
             commands::sentiment::get_sentiment_item,
             commands::sentiment::get_sentiment_summary,
+            commands::sentiment::get_sentiment_asset_digest,
             commands::sentiment::import_sentiment_url,
             commands::sentiment::import_sentiment_text,
             commands::sentiment::rescore_sentiment_item,
