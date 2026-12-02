@@ -218,7 +218,9 @@ pub fn parse_feed(body: &str, feed_url: &str) -> Result<Vec<RawNewsItem>, AppErr
                 // entity has to be resolved and appended explicitly.
                 if let Some(entry) = current.as_mut() {
                     if let Ok(name) = reference.decode() {
-                        if let Some(resolved) = quick_xml::escape::resolve_predefined_entity(name.as_ref()) {
+                        if let Some(resolved) =
+                            quick_xml::escape::resolve_predefined_entity(name.as_ref())
+                        {
                             entry.assign(&open_tag, resolved);
                         }
                     }
