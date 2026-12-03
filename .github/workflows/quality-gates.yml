@@ -92,4 +92,62 @@ jobs:
         run: cargo clippy --all-targets --all-features -- -D warnings
 
       - name: Test
+        run: pnpm test
+
+      - name: Option IPC registration parity
+        run: node scripts/check-option-ipc-registration.mjs
+
+  rust:
+    name: Rust quality gates
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Tauri Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
+            libxdo-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: crates, apps/desktop/src-tauri
+
+      - name: Stage worker placeholder
+        # Tauri's build script requires every `externalBin` file to exist at
+        # compile time, and this job compiles the workspace without producing a
+        # bundle. The placeholder is a zero-byte file that is never shipped; the
+        # release pipeline stages the real binary.
+        run: node scripts/stage-worker.mjs --placeholder
+
+      - name: Format check
+        run: cargo fmt --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets --all-features -- -D warnings
+
+      - name: Clear stale worker artefacts
+        # A restored `target/` cache can contain a zero-byte or non-executable
+        # `alphaforge-agent-worker`, and cargo treats it as fresh. The worker
+        # tests then fail with "not a valid Win32 application" / EACCES instead
+        # of building the binary they need. Removing it forces a real build.
+        run: |
+          rm -f target/debug/alphaforge-agent-worker                 target/debug/alphaforge-agent-worker.exe                 target/debug/alphaforge-agent-worker.d
+
+      - name: Test
         run: cargo test --workspace

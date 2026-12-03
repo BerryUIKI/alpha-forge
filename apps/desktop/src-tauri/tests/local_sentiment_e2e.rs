@@ -31,24 +31,69 @@ fn models_dir() -> Option<PathBuf> {
     }
 }
 
+/// Locates the worker binary this test drives, building it if needed.
+///
+/// Same reasoning as the supervisor tests: the binary may be absent in a fresh
+/// checkout or occupy its usual path as a zero-byte staging placeholder. An
+/// explicitly built artefact in an isolated target dir avoids both.
 fn worker_exe() -> PathBuf {
-    // Cargo sets CARGO_BIN_EXE_* only for the crate that owns the binary, so
-    // this integration test resolves it relative to the built target dir.
-    let mut current = std::env::current_exe().expect("test exe path");
-    current.pop(); // deps/
-    current.pop(); // debug/
-                   // Reject a zero-byte staging placeholder: it exists so Tauri's build script
-                   // can compile, but it is not a runnable worker.
-    for name in ["alphaforge-agent-worker.exe", "alphaforge-agent-worker"] {
-        let candidate = current.join(name);
-        if std::fs::metadata(&candidate)
-            .map(|meta| meta.is_file() && meta.len() > 0)
-            .unwrap_or(false)
-        {
-            return candidate;
-        }
+    let workspace = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .to_path_buf();
+    let out_dir = workspace
+        .join("target")
+        .join("test-fixtures")
+        .join("local-sentiment-e2e");
+    let name = if cfg!(windows) {
+        "alphaforge-agent-worker.exe"
+    } else {
+        "alphaforge-agent-worker"
+    };
+    let built = out_dir.join("debug").join(name);
+
+    if !is_executable(&built) {
+        let status = std::process::Command::new(env!("CARGO"))
+            .current_dir(&workspace)
+            .env("CARGO_TARGET_DIR", &out_dir)
+            .args([
+                "build",
+                "-p",
+                "agent-worker",
+                "--bin",
+                "alphaforge-agent-worker",
+            ])
+            .status()
+            .expect("cargo build must start");
+        assert!(status.success(), "building alphaforge-agent-worker failed");
     }
-    panic!("alphaforge-agent-worker must be built: cargo build -p agent-worker");
+
+    assert!(
+        is_executable(&built),
+        "no runnable worker at {}",
+        built.display()
+    );
+    built
+}
+
+fn is_executable(path: &std::path::Path) -> bool {
+    let Ok(meta) = std::fs::metadata(path) else {
+        return false;
+    };
+    if !meta.is_file() || meta.len() == 0 {
+        return false;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        meta.permissions().mode() & 0o111 != 0
+    }
+    #[cfg(not(unix))]
+    {
+        true
+    }
 }
 
 #[tokio::test]
