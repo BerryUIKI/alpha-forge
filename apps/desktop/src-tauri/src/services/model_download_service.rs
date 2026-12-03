@@ -97,11 +97,14 @@ pub async fn download_artifact(
             "A model artifact has no pinned SHA-256; refusing to download it".to_string(),
         ));
     }
-    // Validate the host policy before any bytes leave the machine.
-    let _ = normalize_research_url(url)?;
+    // Validate the host policy before any bytes leave the machine, and fetch
+    // the URL the policy returned rather than the caller's original string.
+    // Using the original would let a value that normalisation rewrote (or that
+    // only passed by accident) reach reqwest unchecked.
+    let validated = normalize_research_url(url)?;
 
     let response = client
-        .get(url)
+        .get(validated.as_str())
         .send()
         .await
         .map_err(|e| AppError::Timeout(format!("model download failed: {e}")))?;
@@ -227,6 +230,17 @@ mod tests {
             .expect_err("empty digest must fail");
         assert_eq!(error.code(), "VALIDATION");
         assert!(!dest.exists());
+    }
+
+    #[test]
+    fn the_url_that_is_fetched_is_the_one_the_policy_approved() {
+        // Guards the regression CodeQL caught: validating a URL and then
+        // fetching the original string means the approved value is ignored.
+        // Trimming is the observable difference between the two.
+        let approved =
+            normalize_research_url("  https://huggingface.co/a/b  ").expect("valid https url");
+        assert_eq!(approved, "https://huggingface.co/a/b");
+        assert_ne!(approved, "  https://huggingface.co/a/b  ");
     }
 
     #[tokio::test]

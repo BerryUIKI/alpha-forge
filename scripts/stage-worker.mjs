@@ -32,8 +32,29 @@ function hostTriple() {
 }
 
 function main() {
+  const placeholder = process.argv.includes("--placeholder");
   const profile = process.argv.includes("--debug") ? "debug" : "release";
   const triple = hostTriple();
+
+  const destDir = path.join(root, "apps", "desktop", "src-tauri", "binaries");
+  const dest = path.join(destDir, `alphaforge-agent-worker-${triple}${isWindows ? ".exe" : ""}`);
+
+  // `--placeholder` satisfies Tauri's build script for jobs that only compile
+  // the workspace (clippy, tests) and never produce a bundle. Tauri requires
+  // the externalBin file to exist at *build* time, not only at bundle time, so
+  // a compile-only CI job fails without it. The file is never shipped: the
+  // release pipeline runs the real staging step, and the smoke check asserts
+  // that the real script and script entry still exist.
+  if (placeholder) {
+    fs.mkdirSync(destDir, { recursive: true });
+    if (!fs.existsSync(dest)) {
+      fs.writeFileSync(dest, "");
+      console.log(`[stage-worker] Wrote compile-only placeholder ${path.relative(root, dest)}`);
+    } else {
+      console.log(`[stage-worker] Placeholder already satisfied by ${path.relative(root, dest)}`);
+    }
+    return;
+  }
 
   const buildArgs = ["build", "-p", "agent-worker", "--bin", "alphaforge-agent-worker"];
   if (profile === "release") buildArgs.push("--release");
@@ -47,13 +68,13 @@ function main() {
     process.exit(1);
   }
 
-  const destDir = path.join(root, "apps", "desktop", "src-tauri", "binaries");
   fs.mkdirSync(destDir, { recursive: true });
-  const stem = isWindows ? "alphaforge-agent-worker" : "alphaforge-agent-worker";
-  const dest = path.join(destDir, `${stem}-${triple}${isWindows ? ".exe" : ""}`);
-
   fs.copyFileSync(built, dest);
   const size = fs.statSync(dest).size;
+  if (size === 0) {
+    console.error("[stage-worker] Refusing to stage a zero-byte worker binary.");
+    process.exit(1);
+  }
   console.log(
     `[stage-worker] Staged ${path.relative(root, dest)} (${(size / 1024 / 1024).toFixed(1)} MB)`,
   );

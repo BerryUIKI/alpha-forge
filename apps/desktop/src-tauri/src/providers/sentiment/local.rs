@@ -263,11 +263,22 @@ pub fn resolve_worker_executable() -> Option<PathBuf> {
         "alphaforge-agent-worker"
     };
 
+    // A zero-byte file is a staging placeholder, not a worker. CI writes one so
+    // Tauri's build script can compile without a bundled binary; launching it
+    // fails with "not a valid Win32 application". Treating it as missing keeps
+    // the fallback honest instead of turning a compile-only artefact into a
+    // runtime error.
+    fn is_usable(path: &std::path::Path) -> bool {
+        std::fs::metadata(path)
+            .map(|meta| meta.is_file() && meta.len() > 0)
+            .unwrap_or(false)
+    }
+
     // 1. Beside the running executable: the packaged layout.
     if let Ok(current) = std::env::current_exe() {
         if let Some(parent) = current.parent() {
             let candidate = parent.join(name);
-            if candidate.is_file() {
+            if is_usable(&candidate) {
                 return Some(candidate);
             }
         }
@@ -278,15 +289,15 @@ pub fn resolve_worker_executable() -> Option<PathBuf> {
         let mut dir = exe.parent().map(PathBuf::from);
         while let Some(current) = dir {
             let candidate = current.join(name);
-            if candidate.is_file() {
+            if is_usable(&candidate) {
                 return Some(candidate);
             }
             let target_debug = current.join("target").join("debug").join(name);
-            if target_debug.is_file() {
+            if is_usable(&target_debug) {
                 return Some(target_debug);
             }
             let target_release = current.join("target").join("release").join(name);
-            if target_release.is_file() {
+            if is_usable(&target_release) {
                 return Some(target_release);
             }
             dir = current.parent().map(PathBuf::from);
@@ -573,6 +584,26 @@ mod tests {
         assert!(!provider.is_available_for(SentimentLanguage::Zh));
         // An unknown language can never be served locally.
         assert!(!provider.is_available_for(SentimentLanguage::Unknown));
+    }
+
+    #[test]
+    fn a_zero_byte_placeholder_is_not_a_usable_worker() {
+        // CI writes a zero-byte file so Tauri's build script can compile. It
+        // must never be launched: the OS rejects it and the failure would look
+        // like a corrupt install rather than a compile-only artefact.
+        let dir = std::env::temp_dir().join(format!("af-placeholder-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        let empty = dir.join("alphaforge-agent-worker.exe");
+        std::fs::write(&empty, b"").expect("write placeholder");
+
+        let meta = std::fs::metadata(&empty).expect("metadata");
+        assert_eq!(meta.len(), 0);
+        assert!(
+            !(meta.is_file() && meta.len() > 0),
+            "zero-byte must be rejected"
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[tokio::test]

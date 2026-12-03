@@ -37,9 +37,14 @@ fn worker_exe() -> PathBuf {
     let mut current = std::env::current_exe().expect("test exe path");
     current.pop(); // deps/
     current.pop(); // debug/
+                   // Reject a zero-byte staging placeholder: it exists so Tauri's build script
+                   // can compile, but it is not a runnable worker.
     for name in ["alphaforge-agent-worker.exe", "alphaforge-agent-worker"] {
         let candidate = current.join(name);
-        if candidate.is_file() {
+        if std::fs::metadata(&candidate)
+            .map(|meta| meta.is_file() && meta.len() > 0)
+            .unwrap_or(false)
+        {
             return candidate;
         }
     }

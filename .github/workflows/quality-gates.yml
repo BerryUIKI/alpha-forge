@@ -78,6 +78,13 @@ jobs:
         with:
           workspaces: crates, apps/desktop/src-tauri
 
+      - name: Stage worker placeholder
+        # Tauri's build script requires every `externalBin` file to exist at
+        # compile time, and this job compiles the workspace without producing a
+        # bundle. The placeholder is a zero-byte file that is never shipped; the
+        # release pipeline stages the real binary.
+        run: node scripts/stage-worker.mjs --placeholder
+
       - name: Format check
         run: cargo fmt --check
 
