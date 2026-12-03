@@ -97,9 +97,7 @@ jobs:
         # tests then fail with "not a valid Win32 application" / EACCES instead
         # of building the binary they need. Removing it forces a real build.
         run: |
-          rm -f target/debug/alphaforge-agent-worker
-                target/debug/alphaforge-agent-worker.exe
-                target/debug/alphaforge-agent-worker.d
+          rm -f target/debug/alphaforge-agent-worker target/debug/alphaforge-agent-worker.exe target/debug/alphaforge-agent-worker.d
 
       - name: Test
         run: cargo test --workspace
