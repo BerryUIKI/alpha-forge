@@ -7,38 +7,73 @@ mod tests {
     use agent_core::manifest::{WorkerManifest, WorkerRegistry};
     use std::path::PathBuf;
 
+    /// Resolves the fixture worker, building it into a private target dir.
+    ///
+    /// The previous version searched `target/` by name. A restored CI cache or a
+    /// zero-byte staging placeholder satisfies that search and then fails at
+    /// spawn time, which is why this test broke on CI while passing locally.
+    /// Building into its own directory removes the dependency on what happens
+    /// to be on disk.
     fn get_worker_exe_path() -> PathBuf {
-        if let Ok(bin) = std::env::var("CARGO_BIN_EXE_alphaforge-agent-worker") {
-            return PathBuf::from(bin);
-        }
-        let mut current = std::env::current_exe().unwrap();
-        while let Some(parent) = current.parent() {
-            let candidate = parent.join("alphaforge-agent-worker");
-            if candidate.is_file() {
-                return candidate;
-            }
-            #[cfg(windows)]
-            {
-                let candidate_win = parent.join("alphaforge-agent-worker.exe");
-                if candidate_win.is_file() {
-                    return candidate_win;
-                }
-            }
-            current = parent.to_path_buf();
-        }
-        let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-        let target_debug = manifest_dir
+        let workspace = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .parent()
             .unwrap()
             .parent()
             .unwrap()
+            .to_path_buf();
+        let out_dir = workspace
             .join("target")
-            .join("debug")
-            .join("alphaforge-agent-worker");
-        if target_debug.is_file() {
-            return target_debug;
+            .join("test-fixtures")
+            .join("orchestrator");
+
+        let name = if cfg!(windows) {
+            "alphaforge-agent-worker.exe"
+        } else {
+            "alphaforge-agent-worker"
+        };
+        let built = out_dir.join("debug").join(name);
+
+        if !is_runnable(&built) {
+            let status = std::process::Command::new(env!("CARGO"))
+                .current_dir(&workspace)
+                .env("CARGO_TARGET_DIR", &out_dir)
+                .args([
+                    "build",
+                    "-p",
+                    "agent-worker",
+                    "--bin",
+                    "alphaforge-agent-worker",
+                ])
+                .status()
+                .expect("cargo build for the fixture worker must start");
+            assert!(status.success(), "building alphaforge-agent-worker failed");
         }
-        panic!("Could not locate alphaforge-agent-worker binary");
+
+        assert!(
+            is_runnable(&built),
+            "expected a runnable worker at {} after building it",
+            built.display()
+        );
+        built
+    }
+
+    /// True only for a non-empty file the OS would actually run.
+    fn is_runnable(path: &std::path::Path) -> bool {
+        let Ok(meta) = std::fs::metadata(path) else {
+            return false;
+        };
+        if !meta.is_file() || meta.len() == 0 {
+            return false;
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            meta.permissions().mode() & 0o111 != 0
+        }
+        #[cfg(not(unix))]
+        {
+            true
+        }
     }
 
     #[tokio::test]
