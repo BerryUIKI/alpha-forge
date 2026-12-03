@@ -1113,6 +1113,19 @@ const messages = {
     thesisSentimentEmpty: "暂无与该标的相关的舆情条目。",
     thesisSentimentLoadFailed: "关联舆情加载失败",
     thesisSentimentDisclosure: "情绪分数不会自动改变论点置信度。",
+    localModelTitle: "本地情绪模型",
+    localModelDescription:
+      "启用后，情绪打分在本机完成，文本不会离开这台电脑。未安装模型时，打分使用已配置的云端模型。",
+    localModelReady: "本地打分已就绪",
+    localModelUnavailable: "本地打分不可用，当前使用云端模型",
+    localModelInstalled: "已安装语言",
+    localModelNoneInstalled: "尚未安装任何本地模型。",
+    localModelMissing: "缺少模型的语言",
+    localModelNoWorker: "未找到本地推理进程，安装包可能不完整。",
+    localModelLocation: "模型存放位置",
+    localModelDisclosure: "本地模型只做三分类判断并给出概率，不生成投资建议，也不会自动改变论点置信度。",
+    localModelLoadFailed: "本地模型状态加载失败",
+
   },
   en: {
     today: "Today",
@@ -2233,6 +2246,20 @@ const messages = {
     thesisSentimentLoadFailed: "Related sentiment could not be loaded",
     thesisSentimentDisclosure:
       "Sentiment scores never change thesis confidence automatically.",
+    localModelTitle: "Local sentiment model",
+    localModelDescription:
+      "When enabled, sentiment is scored on this machine and the text never leaves it. Without a local model, scoring uses the configured cloud provider.",
+    localModelReady: "On-device scoring is ready",
+    localModelUnavailable: "On-device scoring is unavailable; using the cloud provider",
+    localModelInstalled: "Installed languages",
+    localModelNoneInstalled: "No local model is installed yet.",
+    localModelMissing: "Languages without a model",
+    localModelNoWorker: "The local inference process was not found; the installation may be incomplete.",
+    localModelLocation: "Model location",
+    localModelDisclosure:
+      "The local model only makes a three-way classification with a probability. It produces no investment advice and never changes a thesis confidence.",
+    localModelLoadFailed: "Local model status could not be loaded",
+
   },
 } as const;
 

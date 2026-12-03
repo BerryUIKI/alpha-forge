@@ -372,3 +372,48 @@ pub async fn get_news_provider_status(state: State<'_, AppState>) -> Result<Stri
         .unwrap_or("NONE")
         .to_string())
 }
+
+// --- Local model management -------------------------------------------------
+
+/// Whether local scoring can run, and what it would need.
+///
+/// Reported to the settings surface so a user can see, without reading logs,
+/// whether the app is scoring on-device or sending text to a provider.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalModelStatusDto {
+    /// True when a worker binary was found.
+    pub worker_available: bool,
+    /// Language tags with a model file present, e.g. ["en"].
+    pub installed_languages: Vec<String>,
+    /// Absolute directory the engine reads from.
+    pub models_dir: String,
+    /// Languages this build knows about but has no model for yet.
+    pub missing_languages: Vec<String>,
+}
+
+/// Reports local scoring readiness without spawning the worker.
+#[tauri::command]
+pub async fn get_local_model_status(
+    state: State<'_, AppState>,
+) -> Result<LocalModelStatusDto, AppError> {
+    let dir = state.sentiment_models_dir.clone();
+    let worker_available = state.local_worker_available;
+
+    let mut installed = Vec::new();
+    let mut missing = Vec::new();
+    for language in ["en", "zh"] {
+        if dir.join(format!("{language}.onnx")).is_file() {
+            installed.push(language.to_string());
+        } else {
+            missing.push(language.to_string());
+        }
+    }
+
+    Ok(LocalModelStatusDto {
+        worker_available,
+        installed_languages: installed,
+        models_dir: dir.display().to_string(),
+        missing_languages: missing,
+    })
+}

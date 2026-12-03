@@ -98,3 +98,6 @@ _tmp_*
 
 # Misc
 .workbuddy/
+
+# Staged release binaries (produced by scripts/stage-worker.mjs)
+apps/desktop/src-tauri/binaries/

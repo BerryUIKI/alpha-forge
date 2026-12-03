@@ -20,6 +20,9 @@
       "icons/icon.png",
       "icons/icon.icns"
     ],
+    "externalBin": [
+      "binaries/alphaforge-agent-worker"
+    ],
     "macOS": {
       "minimumSystemVersion": "11.0"
     },

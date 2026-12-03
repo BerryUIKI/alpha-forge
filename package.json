@@ -18,7 +18,8 @@
     "attribution:generate": "node scripts/generate-attribution.mjs",
     "release:package": "node scripts/package-release.mjs",
     "release:verify": "node scripts/package-release.mjs --verify",
-    "test:smoke": "node scripts/smoke-packaged-flows.mjs"
+    "test:smoke": "node scripts/smoke-packaged-flows.mjs",
+    "worker:stage": "node scripts/stage-worker.mjs"
   },
   "engines": {
     "node": ">=22",

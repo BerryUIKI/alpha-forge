@@ -128,31 +128,58 @@ The prompt classifies the **expected effect on fundamentals**, not the tone of
 the writing, and instructs the model to answer `neutral` when the text is
 factual, mixed, or too thin.
 
-### 3.3 Local models (Phase 2, not yet implemented)
+### 3.3 Local models (implemented)
 
-Phase 2 adds a `LocalSentimentProvider` that runs offline. Per
-[ADR-0010](../DECISIONS/0010-managed-agent-worker-subprocess.md), native
-inference belongs in the `alphaforge-agent-worker` subprocess rather than linked
-into Tauri, so a model crash cannot take down the application.
+Local scoring runs in the `alphaforge-agent-worker` subprocess, per
+[ADR-0010](../DECISIONS/0010-managed-agent-worker-subprocess.md): ONNX Runtime is
+linked into the worker, not into Tauri, so a model or runtime crash kills a
+subprocess rather than the application.
 
-Model selection is constrained by licensing. This repository is AGPL-3.0 and
+**Runtime: `ort` 2.0 (MIT OR Apache-2.0).** Chosen over `candle` because
+`candle-transformers` has no sequence-classification head — using it would mean
+implementing pooling and a classification layer by hand and verifying weight
+loading against each checkpoint. `ort` links ONNX Runtime statically, so the
+bundle ships no extra `.dll`; the cost is a one-off ~360 MB download into the
+`ort` build cache at compile time (verified: the built binary runs standalone).
+
+**Model selection is constrained by licensing.** This repository is AGPL-3.0 and
 permits commercial use, so **CC BY-NC-SA weights are not acceptable**.
 
-| Language | Candidate | License | Notes |
+| Language | Checkpoint | License | Native label order |
 | --- | --- | --- | --- |
-| English | `mrm8488/distilroberta-finetuned-financial-news-sentiment-analysis` | Apache-2.0 | Three-way labels, Financial PhraseBank-derived |
-| Chinese | `bardsai/finance-sentiment-zh-base` | Apache-2.0 | Three-way labels |
-| English | `ProsusAI/finbert` | **CC BY-NC-SA 4.0 — rejected** | Non-commercial; conflicts with this repository's licensing |
-| Mixed | FinGPT v3 (LoRA) | MIT | Requires GPU; heavier integration |
+| English | `Xenova/distilroberta-finetuned-financial-news-sentiment-analysis` (int8 ONNX, 83 MB) | Apache-2.0 | `[negative, neutral, positive]` |
+| Chinese | `bardsai/finance-sentiment-zh-base` | Apache-2.0 | `[positive, neutral, negative]` |
+| English | `ProsusAI/finbert` | **CC BY-NC-SA 4.0 — rejected** | — |
 
-Both accepted models emit the same three-label space as the LLM schema, so the
-`SentimentLabel` enum is shared and the UI needs no branching.
+The differing label order is the single most dangerous detail in this subsystem
+and is why `crates/agent-worker/src/model_manifest.rs` declares it per model:
+the engine remaps to a canonical `[positive, negative, neutral]` before anything
+is stored. A test asserts the two models' orders differ, so a future edit cannot
+quietly assume a shared order.
 
-Open questions for Phase 2 (must be resolved before shipping):
+**Delivery: downloaded on first use, never bundled.** An 83 MB+ artefact for a
+feature many users never enable is a poor trade for every installer. The
+download is pinned by SHA-256; a mismatch deletes the partial file instead of
+handing a corrupt graph to ONNX Runtime. URLs are validated by the same policy
+as every other outbound request (HTTPS only, public host), and the body is
+capped at 512 MB while streaming.
 
-- package size impact of an ONNX/Transformer runtime on the NSIS installer;
-- first-run model download versus bundling;
-- which crate (`ort` or `candle`) is justified under AGENTS.md §1.2.
+**Chinese model status.** `bardsai/finance-sentiment-zh-base` ships PyTorch
+weights only — there is no ONNX export. Until an export is produced and pinned,
+the manifest leaves `onnx_file` empty, so Chinese text reports
+`model_not_installed` and falls back to the LLM engine. That is deliberately
+truthful rather than shipping an untested graph.
+
+**Confidence reporting.** A three-class headline classifier routinely returns
+p≈1.0 for an unambiguous sentence. That is a ranking signal, not calibration, and
+the input it saw is a headline rather than an article. The stored confidence is
+capped at 90 and the rationale reports the raw probability, so the number never
+reads as more certainty than exists.
+
+**Routing.** `FallbackSentimentProvider` prefers local when a model exists for
+the item's language, and falls through to the LLM engine when the local engine
+fails. A broken local engine must not make the feature unusable when a key is
+configured.
 
 ## 4. Data model
 
@@ -242,6 +269,17 @@ with Zod schemas. `scripts/check-ipc-registration.mjs` enforces parity.
   validation error.
 - `pages/settings/NewsFeedSettings.test.tsx` — add, remove, save failure, load
   failure.
+- `agent-worker::local_sentiment` — label remapping for both checkpoints'
+  differing orders, duplicate/unknown label rejection, softmax normalisation,
+  non-distribution rejection, missing-model reporting.
+- `agent-worker::model_manifest` — the two checkpoints declare different label
+  orders, and every model declares a full distinct three-way set.
+- `providers::sentiment::local` — probability-to-score conversion, confidence
+  cap, unknown-language routing, availability checks, error codes.
+- `services::model_download_service` — digest pinning is mandatory, insecure
+  targets are rejected before any bytes move, a known digest verifies.
+- `tests/local_sentiment_e2e.rs` — drives the real worker binary against a real
+  ONNX model. `#[ignore]`d by default; needs `SENTIMENT_MODELS_DIR`.
 - `features/thesis/components/ThesisSentimentPrompt.test.tsx` — empty state,
   counts and disclosure, deep-link href, load failure, and the negative
   assertion that the prompt reads exactly one function and never writes a
@@ -255,6 +293,17 @@ pnpm vitest run apps/desktop/src/pages/sentiment
 pnpm vitest run apps/desktop/src/features/thesis
 ```
 
+The real-inference test, which is skipped unless you point it at downloaded
+models:
+
+```bash
+SENTIMENT_MODELS_DIR=/path/to/models cargo test -p alpha-forge   --test local_sentiment_e2e -- --ignored --nocapture
+```
+
+Model files live in `<app data dir>/sentiment-models/` as `<language>.onnx` and
+`<language>.tokenizer.json`. The tokenizer must be in tokenizers 2.0 format;
+convert a Hugging Face 1.0 `tokenizer.json` with `tk_convert::canonicalize_file`.
+
 ## 8. Known gaps
 
 - Feed discovery is not implemented: the user must supply a feed URL rather than
@@ -264,7 +313,8 @@ pnpm vitest run apps/desktop/src/features/thesis
   appears as an ordinary word can produce false positives. The user reviews
   before linking, so this is a capture-quality limit, not a correctness one.
 - Scoring is one HTTP call per item; batching is not implemented.
-- Local models are not implemented (Phase 2).
+- The Chinese ONNX export is not produced yet, so Chinese text scores via the LLM engine.
+- There is no in-app trigger to download a model; the download service exists and is pinned, but the settings panel only reports status.
 - There is no cross-ticker aggregation or trend chart yet.
 - The thesis prompt is a one-way read. There is no "attach this item as
   evidence" action; a user who wants the item on the thesis record adds it

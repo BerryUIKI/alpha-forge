@@ -11,7 +11,8 @@
     "build:web": "tsc && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "worker:stage": "node ../../scripts/stage-worker.mjs"
   },
   "dependencies": {
     "@alpha-forge/schemas": "workspace:*",

@@ -16,6 +16,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Rewrote `docs/GIT_WORKFLOW.md` and `docs/BRANCH_PROTECTION.md` for trunk-based development; updated the branch rules in `AGENTS.md`, `CONTRIBUTING.md`, and `CLAUDE.md`.
 
 ### Added
+- **Local (on-device) sentiment scoring:**
+  - Added a `sentiment` mode to `alphaforge-agent-worker` that runs ONNX inference in the supervised subprocess, per ADR-0010; ONNX Runtime is linked into the worker, never into Tauri.
+  - Added `sentiment.request` / `sentiment.response` / `sentiment.error` to the worker protocol, with bidirectional validation: the host may only answer with a response whose `requestId` it actually sent.
+  - Added `LocalSentimentProvider` on the host side, which keeps one worker alive across a capture run (loading the model once, not per item) and reports a per-item failure instead of failing the run.
+  - Added `FallbackSentimentProvider`: local when a model exists for the item's language, the LLM engine otherwise or when the local engine fails.
+  - Uses `ort` 2.0 (MIT OR Apache-2.0). `candle-transformers` was rejected because it has no sequence-classification head; `ProsusAI/finbert` was already rejected as CC BY-NC-SA.
+  - The two checkpoints order their labels differently (`[negative, neutral, positive]` vs `[positive, neutral, negative]`); the manifest declares each and the engine remaps to a canonical order, with a test asserting the orders differ.
+  - Stored confidence is capped at 90: a headline classifier returning p≈1.0 is a ranking signal, not calibration, and the rationale keeps the raw probability.
+- **Local model delivery:**
+  - Added `model_download_service`, which downloads models on first use with a mandatory SHA-256, a 512 MB streaming cap, HTTPS-only policy, and a partial file that is deleted on digest mismatch rather than handed to the runtime.
+  - Added `get_local_model_status` and a Settings panel reporting whether scoring happens on this machine, which languages have a model, and where models live.
+  - The worker binary is now staged into `binaries/` with the target-triple suffix and bundled via `externalBin`; previously it was never shipped, so the supervised subprocess could not start in a packaged build.
 - **Thesis ↔ sentiment cross-link:**
   - Added `get_sentiment_asset_digest`, which returns counts of undismissed sentiment items linked to one instrument. It carries no score, so the thesis surface cannot derive a confidence change from it.
   - The thesis detail page now shows a "Related sentiment" panel (counts, the last 7 days' new items, unscored items, last retrieval time) and links into `/sentiment?assetId=…`.

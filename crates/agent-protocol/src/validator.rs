@@ -25,6 +25,8 @@ pub struct SessionValidator {
     message_id_queue: VecDeque<String>,
     pending_broker_requests: HashMap<String, String>, // request_id -> message_type
     pending_user_inputs: HashSet<String>,
+    /// Sentiment requests the host has sent and not yet been answered.
+    pending_sentiment_requests: HashSet<String>,
 }
 
 impl SessionValidator {
@@ -37,6 +39,7 @@ impl SessionValidator {
             message_id_queue: VecDeque::new(),
             pending_broker_requests: HashMap::new(),
             pending_user_inputs: HashSet::new(),
+            pending_sentiment_requests: HashSet::new(),
         }
     }
 
@@ -160,6 +163,34 @@ impl SessionValidator {
                     });
                 }
             }
+            // A sentiment verdict is the worker answering a request the host
+            // sent; both the success and the per-item failure close the
+            // correlation. Direction matters: these are worker -> host.
+            "sentiment.response" | "sentiment.error" => {
+                if self.handshake_state != HandshakeState::Running
+                    && self.handshake_state != HandshakeState::SentStart
+                {
+                    return Err(ProtocolError::InvalidHandshakeState {
+                        expected: "Running",
+                        actual: format!("{:?}", self.handshake_state),
+                    });
+                }
+                self.handshake_state = HandshakeState::Running;
+
+                let Some(req_id) = envelope.payload.get("requestId").and_then(|v| v.as_str())
+                else {
+                    return Err(ProtocolError::MissingField {
+                        message_type: "sentiment.response",
+                        field: "requestId",
+                    });
+                };
+                if !self.pending_sentiment_requests.remove(req_id) {
+                    return Err(ProtocolError::InvalidReplyTo {
+                        message_id: envelope.message_id.clone(),
+                        reply_to: req_id.to_string(),
+                    });
+                }
+            }
             "proposal.created" => {
                 if self.handshake_state != HandshakeState::Running {
                     return Err(ProtocolError::InvalidHandshakeState {
@@ -237,6 +268,26 @@ impl SessionValidator {
             "input.response" => {
                 // Clear any pending user input request if present
                 self.pending_user_inputs.clear();
+            }
+            // Host -> worker. The host is asking the worker to score text, so
+            // remember the id and require a matching response later.
+            "sentiment.request" => {
+                if self.handshake_state != HandshakeState::Running
+                    && self.handshake_state != HandshakeState::SentStart
+                {
+                    return Err(ProtocolError::InvalidHandshakeState {
+                        expected: "Running",
+                        actual: format!("{:?}", self.handshake_state),
+                    });
+                }
+                let Some(req_id) = envelope.payload.get("requestId").and_then(|v| v.as_str())
+                else {
+                    return Err(ProtocolError::MissingField {
+                        message_type: "sentiment.request",
+                        field: "requestId",
+                    });
+                };
+                self.pending_sentiment_requests.insert(req_id.to_string());
             }
             "run.cancel" | "worker.shutdown" => {
                 self.handshake_state = HandshakeState::Terminal;

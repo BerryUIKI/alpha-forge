@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use sqlx::SqlitePool;
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 
 use crate::agent::executor::{ExecutorConfig, TaskExecutor};
 use crate::artifacts::manager::ArtifactManager;
@@ -43,6 +43,9 @@ use crate::database::repositories::valuation_repository::ValuationRepository;
 use crate::error::AppError;
 use crate::providers::ai::OpenAiResearchProvider;
 use crate::providers::news::FixtureNewsProvider;
+use crate::providers::sentiment::local::{
+    resolve_worker_executable, FallbackSentimentProvider, LocalSentimentProvider,
+};
 use crate::providers::sentiment::{LlmSentimentProvider, SentimentProvider};
 use crate::services::activity_import_service::ActivityImportService;
 use crate::services::activity_service::ActivityService;
@@ -129,6 +132,12 @@ pub struct AppState {
     pub sentiment_service: SentimentService,
     /// Settings repository, exposed for narrow settings-backed services.
     pub settings_repo: Arc<SettingsRepository>,
+    /// Where local sentiment models live. Resolved once at startup so a
+    /// command never has to re-derive it (or disagree with the provider that
+    /// is actually reading it).
+    pub sentiment_models_dir: std::path::PathBuf,
+    /// True when a supervised worker binary was found at startup.
+    pub local_worker_available: bool,
 }
 
 impl AppState {
@@ -276,12 +285,42 @@ impl AppState {
 
         // Sentiment / narrative analysis.
         //
-        // Phase 1 registers only the deterministic fixture news provider, so the
-        // feature works offline and without credentials. Real sources implement
-        // `NewsProvider` and are appended here; scoring uses the LLM adapter,
-        // which reads the same OpenAI key as the research provider.
+        // Capture uses real feeds when the user configured any, falling back to
+        // the deterministic fixture corpus so the page is never empty on a
+        // fresh install.
+        //
+        // Scoring runs on whichever engine is actually usable:
+        //   * the local ONNX engine when a model is installed for the item's
+        //     language — no API key, no network, no per-item cost;
+        //   * the LLM engine otherwise.
+        // The fallback lives here rather than in the service so the service
+        // stays a pure orchestrator and every routing decision is visible in
+        // one place.
         let sentiment_repository = Arc::new(SentimentRepository::new(db_pool.clone()));
-        let sentiment_provider: Arc<dyn SentimentProvider> = Arc::new(LlmSentimentProvider::new()?);
+
+        let models_dir = app_handle
+            .path()
+            .app_data_dir()
+            .map(|dir| dir.join("sentiment-models"))
+            .unwrap_or_else(|_| std::env::temp_dir().join("alphaforge-sentiment-models"));
+
+        let resolved_worker = resolve_worker_executable();
+        let local_worker_available = resolved_worker.is_some();
+        let local_provider: Option<Arc<LocalSentimentProvider>> = resolved_worker
+            .map(|worker| Arc::new(LocalSentimentProvider::new(worker, models_dir.clone())));
+
+        // Without a worker binary, or with no model installed yet, the LLM
+        // engine is the only option; constructing it must not fail startup.
+        let sentiment_provider: Arc<dyn SentimentProvider> = match &local_provider {
+            Some(local) if local.is_available_for(domain::sentiment::SentimentLanguage::En) => {
+                Arc::new(FallbackSentimentProvider::new(
+                    local.clone(),
+                    Arc::new(LlmSentimentProvider::new()?) as Arc<dyn SentimentProvider>,
+                ))
+            }
+            _ => Arc::new(LlmSentimentProvider::new()?),
+        };
+
         // Feeds come from the user setting; the fixture corpus remains the
         // fallback so the page is never empty on a fresh install.
         let feed_source: Arc<dyn FeedUrlSource> = Arc::new(SettingsFeedSource {
@@ -344,6 +383,8 @@ impl AppState {
             proposal_service: ProposalService::with_repository(ProposalRepository::new(
                 db_pool.clone(),
             )),
+            sentiment_models_dir: models_dir,
+            local_worker_available,
             sentiment_service,
             settings_repo,
         })

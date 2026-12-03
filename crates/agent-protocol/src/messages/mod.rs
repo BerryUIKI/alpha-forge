@@ -28,6 +28,9 @@ pub enum MessagePayload {
     BudgetUpdated(BudgetUpdated),
     RunCancel(RunCancel),
     WorkerShutdown(WorkerShutdown),
+    SentimentRequest(SentimentRequest),
+    SentimentResponse(SentimentResponse),
+    SentimentError(SentimentError),
 }
 
 impl MessagePayload {
@@ -51,6 +54,9 @@ impl MessagePayload {
             MessagePayload::BudgetUpdated(_) => "budget.updated",
             MessagePayload::RunCancel(_) => "run.cancel",
             MessagePayload::WorkerShutdown(_) => "worker.shutdown",
+            MessagePayload::SentimentRequest(_) => "sentiment.request",
+            MessagePayload::SentimentResponse(_) => "sentiment.response",
+            MessagePayload::SentimentError(_) => "sentiment.error",
         }
     }
 
@@ -74,6 +80,9 @@ impl MessagePayload {
             MessagePayload::BudgetUpdated(p) => serde_json::to_value(p)?,
             MessagePayload::RunCancel(p) => serde_json::to_value(p)?,
             MessagePayload::WorkerShutdown(p) => serde_json::to_value(p)?,
+            MessagePayload::SentimentRequest(p) => serde_json::to_value(p)?,
+            MessagePayload::SentimentResponse(p) => serde_json::to_value(p)?,
+            MessagePayload::SentimentError(p) => serde_json::to_value(p)?,
         };
         Ok(val)
     }
@@ -100,6 +109,9 @@ impl MessagePayload {
             "budget.updated" => MessagePayload::BudgetUpdated(serde_json::from_value(val)?),
             "run.cancel" => MessagePayload::RunCancel(serde_json::from_value(val)?),
             "worker.shutdown" => MessagePayload::WorkerShutdown(serde_json::from_value(val)?),
+            "sentiment.request" => MessagePayload::SentimentRequest(serde_json::from_value(val)?),
+            "sentiment.response" => MessagePayload::SentimentResponse(serde_json::from_value(val)?),
+            "sentiment.error" => MessagePayload::SentimentError(serde_json::from_value(val)?),
             other => return Err(ProtocolError::UnknownMessageType(other.to_string())),
         };
         Ok(payload)

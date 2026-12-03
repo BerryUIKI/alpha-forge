@@ -176,6 +176,37 @@ check("Data Custody & Export Safeguards", () => {
   return "Local custody and SQLite export documented without cloud dependency";
 });
 
+// 7. Verify the supervised worker is actually bundled.
+//
+// The worker existed for a long time but was never in `externalBin`, so a
+// packaged build had no agent subprocess at all. Asserting the config here
+// means that regression cannot silently return.
+check("Supervised Worker Bundling", () => {
+  const confPath = path.join(rootDir, "apps", "desktop", "src-tauri", "tauri.conf.json");
+  const conf = JSON.parse(fs.readFileSync(confPath, "utf8"));
+  const external = conf.bundle?.externalBin;
+  if (!Array.isArray(external) || external.length === 0) {
+    throw new Error("bundle.externalBin is missing; the agent worker would not ship");
+  }
+  if (!external.some((entry) => entry.includes("alphaforge-agent-worker"))) {
+    throw new Error(`externalBin does not include the agent worker: ${external.join(", ")}`);
+  }
+
+  // The staging script is what puts the target-triple-suffixed file where Tauri
+  // looks; without it the bundle step fails.
+  const stageScript = path.join(rootDir, "scripts", "stage-worker.mjs");
+  if (!fs.existsSync(stageScript)) {
+    throw new Error("scripts/stage-worker.mjs is missing; externalBin cannot be satisfied");
+  }
+
+  const rootPkg = JSON.parse(fs.readFileSync(path.join(rootDir, "package.json"), "utf8"));
+  if (!rootPkg.scripts?.["worker:stage"]) {
+    throw new Error("package.json is missing the worker:stage script");
+  }
+
+  return "externalBin configured and the staging script exists";
+});
+
 console.log("\n============================================================");
 const failed = results.filter((r) => !r.passed);
 if (failed.length > 0) {

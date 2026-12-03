@@ -142,3 +142,46 @@ pub struct RunCancel {
 pub struct WorkerShutdown {
     pub grace_period_ms: u64,
 }
+
+/// Request from the host asking the worker to classify one piece of text.
+///
+/// Local sentiment scoring lives in the worker because it pulls a native
+/// inference runtime in, which must not be linked into the Tauri host
+/// (ADR-0010). The host never sends text it has not already captured and
+/// bounded: `text` is the concatenation of an item's title and body, truncated
+/// by the caller.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SentimentRequest {
+    pub request_id: String,
+    /// Reuses the domain language tag: "en" | "zh" | "unknown".
+    pub language: String,
+    pub text: String,
+}
+
+/// A worker's classification of one piece of text.
+///
+/// `probs` always has exactly three entries ordered
+/// `[positive, negative, neutral]`, normalised to sum to 1. The ordering is
+/// fixed here rather than following the model's native label order, because the
+/// selected models disagree on it and a silent mix-up would invert every
+/// verdict. `model_id` names the checkpoint that produced the numbers so a
+/// stored score can be explained later.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SentimentResponse {
+    pub request_id: String,
+    pub probs: [f32; 3],
+    pub model_id: String,
+}
+
+/// Failure to classify, reported per request rather than as a run failure so a
+/// missing model degrades one item instead of killing the worker.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SentimentError {
+    pub request_id: String,
+    /// Stable, machine-readable reason such as "model_not_found".
+    pub code: String,
+    pub message: String,
+}
