@@ -255,3 +255,26 @@ export async function getNewsProviderStatus(): Promise<string> {
   const response: unknown = await invoke("get_news_provider_status");
   return z.string().parse(response);
 }
+
+// --- Local model status ------------------------------------------------------
+
+/**
+ * Whether on-device scoring can run.
+ *
+ * Shown in Settings so a user can tell whether text stays on the machine or is
+ * sent to a provider — that distinction is not visible from the page itself.
+ */
+export const LocalModelStatusSchema = z
+  .object({
+    workerAvailable: z.boolean(),
+    installedLanguages: z.array(z.string()),
+    modelsDir: z.string(),
+    missingLanguages: z.array(z.string()),
+  })
+  .strict();
+export type LocalModelStatus = z.infer<typeof LocalModelStatusSchema>;
+
+export async function getLocalModelStatus(): Promise<LocalModelStatus> {
+  const response: unknown = await invoke("get_local_model_status");
+  return LocalModelStatusSchema.parse(response);
+}

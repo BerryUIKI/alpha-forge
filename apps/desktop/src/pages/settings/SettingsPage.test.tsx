@@ -30,6 +30,12 @@ const sentimentMock = vi.hoisted(() => ({
   listNewsFeeds: vi.fn().mockResolvedValue([]),
   saveNewsFeeds: vi.fn().mockResolvedValue([]),
   getNewsProviderStatus: vi.fn().mockResolvedValue("FIXTURE"),
+  getLocalModelStatus: vi.fn().mockResolvedValue({
+    workerAvailable: true,
+    installedLanguages: [],
+    modelsDir: "/tmp/models",
+    missingLanguages: ["en", "zh"],
+  }),
 }));
 
 vi.mock("@/lib/desktop-api", () => ({

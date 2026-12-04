@@ -7,39 +7,82 @@ use agent_protocol::messages::*;
 use std::path::PathBuf;
 use tempfile::tempdir;
 
+/// Resolves the fixture worker binary, building it into a private directory.
+///
+/// `agent-core` does not depend on `agent-worker`, so cargo never sets
+/// `CARGO_BIN_EXE_*` here and the binary may be absent when only this package is
+/// tested. Searching `target/` for it was fragile: a restored CI cache or a
+/// zero-byte staging placeholder can occupy that path, and the failure then
+/// surfaces at spawn time as `PermissionDenied` ("not a valid application")
+/// rather than a clear "missing binary".
+///
+/// Building into its own target directory sidesteps every one of those cases:
+/// the artefact this test launches is the one it just produced.
 fn get_worker_exe_path() -> PathBuf {
-    if let Ok(bin) = std::env::var("CARGO_BIN_EXE_alphaforge-agent-worker") {
-        return PathBuf::from(bin);
-    }
-    let mut current = std::env::current_exe().unwrap();
-    while let Some(parent) = current.parent() {
-        let candidate = parent.join("alphaforge-agent-worker");
-        if candidate.is_file() {
-            return candidate;
-        }
-        #[cfg(windows)]
-        {
-            let candidate_win = parent.join("alphaforge-agent-worker.exe");
-            if candidate_win.is_file() {
-                return candidate_win;
-            }
-        }
-        current = parent.to_path_buf();
-    }
-    // Fallback search target/debug
-    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let target_debug = manifest_dir
+    let workspace = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .unwrap()
         .parent()
         .unwrap()
+        .to_path_buf();
+    let out_dir = workspace
         .join("target")
-        .join("debug")
-        .join("alphaforge-agent-worker");
-    if target_debug.is_file() {
-        return target_debug;
+        .join("test-fixtures")
+        .join("agent-worker");
+
+    let name = if cfg!(windows) {
+        "alphaforge-agent-worker.exe"
+    } else {
+        "alphaforge-agent-worker"
+    };
+    let built = out_dir.join("debug").join(name);
+
+    // Reuse a previous build when it is a real executable; otherwise rebuild.
+    // A cached or placeholder file that is empty or lacks the exec bit is not
+    // accepted, since that is precisely the state that broke these tests.
+    if !is_executable(&built) {
+        let status = std::process::Command::new(env!("CARGO"))
+            .current_dir(&workspace)
+            // Isolating the target dir means no shared fingerprint can decide
+            // this artefact is fresh when it is not.
+            .env("CARGO_TARGET_DIR", &out_dir)
+            .args([
+                "build",
+                "-p",
+                "agent-worker",
+                "--bin",
+                "alphaforge-agent-worker",
+            ])
+            .status()
+            .expect("cargo build for the fixture worker must start");
+        assert!(status.success(), "building alphaforge-agent-worker failed");
     }
-    panic!("Could not locate alphaforge-agent-worker binary");
+
+    assert!(
+        is_executable(&built),
+        "expected a runnable worker at {} after building it",
+        built.display()
+    );
+    built
+}
+
+/// True only for a non-empty file the OS would actually run.
+fn is_executable(path: &std::path::Path) -> bool {
+    let Ok(meta) = std::fs::metadata(path) else {
+        return false;
+    };
+    if !meta.is_file() || meta.len() == 0 {
+        return false;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        meta.permissions().mode() & 0o111 != 0
+    }
+    #[cfg(not(unix))]
+    {
+        true
+    }
 }
 
 #[tokio::test]

@@ -10,6 +10,7 @@ import { ActiveWorkspaceContext } from "@/features/workspace/hooks/useActiveWork
 import { InternalPluginsPanel } from "@/features/plugins";
 import { ApiUsageSettings, AppearanceSettings, ProfessionalTerminologySettings } from "./SettingsPreferences";
 import { NewsFeedSettings } from "./NewsFeedSettings";
+import { LocalModelSettings } from "./LocalModelSettings";
 
 export function SettingsPage() {
   const { locale, setLocale, t } = useLocale();
@@ -156,6 +157,7 @@ export function SettingsPage() {
       <ProfessionalTerminologySettings />
       <ApiUsageSettings />
       <NewsFeedSettings />
+      <LocalModelSettings />
 
       {/* Agent Configuration Section */}
       <section id="agent" className="rounded-lg border border-border bg-card p-5">

@@ -98,3 +98,9 @@ _tmp_*
 
 # Misc
 .workbuddy/
+
+# Staged release binaries (produced by scripts/stage-worker.mjs)
+apps/desktop/src-tauri/binaries/
+
+# Isolated target dir for the agent-core fixture worker (built by tests)
+target/test-fixtures/

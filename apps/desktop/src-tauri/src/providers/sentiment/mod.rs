@@ -13,6 +13,8 @@
 // ProsusAI/finbert is deliberately NOT used: its weights are CC BY-NC-SA 4.0
 // (non-commercial) which conflicts with this repository's AGPL-3.0 licensing.
 
+pub mod local;
+
 use std::time::Duration;
 
 use async_trait::async_trait;

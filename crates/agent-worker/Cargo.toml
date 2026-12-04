@@ -21,5 +21,24 @@ chrono.workspace = true
 clap = { version = "4.5", features = ["derive"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
+# Local sentiment inference. Both crates are pinned to the same rc line because
+# `tokenizers` 1.0 re-exports the reader from `tk-serialize`; mixing versions
+# produces a Tokenizer type that does not accept the files the reader emits.
+#
+# `ort` links ONNX Runtime statically: no dylib needs to ship beside the binary,
+# at the cost of a one-off ~360 MB download into the cargo/ort cache at build
+# time. `tokenizers` is built without default features so the `onig` C regex
+# backend is not required on the MSVC toolchain.
+ort = { version = "2.0.0-rc.15", default-features = false, features = [
+    "std",
+    "ndarray",
+    "download-binaries",
+    "copy-dylibs",
+    "tls-native",
+    "api-24",
+] }
+tokenizers = { version = "1.0.0-rc.5", default-features = false, features = ["serialize"] }
+tk-convert = "0.1.0-rc.5"
+
 [dev-dependencies]
 tokio = { workspace = true, features = ["full", "io-util", "process"] }
