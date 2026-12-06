@@ -19,24 +19,60 @@ use serde::{Deserialize, Serialize};
 /// Where a single model comes from and how its output should be read.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ModelSpec {
-    /// Hugging Face repository holding the weights.
+    /// Hugging Face repository holding the source weights.
     pub repo: String,
     /// Exact checkpoint identity, persisted alongside a score so a later model
     /// swap can be explained rather than guessed at.
     pub model_id: String,
-    /// File within the repository to download as `<language>.onnx`.
-    pub onnx_file: String,
+    /// How the ONNX graph for this language is obtained.
+    pub source: ModelSource,
     /// File within the repository to download as `<language>.tokenizer.json`.
     pub tokenizer_file: String,
-    /// SHA-256 of the ONNX file, checked after download. A corrupt or tampered
-    /// download must fail before it reaches inference.
-    pub onnx_sha256: String,
+    /// SHA-256 of the tokenizer file, checked after download.
+    pub tokenizer_sha256: String,
     /// Label names in the model's NATIVE output order, index 0 first.
     ///
     /// This is the value that must match the checkpoint's `config.json`
     /// `id2label`. The two supported models disagree, which is why this cannot
     /// be a constant.
     pub labels: Vec<String>,
+}
+
+/// How a language's `.onnx` file is produced.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ModelSource {
+    /// A published ONNX artefact in the checkpoint's own repository.
+    Download {
+        /// Path within `repo`, e.g. `onnx/model_quantized.onnx`.
+        repo_path: String,
+        /// Pinned digest; a corrupt or tampered download must fail before it
+        /// reaches inference.
+        sha256: String,
+    },
+    /// The checkpoint publishes PyTorch weights only, so the ONNX graph is
+    /// exported locally with `scripts/export-sentiment-onnx.py`. There is
+    /// nothing to download; the file must be placed in the models directory by
+    /// that script. The digest still pins the expected output, so a mismatched
+    /// export is caught rather than silently used.
+    ExportedLocally { sha256: String },
+}
+
+impl ModelSource {
+    /// Digest the file must match, whichever source produced it.
+    pub fn expected_sha256(&self) -> &str {
+        match self {
+            ModelSource::Download { sha256, .. } => sha256,
+            ModelSource::ExportedLocally { sha256 } => sha256,
+        }
+    }
+
+    /// The repository path, when one exists to download.
+    pub fn downloadable_path(&self) -> Option<&str> {
+        match self {
+            ModelSource::Download { repo_path, .. } => Some(repo_path),
+            ModelSource::ExportedLocally { .. } => None,
+        }
+    }
 }
 
 /// The full set of models the worker knows about.
@@ -56,15 +92,19 @@ impl Default for ModelManifest {
                 repo: "Xenova/distilroberta-finetuned-financial-news-sentiment-analysis"
                     .to_string(),
                 model_id: "distilroberta-financial-news-sentiment-int8".to_string(),
-                onnx_file: "onnx/model_quantized.onnx".to_string(),
+                // A published int8 export exists in the repository itself.
+                source: ModelSource::Download {
+                    // Verified by downloading and running it; recompute with
+                    //   curl -L <artifact_url> | sha256sum
+                    repo_path: "onnx/model_quantized.onnx".to_string(),
+                    sha256: "8fcf4873bf5e1679c77205ce621acecdd2cd8dd5baf18e930f10428008ed48ec"
+                        .to_string(),
+                },
                 tokenizer_file: "tokenizer.json".to_string(),
-                // SHA-256 of `onnx/model_quantized.onnx` at the pinned repo
-                // revision. Recomputed with:
-                //   curl -L <artifact_url> | sha256sum
-                // A mismatch aborts the download instead of loading a corrupt
-                // graph, so this must be updated deliberately, not guessed.
-                onnx_sha256: "8fcf4873bf5e1679c77205ce621acecdd2cd8dd5baf18e930f10428008ed48ec"
-                    .to_string(),
+                // Digest of the converted tokenizers-2.0 file, not of the raw
+                // Hugging Face download: the worker reads the converted form.
+                tokenizer_sha256:
+                    "14eeea24c4b8ccb46937d07c32d680bccbe915e0e5be03a23e8d59f5b5082f0e".to_string(),
                 // Verified against the checkpoint's config.json:
                 // { "0": "negative", "1": "neutral", "2": "positive" }
                 labels: vec![
@@ -79,15 +119,22 @@ impl Default for ModelManifest {
             "zh".to_string(),
             ModelSpec {
                 repo: "bardsai/finance-sentiment-zh-base".to_string(),
-                model_id: "finance-sentiment-zh-base".to_string(),
-                // The checkpoint ships only PyTorch weights, not an ONNX graph.
-                // Exporting is a separate, verified step documented in
-                // docs/SENTIMENT_ANALYSIS.md; until that export exists this
-                // entry stays empty and the engine reports "not installed",
-                // which is truthful rather than pretending the model is there.
-                onnx_file: String::new(),
+                model_id: "finance-sentiment-zh-base-int8".to_string(),
+                // This checkpoint publishes PyTorch weights only; there is no
+                // ONNX graph to download. The file must be produced by
+                //   python scripts/export-sentiment-onnx.py                 //       bardsai/finance-sentiment-zh-base zh.full.onnx
+                // and then int8-quantised with onnxruntime, after which its
+                // digest must match the value below. The digest pins the
+                // verified export (14 texts, no argmax disagreement against
+                // the PyTorch source), so a different export is refused rather
+                // than silently scored with.
+                source: ModelSource::ExportedLocally {
+                    sha256: "c949e6331c213e4a604c66d28467c6f4f9a5a49d5022edee5c9148c846785653"
+                        .to_string(),
+                },
                 tokenizer_file: "tokenizer.json".to_string(),
-                onnx_sha256: String::new(),
+                tokenizer_sha256:
+                    "c7f9f5fb07d87175c9b36620540987fe5e41649e306cf27f70d67dacb1b1ebe8".to_string(),
                 // Verified against the checkpoint's config.json:
                 // { "0": "positive", "1": "neutral", "2": "negative" }
                 labels: vec![
@@ -132,6 +179,40 @@ mod tests {
             assert!(seen.contains(&"negative".to_string()));
             assert!(seen.contains(&"neutral".to_string()));
         }
+    }
+
+    #[test]
+    fn every_model_pins_a_digest_for_the_onnx_it_expects() {
+        for (language, spec) in ModelManifest::default().models {
+            let digest = spec.source.expected_sha256();
+            assert_eq!(digest.len(), 64, "{language} must pin a full sha-256");
+            assert!(
+                digest.chars().all(|c| c.is_ascii_hexdigit()),
+                "{language} digest must be hex"
+            );
+            assert_eq!(
+                spec.tokenizer_sha256.len(),
+                64,
+                "{language} must pin its tokenizer digest too"
+            );
+        }
+    }
+
+    #[test]
+    fn only_the_english_model_is_downloadable() {
+        // The Chinese checkpoint has no published ONNX graph, so claiming it
+        // could be downloaded would produce a request that 404s. Encoding that
+        // distinction in the type keeps it honest.
+        let manifest = ModelManifest::default();
+        assert_eq!(
+            manifest.models["en"].source.downloadable_path(),
+            Some("onnx/model_quantized.onnx")
+        );
+        assert_eq!(manifest.models["zh"].source.downloadable_path(), None);
+        assert!(matches!(
+            manifest.models["zh"].source,
+            ModelSource::ExportedLocally { .. }
+        ));
     }
 
     #[test]

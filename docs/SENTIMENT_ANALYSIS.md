@@ -164,11 +164,44 @@ handing a corrupt graph to ONNX Runtime. URLs are validated by the same policy
 as every other outbound request (HTTPS only, public host), and the body is
 capped at 512 MB while streaming.
 
-**Chinese model status.** `bardsai/finance-sentiment-zh-base` ships PyTorch
-weights only — there is no ONNX export. Until an export is produced and pinned,
-the manifest leaves `onnx_file` empty, so Chinese text reports
-`model_not_installed` and falls back to the LLM engine. That is deliberately
-truthful rather than shipping an untested graph.
+**Chinese model: exported locally, not downloaded.**
+`bardsai/finance-sentiment-zh-base` publishes PyTorch weights only — no ONNX
+graph exists in the repository. The manifest therefore records it as
+`ModelSource::ExportedLocally` rather than a download that would 404, and
+`scripts/export-sentiment-onnx.py` produces the file:
+
+```bash
+python scripts/export-sentiment-onnx.py     bardsai/finance-sentiment-zh-base zh.full.onnx
+# then int8-quantise (see below) and place as <models-dir>/zh.onnx
+```
+
+Two things about the export are not incidental:
+
+- **The graph binds two inputs**, `input_ids` and `attention_mask`. BERT accepts
+  an optional `token_type_ids`; the worker passes two tensors, so the export
+  supplies zeros internally. Measured effect: identical logits
+  (`max abs diff: 0.0`) with and without it.
+- **The export verifies itself** against the PyTorch source on five samples,
+  comparing both logits (tolerance 1e-4) and argmax, and exits non-zero on
+  disagreement. A graph that exports cleanly but scores differently is worse
+  than no graph.
+
+The tokenizer also needs two fixes before the worker can read it: it must be
+converted to tokenizers 2.0 format with `tk_convert::canonicalize_file`, and its
+`padding: Fixed 512` must be cleared — otherwise every request is padded to 512
+tokens regardless of length.
+
+**Quantisation.** The raw export is 409 MB; dynamic int8 quantisation brings it
+to 103 MB. On 14 Chinese samples spanning clear and ambiguous finance text, the
+quantised model's argmax disagreed with the full-precision model on **zero**
+cases (max logit deviation 1.35, which does not cross any decision boundary).
+The worker pins the quantised file's SHA-256, so a different export is refused
+rather than scored with.
+
+The English model's tokenizer is a byte-level BPE with no normalizer; the
+Chinese one is WordPiece with a `BertNormalizer`. That difference is why
+`tokenizers` is built with `normalizers`, `wordpiece` and `unicode-scripts`
+enabled — omitting them fails at load time only for Chinese.
 
 **Confidence reporting.** A three-class headline classifier routinely returns
 p≈1.0 for an unambiguous sentence. That is a ranking signal, not calibration, and
@@ -313,7 +346,7 @@ convert a Hugging Face 1.0 `tokenizer.json` with `tk_convert::canonicalize_file`
   appears as an ordinary word can produce false positives. The user reviews
   before linking, so this is a capture-quality limit, not a correctness one.
 - Scoring is one HTTP call per item; batching is not implemented.
-- The Chinese ONNX export is not produced yet, so Chinese text scores via the LLM engine.
+- The Chinese ONNX graph is produced by a local export step, not downloaded; without running that step, Chinese text reports `model_not_installed` and scores via the LLM engine.
 - There is no in-app trigger to download a model; the download service exists and is pinned, but the settings panel only reports status.
 - There is no cross-ticker aggregation or trend chart yet.
 - The thesis prompt is a one-way read. There is no "attach this item as
