@@ -27,8 +27,20 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 #
 # `ort` links ONNX Runtime statically: no dylib needs to ship beside the binary,
 # at the cost of a one-off ~360 MB download into the cargo/ort cache at build
-# time. `tokenizers` is built without default features so the `onig` C regex
-# backend is not required on the MSVC toolchain.
+# time.
+#
+# `tokenizers` is built without default features so the `onig` C regex backend
+# is not required on the MSVC toolchain, but three are re-enabled for the
+# Chinese checkpoint: `normalizers` (its `BertNormalizer`), `wordpiece` and
+# `unicode-scripts` (a WordPiece model over Han characters). The English
+# RoBERTa tokenizer is byte-level BPE with no normalizer, which is why omitting
+# these only surfaced once a second language was added.
+tokenizers = { version = "1.0.0-rc.5", default-features = false, features = [
+    "serialize",
+    "normalizers",
+    "wordpiece",
+    "unicode-scripts",
+] }
 ort = { version = "2.0.0-rc.15", default-features = false, features = [
     "std",
     "ndarray",
@@ -37,8 +49,9 @@ ort = { version = "2.0.0-rc.15", default-features = false, features = [
     "tls-native",
     "api-24",
 ] }
-tokenizers = { version = "1.0.0-rc.5", default-features = false, features = ["serialize"] }
 tk-convert = "0.1.0-rc.5"
+# Pinned-digest verification of model files; same version as the host crate.
+sha2 = "0.10"
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["full", "io-util", "process"] }

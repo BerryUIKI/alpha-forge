@@ -59,6 +59,24 @@ impl SentimentWorker {
                 "[alphaforge-agent-worker] local sentiment ready for: {}",
                 installed.join(", ")
             );
+            // State where each model came from, because the answer differs: a
+            // published artefact can be fetched, an exported one cannot, and a
+            // support log that blurs the two sends the next investigation the
+            // wrong way.
+            for language in &installed {
+                if let Some(spec) = self.manifest.models.get(language) {
+                    match spec.source.downloadable_path() {
+                        Some(path) => eprintln!(
+                            "[alphaforge-agent-worker]   {language}: downloadable from {} ({path})",
+                            spec.repo
+                        ),
+                        None => eprintln!(
+                            "[alphaforge-agent-worker]   {language}: locally exported from {} (no published ONNX)",
+                            spec.repo
+                        ),
+                    }
+                }
+            }
         }
 
         let worker_run_id = uuid::Uuid::new_v4().to_string();

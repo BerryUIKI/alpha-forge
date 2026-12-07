@@ -33,21 +33,22 @@ mod tests {
         };
         let built = out_dir.join("debug").join(name);
 
-        if !is_runnable(&built) {
-            let status = std::process::Command::new(env!("CARGO"))
-                .current_dir(&workspace)
-                .env("CARGO_TARGET_DIR", &out_dir)
-                .args([
-                    "build",
-                    "-p",
-                    "agent-worker",
-                    "--bin",
-                    "alphaforge-agent-worker",
-                ])
-                .status()
-                .expect("cargo build for the fixture worker must start");
-            assert!(status.success(), "building alphaforge-agent-worker failed");
-        }
+        // Always build: a presence-and-executable check would reuse a stale
+        // binary after the worker's dependencies changed. Cargo is incremental,
+        // so an unchanged tree rebuilds in well under a second.
+        let status = std::process::Command::new(env!("CARGO"))
+            .current_dir(&workspace)
+            .env("CARGO_TARGET_DIR", &out_dir)
+            .args([
+                "build",
+                "-p",
+                "agent-worker",
+                "--bin",
+                "alphaforge-agent-worker",
+            ])
+            .status()
+            .expect("cargo build for the fixture worker must start");
+        assert!(status.success(), "building alphaforge-agent-worker failed");
 
         assert!(
             is_runnable(&built),

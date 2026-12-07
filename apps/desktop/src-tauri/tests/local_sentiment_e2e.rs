@@ -125,20 +125,67 @@ async fn reuses_one_worker_across_many_items() {
 
 #[tokio::test]
 #[ignore = "needs downloaded ONNX models; set SENTIMENT_MODELS_DIR"]
-async fn a_language_without_a_model_reports_unavailable() {
+async fn scores_chinese_text_when_the_zh_model_is_installed() {
+    let Some(models) = models_dir() else { return };
+    if !models.join("zh.onnx").is_file() {
+        println!("SKIP: zh.onnx is not installed in {}", models.display());
+        return;
+    }
+
+    let provider = LocalSentimentProvider::new(worker_exe(), models);
+    assert!(
+        provider.is_available_for(SentimentLanguage::Zh),
+        "a present zh.onnx must be reported as available"
+    );
+
+    // The zh checkpoint orders its labels [positive, neutral, negative] while
+    // the en one orders them [negative, neutral, positive]. These three cases
+    // only pass if the remap reads each model's declared order correctly.
+    let cases = [
+        ("公司业绩超预期，营收大幅增长", SentimentLabel::Positive),
+        ("公司发布盈利预警，预计亏损扩大", SentimentLabel::Negative),
+        ("公司于周二发布了季度报告", SentimentLabel::Neutral),
+    ];
+
+    for (text, expected) in cases {
+        let scored = provider
+            .score(&ScoreInput {
+                title: text.to_string(),
+                body: None,
+                language: SentimentLanguage::Zh,
+            })
+            .await
+            .expect("zh text must score");
+        println!(
+            "{text} -> {:?} conf={} model={:?}",
+            scored.label, scored.confidence, scored.model_id
+        );
+        assert_eq!(
+            scored.label, expected,
+            "wrong label for {text}: got {:?}",
+            scored.label
+        );
+        assert!(!scored.rationale.trim().is_empty());
+        assert!(scored.confidence > 50);
+    }
+}
+
+#[tokio::test]
+#[ignore = "needs downloaded ONNX models; set SENTIMENT_MODELS_DIR"]
+async fn a_language_with_no_manifest_entry_reports_unavailable() {
     let Some(models) = models_dir() else { return };
     let provider = LocalSentimentProvider::new(worker_exe(), models);
 
+    // German has no entry in the model manifest at all, so this exercises the
+    // "unknown language" path rather than a missing file.
     let error = provider
         .score(&ScoreInput {
-            title: "公司业绩超预期".to_string(),
+            title: "Gewinne steigen deutlich".to_string(),
             body: None,
-            language: SentimentLanguage::Zh,
+            language: SentimentLanguage::Unknown,
         })
         .await
-        .expect_err("zh model is not present in the test fixture dir");
-    println!("zh without model -> code={}", error.code());
-    // INTERNAL is the host's stable code; the message names the reason.
-    assert_eq!(error.code(), "INTERNAL");
-    assert!(format!("{error}").to_lowercase().contains("local"));
+        .expect_err("an unmapped language cannot be scored locally");
+    println!("unknown language -> code={}", error.code());
+    assert_eq!(error.code(), "VALIDATION");
 }

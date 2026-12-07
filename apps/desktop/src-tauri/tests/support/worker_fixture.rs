@@ -43,23 +43,29 @@ pub fn worker_exe(fixture_name: &str) -> PathBuf {
     };
     let built = out_dir.join("debug").join(name);
 
-    if !is_executable(&built) {
-        let status = std::process::Command::new(env!("CARGO"))
-            .current_dir(&workspace)
-            // A private target dir means no shared fingerprint can decide this
-            // artefact is fresh when it is not.
-            .env("CARGO_TARGET_DIR", &out_dir)
-            .args([
-                "build",
-                "-p",
-                "agent-worker",
-                "--bin",
-                "alphaforge-agent-worker",
-            ])
-            .status()
-            .expect("cargo build for the fixture worker must start");
-        assert!(status.success(), "building alphaforge-agent-worker failed");
-    }
+    // Always invoke cargo rather than reusing whatever is on disk.
+    //
+    // An earlier version only built when the file was missing or not
+    // executable, which meant a change to the worker's own dependencies (for
+    // example adding a `tokenizers` feature) silently kept an old binary: the
+    // file was present and runnable, so the check passed, and the tests then
+    // exercised stale code. Cargo is incremental, so a no-op build costs
+    // little; correctness is worth more than that.
+    let status = std::process::Command::new(env!("CARGO"))
+        .current_dir(&workspace)
+        // A private target dir means no shared fingerprint from the host crate
+        // can decide this artefact is fresh when it is not.
+        .env("CARGO_TARGET_DIR", &out_dir)
+        .args([
+            "build",
+            "-p",
+            "agent-worker",
+            "--bin",
+            "alphaforge-agent-worker",
+        ])
+        .status()
+        .expect("cargo build for the fixture worker must start");
+    assert!(status.success(), "building alphaforge-agent-worker failed");
 
     assert!(
         is_executable(&built),

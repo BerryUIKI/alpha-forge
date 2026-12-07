@@ -353,21 +353,68 @@ pub fn check_models(models_dir: &Path, manifest: &ModelManifest) -> Vec<missing_
     for (language, spec) in &manifest.models {
         let model = models_dir.join(format!("{language}.onnx"));
         let tokenizer = models_dir.join(format!("{language}.tokenizer.json"));
+
         if !model.is_file() {
             missing.push(missing_model::Missing {
                 language: language.clone(),
                 model_id: spec.model_id.clone(),
                 reason: "model file is absent".to_string(),
             });
-        } else if !tokenizer.is_file() {
+            continue;
+        }
+        if !tokenizer.is_file() {
             missing.push(missing_model::Missing {
                 language: language.clone(),
                 model_id: spec.model_id.clone(),
                 reason: "tokenizer file is absent".to_string(),
             });
+            continue;
+        }
+
+        // Presence is not enough: a truncated download, a different export, or
+        // a file that happens to share the name would load and then either fail
+        // inside ONNX Runtime or score with weights nobody verified. The
+        // manifest pins a digest, so compare against it and report a mismatch
+        // the same way as a missing file.
+        let expected = spec.source.expected_sha256();
+        match file_sha256(&model) {
+            Ok(actual) if actual.eq_ignore_ascii_case(expected) => {}
+            Ok(actual) => missing.push(missing_model::Missing {
+                language: language.clone(),
+                model_id: spec.model_id.clone(),
+                reason: format!(
+                    "model digest mismatch: expected {expected}, got {actual};                      re-export with scripts/export-sentiment-onnx.py"
+                ),
+            }),
+            Err(error) => missing.push(missing_model::Missing {
+                language: language.clone(),
+                model_id: spec.model_id.clone(),
+                reason: error,
+            }),
         }
     }
     missing
+}
+
+/// Hex SHA-256 of a file, streamed so a 400 MB artefact is not held in memory.
+fn file_sha256(path: &Path) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
+    use std::io::Read;
+
+    let mut file =
+        std::fs::File::open(path).map_err(|e| format!("model file could not be read: {e}"))?;
+    let mut hasher = Sha256::new();
+    let mut buffer = vec![0u8; 64 * 1024];
+    loop {
+        let read = file
+            .read(&mut buffer)
+            .map_err(|e| format!("model file could not be read: {e}"))?;
+        if read == 0 {
+            break;
+        }
+        hasher.update(&buffer[..read]);
+    }
+    Ok(format!("{:x}", hasher.finalize()))
 }
 
 pub mod missing_model {
@@ -383,6 +430,7 @@ pub mod missing_model {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model_manifest::ModelSource;
 
     fn labels(values: &[&str]) -> Vec<String> {
         values.iter().map(|v| v.to_string()).collect()
@@ -485,6 +533,42 @@ mod tests {
             Err(InferenceError::ModelNotInstalled { language }) => assert_eq!(language, "de"),
             other => panic!("expected ModelNotInstalled, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn a_present_file_with_the_wrong_digest_is_reported_not_loaded() {
+        // Presence alone is not acceptance: an unverified export must be
+        // refused with a message that names the fix.
+        use sha2::{Digest, Sha256};
+
+        let dir = std::env::temp_dir().join(format!("af-digest-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("en.onnx"), b"not a real model").unwrap();
+        std::fs::write(dir.join("en.tokenizer.json"), b"{}").unwrap();
+
+        let missing = check_models(&dir, &ModelManifest::default());
+        let en = missing
+            .iter()
+            .find(|m| m.language == "en")
+            .expect("a mismatched model must be reported");
+        assert!(en.reason.contains("digest mismatch"), "got: {}", en.reason);
+        assert!(
+            en.reason.contains("export-sentiment-onnx"),
+            "must name the fix"
+        );
+
+        // And a file whose digest does match is not reported.
+        let digest = format!("{:x}", Sha256::digest(b"not a real model"));
+        let mut manifest = ModelManifest::default();
+        manifest.models.get_mut("en").unwrap().source =
+            ModelSource::ExportedLocally { sha256: digest };
+        let missing = check_models(&dir, &manifest);
+        assert!(
+            !missing.iter().any(|m| m.language == "en"),
+            "a matching digest must pass"
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
