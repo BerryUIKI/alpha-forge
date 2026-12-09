@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Removed 20 merged historical remote branches and 24 unmerged local branches. Both sets were archived first to `alpha-forge-branches-backup-2026-11-30.bundle` and `alpha-forge-remote-branches-backup-2026-11-30.bundle` outside the repository.
   - Rewrote `docs/GIT_WORKFLOW.md` and `docs/BRANCH_PROTECTION.md` for trunk-based development; updated the branch rules in `AGENTS.md`, `CONTRIBUTING.md`, and `CLAUDE.md`.
 
+### Fixed
+- **Sentiment items could not be linked to an instrument from the UI:**
+  - `link_sentiment_asset` / `unlink_sentiment_asset` had no front-end caller, so `sentiment_item_assets` was always empty in practice. As a result `get_sentiment_asset_digest` always returned zero and the thesis "Related sentiment" panel never showed anything.
+  - Added `SentimentAssetLinks` to the sentiment detail panel: linked instruments render as removable chips labelled by their code (falling back to the id for an archived asset), and a selector offers the active assets that are not linked yet. Linking stays a user action; capture still never writes the join table, and no thesis confidence path is touched (AGENTS.md §15).
+  - Replaced the empty-links message, which reused the "select an item on the left" copy, with copy that describes the actual state.
+
 ### Added
 - **Local (on-device) sentiment scoring:**
   - Added a `sentiment` mode to `alphaforge-agent-worker` that runs ONNX inference in the supervised subprocess, per ADR-0010; ONNX Runtime is linked into the worker, never into Tauri.

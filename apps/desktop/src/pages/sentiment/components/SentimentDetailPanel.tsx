@@ -1,13 +1,16 @@
 // Detail panel for one sentiment item.
 //
 // Shows provenance (source, timestamps), every score with its rationale, and
-// the linked instruments. Nothing here mutates a thesis.
+// the instrument links (editable through `SentimentAssetLinks`). Nothing here
+// reads or mutates a thesis: linking an instrument is what later lets the
+// thesis surface see a count, and the confidence change stays manual.
 
-import { ExternalLink, Link2, RefreshCw, Trash2 } from "lucide-react";
+import { ExternalLink, RefreshCw, Trash2 } from "lucide-react";
 import { ErrorState } from "@/components/common/ErrorState";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { useLocale } from "@/lib/i18n/useLocale";
 import { useRescoreSentimentItem, useSentimentItem } from "@/features/sentiment/hooks/useSentiment";
+import { SentimentAssetLinks } from "./SentimentAssetLinks";
 
 interface SentimentDetailPanelProps {
   itemId: string;
@@ -143,26 +146,7 @@ export function SentimentDetailPanel({ itemId, onRequestDismiss }: SentimentDeta
         </section>
       )}
 
-      <section aria-label={t("sentimentLinkedAssets")} className="space-y-2">
-        <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          {t("sentimentLinkedAssets")}
-        </h3>
-        {assetIds.length === 0 ? (
-          <p className="text-xs text-muted-foreground">{t("sentimentNoSelection")}</p>
-        ) : (
-          <ul className="flex flex-wrap gap-1">
-            {assetIds.map((assetId) => (
-              <li
-                key={assetId}
-                className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px]"
-              >
-                <Link2 className="h-3 w-3" aria-hidden="true" />
-                {assetId}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <SentimentAssetLinks workspaceId={item.workspaceId} itemId={item.id} assetIds={assetIds} />
 
       {item.content && (
         <section aria-label="content" className="space-y-1">
