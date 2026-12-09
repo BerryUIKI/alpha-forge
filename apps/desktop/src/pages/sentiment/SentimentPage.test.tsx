@@ -24,7 +24,10 @@ const sentimentMock = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/desktop-api", () => ({
-  desktopApi: { sentiment: sentimentMock },
+  desktopApi: {
+    sentiment: sentimentMock,
+    financial: { listActiveAssets: vi.fn() },
+  },
 }));
 
 vi.mock("@/features/workspace/hooks/useActiveWorkspace.context", () => ({
@@ -89,6 +92,7 @@ describe("SentimentPage", () => {
     vi.clearAllMocks();
     vi.mocked(desktopApi.sentiment.getSentimentSummary).mockResolvedValue(emptySummary);
     vi.mocked(desktopApi.sentiment.listSentimentItems).mockResolvedValue([]);
+    vi.mocked(desktopApi.financial.listActiveAssets).mockResolvedValue([]);
   });
 
   it("renders the empty state when there are no items", async () => {
@@ -144,6 +148,9 @@ describe("SentimentPage", () => {
     expect(
       screen.getByText(/analytical judgement, not investment advice|分析判断，不是投资建议/),
     ).toBeInTheDocument();
+    // Linking lives on the detail panel; until an instrument is linked the
+    // thesis-side digest has nothing to count.
+    expect(screen.getByText(/No instruments linked yet|尚未关联任何标的/)).toBeInTheDocument();
   });
 
   it("renders the error state and offers a retry", async () => {

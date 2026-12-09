@@ -248,7 +248,13 @@ The UI prefers `llm`, then `local`, then `fixture`.
 
 ### `sentiment_item_assets`
 
-`(item_id, asset_id)` join to `assets`. Linking is always a user action.
+`(item_id, asset_id)` join to `assets`. Linking is always a user action, and the
+only surface that creates or removes one is the sentiment detail panel's
+`SentimentAssetLinks` component. It is multi-valued — one item can concern
+several instruments — and capture never writes this table, so an item is linked
+only because the user said so. The thesis surface's `get_sentiment_asset_digest`
+counts rows here, which is why an item that is never linked is invisible to the
+thesis prompt.
 
 ## 5. URL import safety
 
@@ -294,6 +300,10 @@ with Zod schemas. `scripts/check-ipc-registration.mjs` enforces parity.
   runs, and the rule that a scoring failure keeps the item.
 - `pages/sentiment/SentimentPage.test.tsx` — empty, success, error, capture, and
   "unscored is shown as unscored" states.
+- `pages/sentiment/components/SentimentAssetLinks.test.tsx` — linked instruments
+  render by code rather than raw id, an archived link stays removable, link and
+  unlink both go through their mutation, a failure surfaces as an alert, and the
+  component never reaches into thesis data.
 - `providers::news::rss` — RSS and Atom parsing, entity and CDATA handling,
   markup stripping, date formats, invalid-feed rejection, feed caps.
 - `services::news_feed_service` — URL validation, de-duplication, cap.
