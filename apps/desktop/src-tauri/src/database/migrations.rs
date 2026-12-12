@@ -32,6 +32,7 @@ pub async fn run(pool: &SqlitePool) -> Result<(), AppError> {
     apply_thesis_timestamp_normalization(pool).await?;
     apply_option_support(pool).await?;
     apply_financial_migrations(pool).await?;
+    apply_schema_gap_migrations(pool).await?;
     apply_sentiment_support(pool).await?;
 
     info!("migrations complete");
@@ -676,4 +677,84 @@ async fn apply_sentiment_support(pool: &SqlitePool) -> Result<(), AppError> {
         include_str!("../../migrations/0025_sentiment_analysis.sql"),
     )
     .await
+}
+
+/// Proposals and thesis↔asset linkage: `0022` and `0023`.
+///
+/// Both files were committed with their features — the agent proposal flow
+/// (M10-G4) and thesis-to-asset linkage (M11 Phase 4) — but were never added to
+/// the runner, so every database built by this function was missing
+/// `proposals` and `investment_theses.portfolio_asset_id`. Both are written by
+/// production code (`proposal_repository`, `thesis_repository`), so the gap was
+/// a first-run failure for those surfaces, not merely an unapplied file.
+///
+/// `0023` runs after `0015`-`0016` because `portfolio_asset_id` references
+/// `assets(id)`; foreign keys are enforced on this connection, so the parent
+/// table has to exist first. Both statements are append-only DDL.
+///
+/// A database that already carries the objects out of band (a hand-patched
+/// development database) would otherwise fail on `duplicate column name` and
+/// `table already exists`. `apply_financial_migration` records by name and does
+/// not tolerate that, so this wrapper first checks whether the objects are
+/// already present and records the migration without re-running the DDL.
+const PROPOSALS_MIGRATION_NAME: &str = "0022_proposals";
+const THESIS_ASSET_LINK_MIGRATION_NAME: &str = "0023_theses_portfolio_asset_link";
+
+async fn apply_schema_gap_migrations(pool: &SqlitePool) -> Result<(), AppError> {
+    apply_out_of_band_tolerant(
+        pool,
+        PROPOSALS_MIGRATION_NAME,
+        include_str!("../../migrations/0022_proposals.sql"),
+        "sqlite_master",
+        "type = 'table' AND name = 'proposals'",
+    )
+    .await?;
+
+    apply_out_of_band_tolerant(
+        pool,
+        THESIS_ASSET_LINK_MIGRATION_NAME,
+        include_str!("../../migrations/0023_theses_portfolio_asset_link.sql"),
+        "pragma_table_info('investment_theses')",
+        "name = 'portfolio_asset_id'",
+    )
+    .await
+}
+
+/// Records `name` without running `sql` when its object already exists.
+///
+/// This exists only for migrations that shipped on disk before they were wired
+/// into the runner. It keeps hand-patched development databases openable while
+/// still recording the migration, so a later `run` is a no-op. `existence_sql`
+/// must be a `SELECT` over `sqlite_master` or `pragma_table_info`.
+async fn apply_out_of_band_tolerant(
+    pool: &SqlitePool,
+    name: &'static str,
+    sql: &'static str,
+    existence_table: &'static str,
+    existence_predicate: &'static str,
+) -> Result<(), AppError> {
+    let already = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM _migrations WHERE name = ?")
+        .bind(name)
+        .fetch_one(pool)
+        .await
+        .map_err(|e| AppError::Internal(format!("migration check failed for {name}: {e}")))?;
+    if already > 0 {
+        return Ok(());
+    }
+
+    let exists_sql = format!("SELECT COUNT(*) FROM {existence_table} WHERE {existence_predicate}");
+    let exists = sqlx::query_scalar::<_, i64>(&exists_sql)
+        .fetch_one(pool)
+        .await
+        .map_err(|e| AppError::Internal(format!("schema inspection failed for {name}: {e}")))?;
+    if exists > 0 {
+        sqlx::query("INSERT INTO _migrations (name) VALUES (?)")
+            .bind(name)
+            .execute(pool)
+            .await
+            .map_err(|e| AppError::Internal(format!("migration record failed for {name}: {e}")))?;
+        return Ok(());
+    }
+
+    apply_financial_migration(pool, name, sql).await
 }
