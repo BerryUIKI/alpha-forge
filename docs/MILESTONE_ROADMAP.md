@@ -47,7 +47,7 @@ This roadmap is the program entry point. Implementation agents must follow the l
 
 Status in this file is authoritative at the program level. Detailed documents own work-package checklists; historical branch names and focused layer-level tests do not override the acceptance gates.
 
-The completed stabilization program is preserved in the [Stabilization Roadmap](STABILIZATION_ROADMAP.md). M11 is the active forward plan. Evidence for the 2026-08-12 rebaseline remains available in the [Frontend-Backend Integration and Functional Completeness Audit](reviews/INTEGRATION_GAP_AUDIT_2026-08-12.md).
+The completed stabilization program is preserved in the [Stabilization Roadmap](STABILIZATION_ROADMAP.md). Milestone M11 is complete; no successor milestone has been approved, so there is no active forward plan. Work merged since M11 (the sentiment subsystem, the headless CLI, and the trunk consolidation) is described in [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) and [`CHANGELOG.md`](../CHANGELOG.md). Evidence for the 2026-08-12 rebaseline remains available in the [Frontend-Backend Integration and Functional Completeness Audit](reviews/INTEGRATION_GAP_AUDIT_2026-08-12.md).
 
 ---
 
@@ -808,9 +808,9 @@ Detailed documentation: [Goose Integration Roadmap](goose/INTEGRATION_ROADMAP.md
 
 ---
 
-## M11 — Portfolio Hardening & Release Candidate 📋
+## M11 — Portfolio Hardening & Release Candidate ✅
 
-**Status**: Planned. The collaborator queue is ready for assignment after the planning PR merges into `dev`.
+**Status**: Complete. All seven work packages (M11-01 through M11-07) were delivered and are recorded in the coordinator table of the [M11 execution plan](milestones/M11_PORTFOLIO_RELEASE_EXECUTION_PLAN.md); the release-owner acceptance decision is in [`docs/releases/M11_RELEASE_ACCEPTANCE.md`](releases/M11_RELEASE_ACCEPTANCE.md).
 
 ### Goal
 
@@ -823,17 +823,17 @@ Convert the completed local product and recent Portfolio integration into a repr
 - PR #213 added Generic and IBKR activity-statement file import.
 - PR #215 synchronized the top-level architecture and data model.
 - PR #199 contains the changes associated with issues #194 through #198; verified and closed in M11-01 with concrete evidence in `docs/portfolio/LEGACY_SURFACE_AUDIT.md`.
-- M0-M10, S0-S6, AW0-AW7, and GUI-M4-MACOS are complete on the reviewed `dev` baseline.
+- M0-M10, S0-S6, AW0-AW7, and GUI-M4-MACOS are complete on the reviewed baseline (`dev` at the time; that line became `main` on 2026-11-30).
 
 ### Execution path
 
 1. ✅ Audit canonical and legacy Portfolio surfaces (M11-01, see [`docs/portfolio/LEGACY_SURFACE_AUDIT.md`](portfolio/LEGACY_SURFACE_AUDIT.md)).
 2. ✅ Retire only the superseded runtime paths approved by the audit (M11-02).
-3. Establish deterministic large-portfolio benchmarks and owner-approved budgets (M11-03).
-4. Optimize demonstrated bottlenecks without changing financial correctness or provenance.
-5. Produce reproducible macOS Apple Silicon DMG and Windows NSIS packages with checksums and SBOM/attribution.
-6. Retain cross-platform install, upgrade, export, critical-workflow, failure, and uninstall smoke evidence.
-7. Run the release-candidate gate and obtain an explicit release-owner decision.
+3. ✅ Establish deterministic large-portfolio benchmarks and owner-approved budgets (M11-03, see [`docs/portfolio/PERFORMANCE_BASELINE.md`](portfolio/PERFORMANCE_BASELINE.md)).
+4. ✅ Optimize demonstrated bottlenecks without changing financial correctness or provenance (M11-04).
+5. ✅ Produce reproducible macOS Apple Silicon DMG and Windows NSIS packages with checksums and SBOM/attribution (M11-05).
+6. ✅ Retain cross-platform install, upgrade, export, critical-workflow, failure, and uninstall smoke evidence (M11-06, see [`docs/releases/M11_PACKAGED_SMOKE_EVIDENCE.md`](releases/M11_PACKAGED_SMOKE_EVIDENCE.md)).
+7. ✅ Run the release-candidate gate and obtain an explicit release-owner decision (M11-07).
 
 The task-level objective, acceptance criteria, involved files, branch type, and verification checklist are defined in the [M11 Portfolio Hardening and Release Candidate Execution Plan](milestones/M11_PORTFOLIO_RELEASE_EXECUTION_PLAN.md).
 
@@ -845,7 +845,7 @@ The task-level objective, acceptance criteria, involved files, branch type, and 
 - macOS and Windows packaged smoke matrices pass against the exact candidate artifacts.
 - English repository, user, operator, release, and milestone documentation agree.
 - No trading, brokerage order routing, autonomous investment decision, hidden cloud upload, or unapproved telemetry is introduced.
-- Publication and production signing remain separate explicit actions. `dev` is the default and release line; `main` is frozen and is not a release target.
+- Publication and production signing remain separate explicit actions. `main` is the default branch, the integration branch, and the release line ([ADR-0012](DECISIONS/0012-trunk-based-development.md)).
 
 ### Deferred from M11
 

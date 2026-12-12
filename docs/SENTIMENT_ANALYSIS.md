@@ -1,6 +1,6 @@
 # Sentiment / Narrative Analysis
 
-**Status:** Phase 1 implemented (capture + LLM scoring + review UI)
+**Status:** Operational. Capture (RSS/Atom and fixture), LLM and on-device scoring, review UI, thesis cross-link, and per-item instrument links are implemented.
 **Introduced by:** migration `0025_sentiment_analysis`
 **Related:** [`../DATA_MODEL.md`](DATA_MODEL.md), [`../ARCHITECTURE.md`](ARCHITECTURE.md)
 
@@ -84,7 +84,7 @@ pub trait NewsProvider: Send + Sync {
 }
 ```
 
-Two providers ship in Phase 1:
+Two providers ship:
 
 | Provider | Purpose | Requires network |
 | --- | --- | --- |
@@ -119,7 +119,7 @@ pub trait SentimentProvider: Send + Sync {
 }
 ```
 
-Phase 1 registers `LlmSentimentProvider`, which calls the OpenAI Responses API
+`LlmSentimentProvider` calls the OpenAI Responses API
 with a strict JSON schema (`label`, `confidence`, `rationale`). It reuses the
 canonical credential lookup, so users configure one key (`openai.api_key`) for
 both research and scoring. Chinese input asks for a Chinese rationale.
@@ -131,7 +131,7 @@ factual, mixed, or too thin.
 ### 3.3 Local models (implemented)
 
 Local scoring runs in the `alphaforge-agent-worker` subprocess, per
-[ADR-0010](../DECISIONS/0010-managed-agent-worker-subprocess.md): ONNX Runtime is
+[ADR-0010](DECISIONS/0010-managed-agent-worker-subprocess.md): ONNX Runtime is
 linked into the worker, not into Tauri, so a model or runtime crash kills a
 subprocess rather than the application.
 

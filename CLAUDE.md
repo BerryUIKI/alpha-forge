@@ -98,7 +98,7 @@ React component
   `expect()`, or `panic!()` on production paths (AGENTS.md §7).
 - `src-tauri/permissions/artifacts.toml` also lists commands under `main-commands`. Tauri 2 allows
   app commands by default unless `AppManifest::commands` opts in (this repo does not), so that list
-  is documentation, not enforcement — and it currently drifts from `lib.rs` (103 vs 176 entries).
+  is documentation, not enforcement — and it currently drifts from `lib.rs` (106 vs 194 entries).
   Add new commands to it for consistency, but do not assume it gates anything.
 
 ## Rust backend layout

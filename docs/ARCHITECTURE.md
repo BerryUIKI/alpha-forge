@@ -196,7 +196,7 @@ React (AgentPanel)
 
 ## Current IPC Command Families
 
-The application registers command families for system/settings, credentials, workspaces, Agent tasks, research, theses, knowledge graph, portfolio, financial management, market data, Artifacts, internal plugins, Options, Goose scaffolding, and sentiment analysis. Registration parity across all 193 commands is verified by `scripts/check-ipc-registration.mjs`.
+The application registers command families for system/settings, credentials, workspaces, Agent tasks, research, theses, knowledge graph, portfolio, financial management, market data, Artifacts, internal plugins, Options, Goose scaffolding, and sentiment analysis. Registration parity across all 194 commands is verified by `scripts/check-ipc-registration.mjs`.
 
 Current integration status:
 
@@ -206,18 +206,20 @@ Current integration status:
 - **Financial & Portfolio Engine (Phases 1-4 Complete)**: Ported core financial models from Wealthfolio onto SQLx (`platforms`, `accounts`, `assets`, `quotes`, `activities`, `lots`, `lot_disposals`, `snapshots`, `valuations`, `taxonomies`). Features full FIFO lot accounting, deterministic synthetic & provider market-data quoting (`MarketDataService`), broker CSV / IBKR statement import (`ActivityImportService`), and bidirectional research linking (`investment_theses.portfolio_asset_id` → `assets.id`).
 - **Options (S5 Complete)**: Option chain acquisition, contract selection, strategy building, persistence, Greeks/pricing calculations, and no-trading boundary enforcement are fully verified.
 - **Artifacts & Plugins (S3 Complete)**: Isolated Artifact-window route, least-privilege capability boundary (`capabilities/artifact-window.json`), disabled plugin enforcement, and predefined safe React renderers are fully verified.
-- **Sentiment / Narrative Analysis (Phase 1 Complete)**: Capture → de-duplicate → score → review pipeline. Two provider traits keep the data source and the scoring engine independent: `NewsProvider` (Phase 1 ships a deterministic fixture; real sources implement the same trait) and `SentimentProvider` (Phase 1 ships an LLM adapter over the OpenAI Responses API; a local ONNX adapter is planned for the managed worker). Scores carry a mandatory rationale and confidence and never modify a thesis automatically. See [`SENTIMENT_ANALYSIS.md`](SENTIMENT_ANALYSIS.md).
-- **Release Readiness (S6 Complete)**: Full 6-stage stabilization program (S0-S6) accepted; 100% IPC parity (188/188), 0 typecheck errors, clean lint, fmt, clippy, vitest suite, and Rust workspace test suite.
-- **Managed Agent Workers (Planned)**: ADR-0010 is accepted; the generic worker
-  protocol, supervisor, brokers, and platform isolation remain an implementation
-  workstream. Goose keeps its specialized sidecar policy and will converge on the
-  common lifecycle where doing so does not weaken its controls.
+- **Sentiment / Narrative Analysis (operational)**: Capture → de-duplicate → score → review pipeline, plus a thesis cross-link and per-item instrument links. Two provider traits keep the data source and the scoring engine independent: `NewsProvider` (configured RSS/Atom feeds, plus a deterministic fixture provider used by tests) and `SentimentProvider` (an LLM adapter over the OpenAI Responses API, and a local ONNX adapter that runs in the managed worker). The local model is downloaded on first use, pinned by SHA-256, and scored in `alphaforge-agent-worker` so ONNX Runtime never enters the Tauri process (ADR-0010). Scores carry a mandatory rationale and a capped confidence and never modify a thesis automatically. See [`SENTIMENT_ANALYSIS.md`](SENTIMENT_ANALYSIS.md).
+- **Release Readiness (S6 Complete)**: Full 6-stage stabilization program (S0-S6) accepted; 100% IPC parity, 0 typecheck errors, clean lint, fmt, clippy, vitest suite, and Rust workspace test suite. The command count has grown since through M11 and the sentiment work; the parity script is the authoritative check, not this sentence.
+- **Managed Agent Workers (AW0-AW7 complete)**: ADR-0010's generic worker runtime is
+  implemented in `crates/agent-core` (protocol, manifest, launch, supervisor,
+  brokers) and `crates/agent-worker` (the `alphaforge-agent-worker` binary), and is
+  the execution path for local sentiment scoring. Goose keeps its specialized
+  sidecar policy and will converge on the common lifecycle where doing so does not
+  weaken its controls.
 
 ## Database
 
 - **Engine**: SQLite via SQLx
 - **Migrations**: SQL files under `apps/desktop/src-tauri/migrations/`, applied by the custom runner in `database/migrations.rs`
-- **Current domains**: settings, workspaces, Agent tasks/events, Artifacts, research, theses, knowledge graph, portfolio, internal plugins, and Options
+- **Current domains**: settings, workspaces, Agent tasks/events, Artifacts, research, theses, knowledge graph, portfolio, internal plugins, Options, and sentiment
 - **Pragmas**: WAL mode, foreign keys enabled
 - **Schema reference**: See `DATA_MODEL.md`; verify it against migrations when changing persisted data
 
