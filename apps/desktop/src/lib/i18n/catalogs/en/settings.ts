@@ -91,6 +91,27 @@ export const settings = {
   pluginEnabled: "Enabled",
   pluginDisabled: "Disabled",
   updatingInternalPlugin: "Updating…",
+  // Local sentiment model
+  localModelTitle: "Local sentiment model",
+  localModelDescription:
+    "When enabled, sentiment is scored on this machine and the text never leaves it. Without a local model, scoring uses the configured cloud provider.",
+  localModelReady: "On-device scoring is ready",
+  localModelUnavailable: "On-device scoring is unavailable; using the cloud provider",
+  localModelInstalled: "Installed languages",
+  localModelNoneInstalled: "No local model is installed yet.",
+  localModelMissing: "Languages without a model",
+  localModelNoWorker:
+    "The local inference process was not found; the installation may be incomplete.",
+  localModelLocation: "Model location",
+  localModelDisclosure:
+    "The local model only makes a three-way classification with a probability. It produces no investment advice and never changes a thesis confidence.",
+  localModelLoadFailed: "Local model status could not be loaded",
+  localModelInstall: "Download {language} model",
+  localModelInstalling: "Downloading {language} model\u2026",
+  localModelInstallSuccess: "The {language} model is installed and verified.",
+  localModelInstallFailed: "The local model could not be downloaded.",
+  localModelDownloadHint:
+    "The model is about 83 MB. Keep the app open until the download finishes.",
 } as const;
 
 export type SettingsKey = keyof typeof settings;

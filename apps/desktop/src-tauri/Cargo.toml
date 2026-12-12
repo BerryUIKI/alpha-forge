@@ -24,6 +24,7 @@ provider-core = { path = "../../../crates/provider-core" }
 option-core = { path = "../../../crates/option-core" }
 market-data = { path = "../../../crates/market-data" }
 shared = { path = "../../../crates/shared" }
+sentiment-models = { path = "../../../crates/sentiment-models" }
 
 tokio.workspace = true
 tokio-util = "0.7"
@@ -51,6 +52,11 @@ rfd = "0.17"
 # Goose integration dependencies
 sha2 = "0.10"
 serde_yaml = "0.9"
+
+# Rewrites the downloaded tokenizer.json into the canonical form the worker's
+# reader accepts. JSON-in/JSON-out with no tokenizer dependency, so it adds no
+# meaningful build weight to the desktop binary.
+tk-convert = "0.1.0-rc.5"
 
 # Release profile optimizations for smaller binaries
 [profile.release]

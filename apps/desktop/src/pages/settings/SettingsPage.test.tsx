@@ -35,7 +35,9 @@ const sentimentMock = vi.hoisted(() => ({
     installedLanguages: [],
     modelsDir: "/tmp/models",
     missingLanguages: ["en", "zh"],
+    installableLanguages: ["en"],
   }),
+  installLocalModel: vi.fn(),
 }));
 
 vi.mock("@/lib/desktop-api", () => ({

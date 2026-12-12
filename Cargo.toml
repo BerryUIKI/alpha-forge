@@ -12,6 +12,7 @@ members = [
   "crates/option-core",
   "crates/provider-core",
   "crates/shared",
+  "crates/sentiment-models",
 ]
 
 [workspace.package]
