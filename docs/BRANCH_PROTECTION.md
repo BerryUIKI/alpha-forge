@@ -34,10 +34,11 @@ operational workflow.
 | 🚫 **No Force Pushes** | ✅ Blocked | Cannot overwrite history |
 | 🗑️ **No Deletions** | ✅ Blocked | Branch cannot be deleted |
 
-**Practical consequence:** because admin enforcement is on and one approval is
-required, a PR whose only remaining blocker is the review requirement cannot be
-merged at all. Either obtain a second approval, or deliberately lift protection,
-merge, and restore it — recording why.
+**Practical consequence:** admin enforcement is off while one approval is
+required, so an administrator can merge a PR that has passing checks without a
+second pair of eyes (`gh pr merge --admin`). Everyone else still needs the
+approval. Force pushes and branch deletion remain blocked for administrators
+too.
 
 This exact configuration was restored on 2026-11-30 after being temporarily
 lifted to rewrite `main`.

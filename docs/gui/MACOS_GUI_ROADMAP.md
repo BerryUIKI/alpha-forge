@@ -5,6 +5,9 @@
 **Feature Branch**: `feat/macos-gui-overhaul`  
 **Status**: In Progress
 
+> The `dev` base named above is historical: that line was folded into `main` on
+> 2026-11-30 ([ADR-0012](../DECISIONS/0012-trunk-based-development.md)).
+
 ---
 
 ## 1. Execution Phases & Work Packages

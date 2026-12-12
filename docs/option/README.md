@@ -6,9 +6,11 @@ This directory is the canonical, consolidated documentation set for AlphaForge's
 
 M9 is complete through stabilization gate S5. The canonical schema, pricing
 core, provider flow, chain and strategy UI, controlled Artifact path, workspace
-isolation, and no-trading release boundary are integrated on `dev`. The
+isolation, and no-trading release boundary are integrated on `main`. The
 documents in this directory remain the canonical maintenance reference; their
-historical plans do not reactivate completed work.
+historical plans do not reactivate completed work. Branch names containing `dev`
+below describe the line as it stood while M9 was delivered; that line was folded
+into `main` on 2026-11-30 ([ADR-0012](../DECISIONS/0012-trunk-based-development.md)).
 
 ## Rebaseline decisions (M9-01)
 

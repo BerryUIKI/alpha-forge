@@ -729,8 +729,8 @@ and
 
 Key rules:
 
-- Create each M11 task branch from the latest `origin/main` and target `main`.
-  Never develop directly on `dev` or `main`.
+- Create each task branch from the latest `origin/main` and target `main`.
+  Never develop directly on `main`.
 - Financial persistence uses **SQLx** (same as the rest of this repo).
   Do not introduce Diesel.
 - **Do not copy Wealthfolio's unwrap/expect panic points** — port business

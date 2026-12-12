@@ -6,9 +6,9 @@
 
 **Baseline commit:** `origin/dev` at `9e21553`
 
-**PR target for every task:** `dev`
+**PR target for every task:** the current trunk (`dev` at the time these tasks ran; `main` since 2026-11-30)
 
-> **Release-line update (2026-11-13):** The repository default branch moved from `main` to `dev`; `main` is frozen at `f3baf81`. References below to promotion or merging to `main` describe the plan as originally accepted and are superseded by [ADR-0011](../DECISIONS/0011-dev-default-release-line.md). Releases are tagged on `dev`.
+> **Release-line update (2026-11-30):** `dev` no longer exists. The repository returned to a single `main` trunk when `dev` was force-updated onto `main` and deleted; see [ADR-0012](../DECISIONS/0012-trunk-based-development.md), which supersedes [ADR-0011](../DECISIONS/0011-dev-default-release-line.md). Every `dev` reference below is preserved as a record of what the plan said while M11 was executed. If any M11 task were reopened, its branch would come from `origin/main` and its PR would target `main`.
 
 ## 1. Purpose
 
@@ -68,9 +68,9 @@ Deferred work requires a separate milestone and explicit product, privacy, legal
 
 ## 5. Execution rules
 
-1. Fetch the latest remote state and branch from `origin/dev`; never implement or commit directly on `dev` or `main`.
+1. Fetch the latest remote state and branch from the trunk; never implement or commit directly on `dev` or `main`.
 2. Use one task branch, one focused PR, and preferably one cohesive Conventional Commit per task.
-3. Target `dev`. Do not create a long-lived M11 integration branch.
+3. Target the trunk. Do not create a long-lived M11 integration branch.
 4. Update related English documentation in the same PR as behavior changes.
 5. Reuse existing types, services, repositories, schemas, hooks, test fixtures, and release utilities.
 6. Do not edit an applied migration. Use an append-only migration only when the assigned task proves it is necessary.
@@ -348,7 +348,7 @@ Run the complete release gate against the exact candidate artifacts, reconcile r
 - README, milestone, Portfolio, release, installation, privacy, support, and known-limitations documents agree.
 - Issues #194 through #198 and all M11 tracker items reflect their evidence-backed final state.
 - The release owner records accept, reject, or conditional accept with rationale.
-- Publishing a GitHub Release, signing with production credentials, or merging `dev` to `main` remains a separate explicit action.
+- Publishing a GitHub Release, signing with production credentials, or merging the release line into `main` remains a separate explicit action.
 
 **Involved files**
 

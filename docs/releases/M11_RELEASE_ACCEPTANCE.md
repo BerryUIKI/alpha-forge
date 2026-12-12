@@ -111,6 +111,14 @@ The Milestone M11 Release Acceptance Gate has been formally executed against the
 
 ---
 
-## 8. Release-Line Addendum (2026-11-13)
+## 8. Release-Line Addendum (2026-11-13, corrected 2026-12-13)
 
-The repository default branch moved from `main` to `dev`. `main` is frozen as a historical snapshot and is no longer a merge or release target. Release tags are created on `dev`. The acceptance decision in this record is unchanged.
+The repository default branch moved from `main` to `dev` on 2026-11-13, and
+release tags were created on `dev` from that date.
+
+**That policy was superseded on 2026-11-30.** `dev` was folded into `main` and
+deleted; `main` is once again the default branch, the integration branch, and the
+release line ([ADR-0012](../DECISIONS/0012-trunk-based-development.md), which
+supersedes [ADR-0011](../DECISIONS/0011-dev-default-release-line.md)). Release
+tags are created on `main`. The acceptance decision in this record is unchanged;
+only the branch the packages are cut from has changed.

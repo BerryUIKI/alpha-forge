@@ -10,15 +10,15 @@ them; they do not make the completed milestone active again.
 
 ## Timeline Overview
 
-| Phase   | Duration    | Status              | Key Deliverable               |
-| ------- | ----------- | ------------------- | ----------------------------- |
-| Phase 1 | Weeks 1-3   | ✅ Present on `dev` | Foundation & Documentation    |
-| Phase 2 | Weeks 4-6   | ✅ Present on `dev` | Core Backend & Pricing Engine |
-| Phase 3 | Weeks 7-9   | ✅ Present on `dev` | Frontend Foundation           |
-| Phase 4 | Weeks 10-13 | ✅ Present on `dev` | Strategy Builder              |
-| Phase 5 | Weeks 14-17 | Deferred beyond M9  | Advanced Analysis             |
-| Phase 6 | Weeks 18-20 | ✅ Accepted scope   | Portfolio Integration         |
-| Phase 7 | Weeks 21-24 | ✅ Accepted scope   | Testing & Polish              |
+| Phase   | Duration    | Status               | Key Deliverable               |
+| ------- | ----------- | -------------------- | ----------------------------- |
+| Phase 1 | Weeks 1-3   | ✅ Present on `main` | Foundation & Documentation    |
+| Phase 2 | Weeks 4-6   | ✅ Present on `main` | Core Backend & Pricing Engine |
+| Phase 3 | Weeks 7-9   | ✅ Present on `main` | Frontend Foundation           |
+| Phase 4 | Weeks 10-13 | ✅ Present on `main` | Strategy Builder              |
+| Phase 5 | Weeks 14-17 | Deferred beyond M9   | Advanced Analysis             |
+| Phase 6 | Weeks 18-20 | ✅ Accepted scope    | Portfolio Integration         |
+| Phase 7 | Weeks 21-24 | ✅ Accepted scope    | Testing & Polish              |
 
 **Planning estimate**: 24 weeks in the original plan. This estimate is
 historical. S5 accepted the approved M9 scope; deferred advanced-analysis items
@@ -53,7 +53,7 @@ Establish the foundation for option analysis with comprehensive documentation, d
 
 #### Rust Backend
 
-- [x] Domain models in `crates/domain/src/option.rs` exist on `dev`
+- [x] Domain models in `crates/domain/src/option.rs` exist on `main`
   - `OptionType` enum (Call/Put)
   - `OptionContract` struct
   - `OptionChain` struct
@@ -74,7 +74,7 @@ Establish the foundation for option analysis with comprehensive documentation, d
   - `strategy_legs` table
   - `option_positions` table
 
-- [x] Repository modules exist on `dev`; runtime schema and repository test coverage remain required
+- [x] Repository modules exist on `main`; runtime schema and repository test coverage remain required
   - `OptionChainRepository`
   - `OptionContractRepository`
   - `GreeksRepository`
@@ -146,7 +146,7 @@ All tests passing
 - [ ] Database migrations tested on fresh, historical, partial, and repeat-run paths
 - [ ] Repository layer has > 80% test coverage
 - [ ] Code review completed
-- [ ] Accepted on `dev` through a scoped M9 PR
+- [ ] Accepted on the trunk through a scoped M9 PR
 
 ---
 
@@ -282,7 +282,7 @@ IPC commands functional
 - [ ] Demo provider creates realistic chains
 - [ ] > 90% test coverage on `option-core`
 - [ ] Code review completed
-- [ ] Accepted on `dev` through a scoped M9 PR
+- [ ] Accepted on the trunk through a scoped M9 PR
 
 ---
 
@@ -396,7 +396,7 @@ IPC integration functional
 - [ ] Accessibility standards met (ARIA)
 - [ ] Component tests passing (> 70% coverage)
 - [ ] Code review completed
-- [ ] Accepted on `dev` through a scoped M9 PR
+- [ ] Accepted on the trunk through a scoped M9 PR
 
 ---
 
@@ -546,7 +546,7 @@ Reopen from artifacts page
 - [ ] E2E workflow tests passing
 - [ ] Performance acceptable (diagram renders < 500ms)
 - [ ] Code review completed
-- [ ] Accepted on `dev` through a scoped M9 PR
+- [ ] Accepted on the trunk through a scoped M9 PR
 
 ---
 
@@ -695,7 +695,7 @@ Compare outcomes visually
 - [ ] All tests passing
 - [ ] Performance benchmarks met
 - [ ] Code review completed
-- [ ] Accepted on `dev` through a scoped M9 PR
+- [ ] Accepted on the trunk through a scoped M9 PR
 
 ---
 
@@ -823,7 +823,7 @@ Historical Greeks tracked
 - [ ] Integration with equity portfolio works
 - [ ] All tests passing
 - [ ] Code review completed
-- [ ] Accepted on `dev` through a scoped M9 PR
+- [ ] Accepted on the trunk through a scoped M9 PR
 
 ---
 
@@ -833,7 +833,7 @@ Historical Greeks tracked
 
 ### Goals
 
-Comprehensive testing, performance optimization, documentation completion, and preparation for integration with `dev` branch.
+Comprehensive testing, performance optimization, documentation completion, and preparation for integration with the trunk.
 
 ### Deliverables
 
@@ -1004,11 +1004,11 @@ Ready for dev branch integration
 - [ ] Demo recording completed
 - [ ] Security review passed
 - [ ] Code review completed
-- [ ] Branch ready for PR to `dev`
+- [ ] Branch ready for PR to the trunk
 
 ---
 
-## Integration to `dev` Branch
+## Integration to the Trunk
 
 ### Pre-Integration Checklist
 
@@ -1020,9 +1020,9 @@ Ready for dev branch integration
 - [ ] Documentation complete and reviewed
 - [ ] No regressions in existing features
 - [ ] Merge conflicts resolved
-- [ ] Integration testing on the current M9 branch and `dev`
+- [ ] Integration testing on the current M9 branch and the trunk
 
-### PR to `dev` Requirements
+### PR to the Trunk Requirements
 
 1. **PR Description**:
    - Summary of all changes
@@ -1038,7 +1038,7 @@ Ready for dev branch integration
 
 3. **Merge Strategy**:
    - Squash merge to maintain clean history
-   - Linear history on `dev` branch
+   - Linear history on the trunk
 
 ---
 
@@ -1096,7 +1096,7 @@ Each phase is considered complete when:
 - ✅ Documentation updated
 - ✅ Code review approved
 - ✅ Demo recording created (for major phases)
-- ✅ All required Option slices accepted on `dev`
+- ✅ All required Option slices accepted on the trunk
 
 ### Final Success Criteria
 
@@ -1108,7 +1108,7 @@ The Option Analysis Platform is ready for production when:
 - [ ] Security review passed
 - [ ] Documentation complete
 - [ ] User acceptance testing passed
-- [ ] Merged to `dev` branch
+- [ ] Merged to `main`
 
 ---
 

@@ -2,14 +2,14 @@
 
 > Historical delivery queue. M8 through M10 and stabilization S0 through S6 are complete. The active collaborator queue is the [M11 Portfolio Hardening and Release Candidate Execution Plan](M11_PORTFOLIO_RELEASE_EXECUTION_PLAN.md). Completion markers below preserve prior planning history and do not override the current program status.
 
-This document preserves the original execution queue for M8 through M10. It is not the active queue and must not be used to recreate completed work.
+This document preserves the original execution queue for M8 through M10. It is not the active queue and must not be used to recreate completed work. The `dev` branch named throughout was folded into `main` on 2026-11-30 ([ADR-0012](../DECISIONS/0012-trunk-based-development.md)); treat every `origin/dev` -> `dev` target below as `origin/main` -> `main` if any of this work were ever reopened.
 
 ## Execution contract
 
 Every child agent must follow these rules:
 
-1. Fetch the latest remote state and create the task branch from `origin/dev`. Never implement or commit directly on `dev` or `main`.
-2. Use one task branch and one small-granularity PR per task. Target `dev` unless this document explicitly names an approved parent branch.
+1. Fetch the latest remote state and create the task branch from `origin/main`. Never commit directly to `main`.
+2. Use one task branch and one small-granularity PR per task. Target `main` unless this document explicitly names an approved parent branch.
 3. Prefer one cohesive Conventional Commit. Use a second commit only when implementation and independently reviewable test/documentation evidence cannot reasonably be kept together. Do not accumulate unrelated cleanup commits.
 4. Inspect the current repository, related tests, migrations, and documentation before editing. Reuse existing abstractions and audit any unmerged candidate branch before copying code.
 5. Update related documentation in the same implementation PR. All documentation, code comments intended as documentation, PR titles, and PR descriptions must be written in English.

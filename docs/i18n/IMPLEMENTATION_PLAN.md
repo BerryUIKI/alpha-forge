@@ -175,7 +175,8 @@ Platform smoke testing may require separate macOS and Windows jobs. A command is
 
 ## Branch and PR sequence
 
-Use small branches from the then-current `dev` branch, for example:
+Use small branches from the then-current trunk (`dev` while this plan ran; `main`
+since 2026-11-30), for example:
 
 ```text
 feature/i18n-runtime
@@ -185,7 +186,7 @@ feature/i18n-thesis-portfolio
 test/i18n-release-qa
 ```
 
-Each PR completes one visible vertical slice, updates this plan's evidence table in its PR description, and targets `dev`. Do not mix i18n rollout with Option or Goose implementation changes.
+Each PR completes one visible vertical slice, updates this plan's evidence table in its PR description, and targets the trunk. Do not mix i18n rollout with Option or Goose implementation changes.
 
 ## Definition of done
 

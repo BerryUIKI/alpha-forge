@@ -8,7 +8,7 @@ Program status is governed by the [Milestone Roadmap](MILESTONE_ROADMAP.md). The
 
 ## Current baseline
 
-- M0 through M10 and stabilization S0 through S6 are complete on `dev`.
+- M0 through M10 and stabilization S0 through S6 are complete on `main`.
 - AW0 through AW7 managed Agent Worker isolation is complete.
 - The native macOS GUI overhaul is complete.
 - Portfolio storage, services, financial CRUD, dashboard UI, and thesis-to-asset linkage are integrated.
@@ -17,7 +17,7 @@ Program status is governed by the [Milestone Roadmap](MILESTONE_ROADMAP.md). The
 - PR #199 contains the changes associated with issues #194 through #198; verified and closed in M11-01 with concrete evidence in `docs/portfolio/LEGACY_SURFACE_AUDIT.md`.
 - No pull requests were open when the 2026-09-20 planning baseline was reviewed.
 
-The baseline was reviewed at `origin/dev` commit `9e21553`. Agents must fetch and inspect the latest remote state before starting work.
+The baseline was reviewed at `origin/dev` commit `9e21553`. Agents must fetch and inspect the latest remote state before starting work. `dev` was retired on 2026-11-30 ([ADR-0012](DECISIONS/0012-trunk-based-development.md)); the equivalent review must now be repeated against `origin/main`.
 
 ## Completed Milestones
 
@@ -81,8 +81,8 @@ Package and smoke tasks must additionally retain platform, architecture, package
 
 ## Assignment rules
 
-- Branch from the latest `origin/dev`; never develop or commit directly on `dev` or `main`.
-- Use one focused branch and one small PR per task, targeting `dev`.
+- Branch from the latest `origin/main`; never commit directly to `main`.
+- Use one focused branch and one small PR per task, targeting `main`.
 - Prefer one cohesive Conventional Commit.
 - Update related English documentation in the same PR as implementation.
 - Record commands actually run; never claim an unrun check passed.

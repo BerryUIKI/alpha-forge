@@ -11,7 +11,7 @@ Before implementation:
 1. Read the milestone overview, entry gate, supporting documents, deliverables, and acceptance criteria.
 2. Confirm prerequisite milestones are complete and the milestone is explicitly active.
 3. Resolve product-owner decisions that change scope, providers, credentials, permissions, data, or release behavior.
-4. Reinspect current `dev`; plans describe intent, while the repository is the current implementation baseline.
+4. Reinspect current `main`; plans describe intent, while the repository is the current implementation baseline.
 5. Record drift between the plan and code before editing.
 
 Planning documentation does not activate a milestone. Candidate code on another branch does not mark a deliverable complete.
@@ -50,8 +50,8 @@ Any new privileged operation documents why it is needed, its recipient, accepted
 ## 4. Prepare Git safely
 
 - Follow [GIT_WORKFLOW.md](../GIT_WORKFLOW.md).
-- Never implement directly on `main` or `dev`.
-- Start from current `dev` unless the milestone explicitly defines an approved staging branch.
+- Never commit directly to `main`; every milestone slice lands through a reviewed PR.
+- Start from the current trunk (`origin/main`) unless the milestone explicitly defines an approved staging branch.
 - Preserve unrelated and uncommitted user changes.
 - Keep one milestone slice per PR.
 - Never edit applied migrations or force-push shared history.
@@ -109,7 +109,7 @@ Checklists are assertions, not evidence. Link tests, logs, screenshots, benchmar
 
 A work package becomes complete only when:
 
-- Required code is accepted on `dev`.
+- Required code is accepted on `main`.
 - Required checks and reviews pass.
 - Documentation matches the integrated behavior.
 - Remaining risks are recorded.
@@ -121,7 +121,7 @@ Update the detailed plan first, then the milestone summary. Use these status mea
 | Planned     | Scope exists; implementation is not active or accepted |
 | In progress | An approved work package is being implemented          |
 | Blocked     | A named dependency prevents progress                   |
-| Complete    | Integrated on `dev` with acceptance evidence           |
+| Complete    | Integrated on `main` with acceptance evidence          |
 | Deferred    | Explicitly outside the active milestone                |
 
 ## 9. Handoff
