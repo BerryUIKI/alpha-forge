@@ -37,9 +37,29 @@ function computeSha256(filePath) {
   return hash.digest("hex");
 }
 
+/**
+ * Locates the directory Tauri writes bundles into.
+ *
+ * This is a Cargo workspace whose root is the repository root, not
+ * `apps/desktop/src-tauri`, so `cargo` (and therefore the Tauri CLI) writes to
+ * `<repo>/target/release/bundle`. The script previously looked only under
+ * `apps/desktop/src-tauri/target/release/bundle`, which never exists, so it
+ * collected zero artifacts, printed an informational line, and exited 0 — a
+ * release pipeline that would have produced an empty candidate while looking
+ * green. Both locations are checked so the script keeps working if the crate is
+ * ever built on its own.
+ */
+function findBundleDirs() {
+  const candidates = [
+    path.join(rootDir, "target", "release", "bundle"),
+    path.join(rootDir, "apps", "desktop", "src-tauri", "target", "release", "bundle"),
+  ];
+  return candidates.filter((dir) => fs.existsSync(dir));
+}
+
 function collectAndNormalizeArtifacts() {
   const version = getAppVersion();
-  const bundleDir = path.join(rootDir, "apps", "desktop", "src-tauri", "target", "release", "bundle");
+  const bundleDirs = findBundleDirs();
   const distDir = path.join(rootDir, "dist-release");
 
   if (!fs.existsSync(distDir)) {
@@ -48,9 +68,16 @@ function collectAndNormalizeArtifacts() {
 
   const collected = [];
 
-  if (!fs.existsSync(bundleDir)) {
-    console.log(`ℹ️ Bundle directory not found: ${bundleDir}`);
-    return collected;
+  if (bundleDirs.length === 0) {
+    console.error(`❌ No bundle directory found. Looked in:`);
+    for (const candidate of [
+      path.join(rootDir, "target", "release", "bundle"),
+      path.join(rootDir, "apps", "desktop", "src-tauri", "target", "release", "bundle"),
+    ]) {
+      console.error(`   - ${candidate}`);
+    }
+    console.error("Run `pnpm tauri build` before packaging.");
+    process.exit(1);
   }
 
   // Helper to walk directory recursively
@@ -68,7 +95,10 @@ function collectAndNormalizeArtifacts() {
           const destPath = path.join(distDir, destName);
           fs.copyFileSync(full, destPath);
           collected.push({ name: destName, path: destPath });
-        } else if (e.name.endsWith(".exe") && (e.name.includes("setup") || e.name.includes("nsis") || e.name.includes("AlphaForge"))) {
+        } else if (
+          e.name.endsWith(".exe") &&
+          (e.name.includes("setup") || e.name.includes("nsis") || e.name.includes("AlphaForge"))
+        ) {
           // Normalize Windows NSIS setup filename
           const destName = `AlphaForge_${version}_x64-setup.exe`;
           const destPath = path.join(distDir, destName);
@@ -79,7 +109,9 @@ function collectAndNormalizeArtifacts() {
     }
   }
 
-  walk(bundleDir);
+  for (const bundleDir of bundleDirs) {
+    walk(bundleDir);
+  }
   return collected;
 }
 
@@ -93,7 +125,13 @@ function generateChecksums() {
   const checksumEntries = [];
 
   for (const e of entries) {
-    if (e.isFile() && (e.name.endsWith(".dmg") || e.name.endsWith(".exe") || e.name.endsWith(".zip") || e.name.endsWith(".tar.gz"))) {
+    if (
+      e.isFile() &&
+      (e.name.endsWith(".dmg") ||
+        e.name.endsWith(".exe") ||
+        e.name.endsWith(".zip") ||
+        e.name.endsWith(".tar.gz"))
+    ) {
       const fullPath = path.join(distDir, e.name);
       const digest = computeSha256(fullPath);
       checksumEntries.push(`${digest}  ${e.name}`);
@@ -106,7 +144,10 @@ function generateChecksums() {
     fs.writeFileSync(sumsFile, checksumEntries.join("\n") + "\n", "utf8");
     console.log(`✅ Checksum manifest written to: ${path.relative(rootDir, sumsFile)}`);
   } else {
-    console.log("ℹ️ No release binary packages found in dist-release to hash.");
+    // A release step that hashes nothing must not report success: the candidate
+    // would then be assembled without any package in it.
+    console.error(`❌ No release packages found in ${path.relative(rootDir, distDir)} to hash.`);
+    process.exit(1);
   }
 }
 
@@ -142,7 +183,9 @@ function verifyChecksums() {
       console.log(`✅ Verified: ${fileName} (${actualHash})`);
       verified++;
     } else {
-      console.error(`❌ Hash mismatch: ${fileName}\n  Expected: ${expectedHash}\n  Actual:   ${actualHash}`);
+      console.error(
+        `❌ Hash mismatch: ${fileName}\n  Expected: ${expectedHash}\n  Actual:   ${actualHash}`,
+      );
       failed++;
     }
   }
