@@ -1,8 +1,8 @@
 # AlphaForge Next Steps
 
-**Updated:** 2026-09-20
-**Active milestone:** M11 — Portfolio Hardening & Release Candidate
-**Authoritative task queue:** [M11 Execution Plan](milestones/M11_PORTFOLIO_RELEASE_EXECUTION_PLAN.md)
+**Updated:** 2026-12-13
+**Active milestone:** None — M11 is complete and no successor milestone has been approved
+**Last completed milestone plan:** [M11 Execution Plan](milestones/M11_PORTFOLIO_RELEASE_EXECUTION_PLAN.md)
 
 Program status is governed by the [Milestone Roadmap](MILESTONE_ROADMAP.md). The [Delivery Playbook](milestones/DELIVERY_PLAYBOOK.md) defines execution and evidence rules. The older [Sequential Task Breakdown](milestones/SEQUENTIAL_TASK_BREAKDOWN.md) is retained as M8-M10 delivery history and is not the active queue.
 
@@ -17,7 +17,7 @@ Program status is governed by the [Milestone Roadmap](MILESTONE_ROADMAP.md). The
 - PR #199 contains the changes associated with issues #194 through #198; verified and closed in M11-01 with concrete evidence in `docs/portfolio/LEGACY_SURFACE_AUDIT.md`.
 - No pull requests were open when the 2026-09-20 planning baseline was reviewed.
 
-The baseline was reviewed at `origin/dev` commit `9e21553`. Agents must fetch and inspect the latest remote state before starting work. `dev` was retired on 2026-11-30 ([ADR-0012](DECISIONS/0012-trunk-based-development.md)); the equivalent review must now be repeated against `origin/main`.
+The baseline was reviewed at `origin/dev` commit `9e21553`. `dev` was retired on 2026-11-30 ([ADR-0012](DECISIONS/0012-trunk-based-development.md)); the equivalent review must now be repeated against `origin/main`. Agents must fetch and inspect the latest remote state before starting work.
 
 ## Completed Milestones
 
@@ -37,7 +37,18 @@ The baseline was reviewed at `origin/dev` commit `9e21553`. Agents must fetch an
 
 ## Active sequence
 
-All seven work packages of Milestone M11 are complete:
+There is no active milestone. The M11 sequence below is closed and kept for reference; the work merged after it belongs to no milestone and is listed separately.
+
+### Delivered after M11 (not part of any milestone)
+
+These landed on `main` after the M11 acceptance gate and have no milestone-level acceptance record of their own:
+
+- `feat(sentiment)`: narrative capture, scoring, and review surface (#263)
+- `feat(sentiment)`: RSS/Atom capture (#267), thesis ↔ narrative link (#268), on-device ONNX scoring (#269), Chinese scoring (#270), instrument linking (#271)
+- `feat(cli)`: headless `alphaforge` terminal front end (#261)
+- `docs`: `dev` retired in favour of a single `main` trunk (#264, ADR-0012)
+
+### M11 (closed)
 
 1. [x] **M11-01 — Canonical Portfolio surface audit** (completed in [`docs/portfolio/LEGACY_SURFACE_AUDIT.md`](portfolio/LEGACY_SURFACE_AUDIT.md))
 2. [x] **M11-02 — Legacy Portfolio path retirement** (completed in PR #222)

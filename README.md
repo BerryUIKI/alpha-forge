@@ -311,7 +311,7 @@ All contributions must follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 **Release and post-MVP (M8–M10)**: ✅ Complete
 - Local MVP, Option research, and supervised Goose integration
 
-**Release candidate (M11)**: 📋 Planned
+**Release candidate (M11)**: ✅ Complete
 - Portfolio hardening, performance budgets, reproducible packages, and packaged acceptance
 
 See [MILESTONE_ROADMAP.md](docs/MILESTONE_ROADMAP.md) for details.
