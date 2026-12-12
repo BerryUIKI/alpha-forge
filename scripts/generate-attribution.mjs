@@ -16,55 +16,67 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, "..");
 
-function parseCargoLock() {
-  const cargoLockPath = path.join(rootDir, "Cargo.lock");
-  if (!fs.existsSync(cargoLockPath)) {
-    return [];
+/**
+ * Reads every external crate in the workspace with its real licence.
+ *
+ * `Cargo.lock` records versions but not licences, so the previous version of
+ * this script stamped "MIT / Apache-2.0" onto every crate — including MPL-2.0
+ * (`selectors`, `cssparser`, `option-ext`), BSL-1.0 (`xxhash-rust`), and
+ * `Unlicense` (`memchr`, `aho-corasick`). That is a false claim in a released
+ * attribution file. `cargo metadata` reports the `license` field each crate
+ * actually declares.
+ *
+ * Workspace members are excluded by comparing against `workspace_members`,
+ * rather than by a hand-maintained name list that silently went stale when
+ * `agent-worker` and `alphaforge-cli` were added.
+ */
+function parseCargoMetadata() {
+  let raw;
+  try {
+    raw = execFileSync("cargo", ["metadata", "--format-version", "1"], {
+      cwd: rootDir,
+      encoding: "utf8",
+      maxBuffer: 256 * 1024 * 1024,
+      // Only stderr noise differs; stdout is the JSON document either way.
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  } catch (error) {
+    console.error(
+      "Failed to read cargo metadata. Attribution notices require a resolved workspace.",
+    );
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(1);
   }
 
-  const content = fs.readFileSync(cargoLockPath, "utf8");
+  const metadata = JSON.parse(raw);
+  const workspaceMembers = new Set(metadata.workspace_members);
   const packages = [];
-  const regex = /\[\[package\]\]\s+name = "([^"]+)"\s+version = "([^"]+)"/g;
-  let match;
 
-  while ((match = regex.exec(content)) !== null) {
-    const [, name, version] = match;
-    // Skip internal workspace crates
-    if (
-      name &&
-      ![
-        "alpha-forge",
-        "agent-core",
-        "agent-protocol",
-        "artifact-core",
-        "domain",
-        "market-data",
-        "option-core",
-        "provider-core",
-        "shared",
-      ].includes(name)
-    ) {
-      packages.push({ name, version, ecosystem: "Cargo" });
-    }
+  for (const pkg of metadata.packages) {
+    // No `source` means path/workspace dependency, i.e. our own code.
+    if (!pkg.source) continue;
+    if (workspaceMembers.has(pkg.id)) continue;
+    const license = (pkg.license || "").trim();
+    packages.push({
+      name: pkg.name,
+      version: pkg.version,
+      ecosystem: "Cargo",
+      license: license || "UNKNOWN — see crate repository",
+    });
   }
 
-  // Deduplicate by name
-  const seen = new Set();
-  const deduped = [];
-  for (const pkg of packages) {
-    if (!seen.has(pkg.name)) {
-      seen.add(pkg.name);
-      deduped.push(pkg);
-    }
-  }
+  // A crate name can be present at several versions; keep the versions apart so
+  // the notice never claims one licence for two different crates.
+  packages.sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
 
-  return deduped.sort((a, b) => a.name.localeCompare(b.name));
+  return packages;
 }
 
 function parsePackageJsonDependencies() {
@@ -93,7 +105,7 @@ function parsePackageJsonDependencies() {
 }
 
 function generateAttributionMarkdown() {
-  const cargoPkgs = parseCargoLock();
+  const cargoPkgs = parseCargoMetadata();
   const npmPkgs = parsePackageJsonDependencies();
 
   const header = `# Third-Party Software Attribution & Open-Source Notices
@@ -143,11 +155,13 @@ The following internal capability modules are built-in and distributed under the
 
 ---
 
-## 3. Rust Dependencies (${cargoPkgs.length} crates)
+## 3. Rust Dependencies (${cargoPkgs.length} crate versions)
 
-| Crate | Version | Ecosystem | Common License |
-|-------|---------|-----------|----------------|
-${cargoPkgs.map((p) => `| \`${p.name}\` | \`${p.version}\` | Cargo | MIT / Apache-2.0 |`).join("\n")}
+Each row reports the licence string the crate itself declares in its manifest.
+
+| Crate | Version | Ecosystem | Declared License |
+|-------|---------|-----------|------------------|
+${cargoPkgs.map((p) => `| \`${p.name}\` | \`${p.version}\` | Cargo | ${p.license} |`).join("\n")}
 
 ---
 
@@ -159,9 +173,26 @@ ${npmPkgs.map((p) => `| \`${p.name}\` | \`${p.version}\` | npm | MIT / Apache-2.
 
 ---
 
-## 5. Standard Permissive License Text (MIT / Apache 2.0)
+## 5. License Text and Non-Permissive Components
 
-Most bundled third-party libraries are provided under the MIT or Apache 2.0 licenses. Full copies of upstream license declarations can be found in their respective source distributions.
+Most bundled third-party libraries are provided under the MIT, Apache 2.0, or a
+dual MIT/Apache-2.0 license. Full copies of upstream license declarations are
+distributed inside each crate's source package.
+
+Not every dependency is MIT or Apache-2.0. Section 3 reports each crate's own
+declaration, which includes:
+
+- **MPL-2.0** (file-level copyleft) — e.g. \`selectors\`, \`cssparser\`,
+  \`option-ext\`. MPL-2.0 permits combination with AGPL-3.0 code provided the
+  MPL-covered files themselves remain available in source form; they are
+  unmodified crates from crates.io.
+- **BSL-1.0** and **Unlicense** — permissive; no obligations beyond notice.
+- **\`r-efi\`**, **\`wasite\`**, **\`whoami\`** and **\`ryu\`** — dual/triple licensed
+  with a permissive option; AlphaForge relies on that option.
+- **Unicode-3.0** — used by the Unicode tables vendored in \`unicode-*\` crates.
+
+No GPL-only or AGPL-only third-party crate is present. This file is generated,
+so do not edit it by hand: run \`pnpm attribution:generate\`.
 `;
 
   return header;
