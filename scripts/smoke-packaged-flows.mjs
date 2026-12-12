@@ -46,7 +46,9 @@ check("Tauri Configuration & Privileges", () => {
     throw new Error(`Invalid productName: ${conf.productName}`);
   }
   if (conf.bundle?.windows?.nsis?.installMode !== "currentUser") {
-    throw new Error(`NSIS installMode must be 'currentUser' for unprivileged installs, found: ${conf.bundle?.windows?.nsis?.installMode}`);
+    throw new Error(
+      `NSIS installMode must be 'currentUser' for unprivileged installs, found: ${conf.bundle?.windows?.nsis?.installMode}`,
+    );
   }
   const csp = conf.app?.security?.csp;
   if (!csp) {
@@ -62,8 +64,12 @@ check("Tauri Configuration & Privileges", () => {
 // 2. Verify Version Parity Across Workspaces
 check("Version Consistency", () => {
   const rootPkg = JSON.parse(fs.readFileSync(path.join(rootDir, "package.json"), "utf8"));
-  const desktopPkg = JSON.parse(fs.readFileSync(path.join(rootDir, "apps", "desktop", "package.json"), "utf8"));
-  const tauriConf = JSON.parse(fs.readFileSync(path.join(rootDir, "apps", "desktop", "src-tauri", "tauri.conf.json"), "utf8"));
+  const desktopPkg = JSON.parse(
+    fs.readFileSync(path.join(rootDir, "apps", "desktop", "package.json"), "utf8"),
+  );
+  const tauriConf = JSON.parse(
+    fs.readFileSync(path.join(rootDir, "apps", "desktop", "src-tauri", "tauri.conf.json"), "utf8"),
+  );
   const rootCargo = fs.readFileSync(path.join(rootDir, "Cargo.toml"), "utf8");
   const cargoMatch = rootCargo.match(/\[workspace\.package\][\s\S]*?version = "([^"]+)"/);
   const cargoVersion = cargoMatch ? cargoMatch[1] : null;
@@ -88,7 +94,10 @@ check("SQLite Database Migrations Integrity", () => {
   if (!fs.existsSync(migrationsDir)) {
     throw new Error(`Migrations directory not found: ${migrationsDir}`);
   }
-  const files = fs.readdirSync(migrationsDir).filter((f) => f.endsWith(".sql")).sort();
+  const files = fs
+    .readdirSync(migrationsDir)
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
   if (files.length === 0) {
     throw new Error("No SQL migrations found");
   }
@@ -102,6 +111,51 @@ check("SQLite Database Migrations Integrity", () => {
     }
   }
 
+  // Every migration file on disk must also be reachable from the runner.
+  //
+  // This assertion previously stopped at "the filename exists in the directory",
+  // which is satisfied by a file the runner never references — exactly the
+  // defect that shipped 0022 and 0023 without applying them. The runner is
+  // `include_str!`-based, so the check is that each file is named in
+  // `database/migrations.rs`; a file the runner deliberately does not apply
+  // must be listed in `LEGACY_UNRUN_MIGRATIONS` with a reason.
+  const runnerPath = path.join(
+    rootDir,
+    "apps",
+    "desktop",
+    "src-tauri",
+    "src",
+    "database",
+    "migrations.rs",
+  );
+  if (!fs.existsSync(runnerPath)) {
+    throw new Error(`Migration runner not found: ${runnerPath}`);
+  }
+  const runnerSource = fs.readFileSync(runnerPath, "utf8");
+
+  // Deliberately not applied, with the reason each is excluded.
+  const LEGACY_UNRUN_MIGRATIONS = new Set([
+    // 0002-0006 overlap and some rebuild tables; 0007 reconciles the initial
+    // schema to the shape the repositories expect.
+    "0002_agent_tasks_enhancement.sql",
+    "0003_fix_status_constraint.sql",
+    "0004_enhance_artifacts.sql",
+    "0004_options_support.sql",
+    "0005_research_projects.sql",
+    "0006_theses.sql",
+  ]);
+
+  const unreachable = files.filter((file) => {
+    if (LEGACY_UNRUN_MIGRATIONS.has(file)) return false;
+    return !runnerSource.includes(`migrations/${file}`);
+  });
+  if (unreachable.length > 0) {
+    throw new Error(
+      `Migration file(s) present on disk but never applied by database/migrations.rs: ${unreachable.join(", ")}. ` +
+        `Wire them into the runner or add them to LEGACY_UNRUN_MIGRATIONS with a reason.`,
+    );
+  }
+
   // Verify non-destructive append-only rule
   for (const file of files) {
     const sql = fs.readFileSync(path.join(migrationsDir, file), "utf8");
@@ -110,7 +164,7 @@ check("SQLite Database Migrations Integrity", () => {
     }
   }
 
-  return `${files.length} sequential migrations verified (0001_initial.sql through 0025_sentiment_analysis.sql)`;
+  return `${files.length} migration files verified (0001-0025 contiguous, all runner-reachable)`;
 });
 
 // 4. Verify Internal Plugin Sandboxing

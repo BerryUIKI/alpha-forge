@@ -16,6 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Rewrote `docs/GIT_WORKFLOW.md` and `docs/BRANCH_PROTECTION.md` for trunk-based development; updated the branch rules in `AGENTS.md`, `CONTRIBUTING.md`, and `CLAUDE.md`.
 
 ### Fixed
+- **A fresh install could not create a thesis, and the Goose proposal flow failed on first query:**
+  - `0022_proposals.sql` and `0023_theses_portfolio_asset_link.sql` were committed with their features but never added to `database/migrations.rs`, so no database the runner built contained `proposals` or `investment_theses.portfolio_asset_id`. `ThesisRepository` writes that column in four methods and `ProposalRepository` issues five statements against `proposals`, so both surfaces failed on a clean database. Found by the v0.1.0 gate revalidation (`docs/releases/V0.1.0_RELEASE_GATE.md`, blocker B1).
+  - Both migrations are now applied in order after the financial set (`0023` needs `assets` to exist for its foreign key). A database that was hand-patched with either object beforehand is recorded without re-running the DDL rather than failing on `duplicate column name`.
+  - Added `schema_gap_migrations_*` tests that run against the schema `migrations::run` actually builds — the existing repository tests construct their own tables, which is why they could not see the gap.
+  - `pnpm test:smoke` now fails when a non-legacy migration file on disk is not named in the runner, instead of asserting only that the filenames exist.
+- **Release packaging collected no artifacts and still exited 0:** `scripts/package-release.mjs` read `apps/desktop/src-tauri/target/release/bundle`, but this workspace writes to `target/release/bundle`. It now checks both, and exits non-zero when no bundle directory or no artifact is found (PR #275).
 - **Sentiment items could not be linked to an instrument from the UI:**
   - `link_sentiment_asset` / `unlink_sentiment_asset` had no front-end caller, so `sentiment_item_assets` was always empty in practice. As a result `get_sentiment_asset_digest` always returned zero and the thesis "Related sentiment" panel never showed anything.
   - Added `SentimentAssetLinks` to the sentiment detail panel: linked instruments render as removable chips labelled by their code (falling back to the id for an archived asset), and a selector offers the active assets that are not linked yet. Linking stays a user action; capture still never writes the join table, and no thesis confidence path is touched (AGENTS.md §15).

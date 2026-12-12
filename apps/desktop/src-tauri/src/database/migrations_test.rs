@@ -729,4 +729,113 @@ mod tests {
             "no financial tables may survive a rolled-back migration"
         );
     }
+
+    /// The 0022/0023 gap.
+    ///
+    /// These two files shipped on disk with their features but were never wired
+    /// into `run`, so every database the real runner built lacked `proposals`
+    /// and `investment_theses.portfolio_asset_id`. Both are written by
+    /// production code, so a fresh install failed on thesis creation and on the
+    /// Goose proposal flow.
+    ///
+    /// This test deliberately goes through `migrations::run` rather than
+    /// building a schema of its own — the repository tests already do the
+    /// latter, which is exactly why they could not see the gap.
+    #[tokio::test]
+    async fn schema_gap_migrations_create_proposals_and_thesis_asset_link() {
+        let pool = setup_test_db().await;
+
+        migrations::run(&pool)
+            .await
+            .expect("Failed to run migrations");
+
+        assert_eq!(
+            migration_count(&pool, "0022_proposals").await,
+            1,
+            "0022 must be recorded by the runner"
+        );
+        assert_eq!(
+            migration_count(&pool, "0023_theses_portfolio_asset_link").await,
+            1,
+            "0023 must be recorded by the runner"
+        );
+
+        assert_eq!(
+            existing_tables(&pool, &["proposals"]).await,
+            vec!["proposals".to_string()],
+            "a fresh database must contain the proposals table"
+        );
+
+        let has_column: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM pragma_table_info('investment_theses') WHERE name = 'portfolio_asset_id'",
+        )
+        .fetch_one(&pool)
+        .await
+        .expect("Failed to inspect investment_theses");
+        assert_eq!(
+            has_column, 1,
+            "a fresh database must have investment_theses.portfolio_asset_id"
+        );
+
+        // The statement `ThesisRepository::create_thesis` actually issues.
+        sqlx::query(
+            "INSERT INTO investment_theses
+               (id, workspace_id, title, thesis, confidence, status,
+                portfolio_asset_id, created_at, updated_at)
+             VALUES ('th-1', NULL, 'Title', 'Body', 50, 'draft', NULL,
+                     datetime('now'), datetime('now'))",
+        )
+        .execute(&pool)
+        .await
+        .expect("create_thesis must succeed against the runner-built schema");
+
+        // A second run must not re-apply either migration.
+        migrations::run(&pool)
+            .await
+            .expect("migrations must stay idempotent");
+        assert_eq!(migration_count(&pool, "0022_proposals").await, 1);
+        assert_eq!(
+            migration_count(&pool, "0023_theses_portfolio_asset_link").await,
+            1
+        );
+    }
+
+    /// A database that already carries the 0022/0023 objects out of band — a
+    /// hand-patched development database — must open without `duplicate column
+    /// name` or `table already exists`, and must get both migrations recorded.
+    #[tokio::test]
+    async fn schema_gap_migrations_tolerate_objects_created_out_of_band() {
+        let pool = setup_test_db().await;
+
+        // Apply the full runner once, then strip the ledger rows and drop the
+        // objects to simulate a database patched before the runner knew about
+        // them.
+        migrations::run(&pool)
+            .await
+            .expect("Failed to run migrations");
+        sqlx::query("DROP TABLE proposals")
+            .execute(&pool)
+            .await
+            .expect("drop proposals");
+        sqlx::query("DELETE FROM _migrations WHERE name IN ('0022_proposals', '0023_theses_portfolio_asset_link')")
+            .execute(&pool)
+            .await
+            .expect("clear ledger rows");
+
+        // Recreate `proposals` and the column by hand, as a developer patch would.
+        sqlx::raw_sql(include_str!("../../migrations/0022_proposals.sql"))
+            .execute(&pool)
+            .await
+            .expect("apply 0022 out of band");
+
+        migrations::run(&pool)
+            .await
+            .expect("an out-of-band proposals table must not break the runner");
+
+        assert_eq!(migration_count(&pool, "0022_proposals").await, 1);
+        assert_eq!(
+            migration_count(&pool, "0023_theses_portfolio_asset_link").await,
+            1
+        );
+    }
 }

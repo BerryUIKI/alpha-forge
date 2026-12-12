@@ -128,13 +128,15 @@ declared there.
 - Migrations are **not** discovered by scanning `src-tauri/migrations/`. `database/migrations.rs`
   runs a hard-coded, ordered sequence of `include_str!` calls guarded by an `_migrations` ledger
   table (`INSERT INTO _migrations (name)`). Files `0002`–`0006` are legacy and are deliberately not
-  applied; `0022_proposals.sql` and `0023_theses_portfolio_asset_link.sql` exist on disk but are not
-  referenced by the runner. A new migration therefore needs both the SQL file **and** a new
-  `apply_*` function wired into `database::migrations::run`.
+  applied. A new migration therefore needs both the SQL file **and** a new
+  `apply_*` function wired into `database::migrations::run`. A file on disk that the runner never
+  references is silently dead — that is how `0022`/`0023` shipped unapplied for two months — so
+  `pnpm test:smoke` now fails when a non-legacy migration file is not named in the runner.
 - The next free migration number is **0026**. `0024_agent_task_status_constraint` and
   `0025_sentiment_analysis` are both taken and applied; check `ls src-tauri/migrations | tail -3`
   before picking a number. `pnpm test:smoke` asserts the `0001`–`0025` filename sequence is
-  contiguous, so raise that bound in `scripts/smoke-packaged-flows.mjs` with any new migration.
+  contiguous and runner-reachable, so raise that bound in `scripts/smoke-packaged-flows.mjs` with
+  any new migration.
 - Migrations are append-only after release: never edit an applied migration (AGENTS.md §6).
 - Persisted-data changes ripple through migration → row type → domain model → repository → service
   → command → DTO → Zod schema → tests → docs.
