@@ -1,0 +1,9 @@
+[package]
+name = "sentiment-models"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Checkpoint manifest shared by the Tauri host and the agent worker"
+
+[dependencies]
+serde.workspace = true

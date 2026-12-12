@@ -131,6 +131,7 @@ alpha-forge/
 │   ├── agent-core/               Agent execution engine
 │   ├── artifact-core/            Artifact lifecycle
 │   ├── provider-core/            Provider adapters
+│   ├── sentiment-models/         Local sentiment checkpoint manifest (shared by host and worker)
 │   └── shared/                   Error codes, shared utilities
 ├── packages/                     TypeScript workspace packages
 │   ├── ui/                       Shared UI components

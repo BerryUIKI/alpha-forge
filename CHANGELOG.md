@@ -28,6 +28,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Replaced the empty-links message, which reused the "select an item on the left" copy, with copy that describes the actual state.
 
 ### Added
+- **Local sentiment models can be installed from the app:**
+  - Added `install_local_model`, which downloads and verifies the files `alphaforge-agent-worker` needs for one language. Previously `model_download_service` existed but had no caller: a packaged build shipped no model and there was no way for a user to obtain one, so local scoring could never turn on.
+  - Added `services/local_model_service.rs`, which decides what a language needs, whether it is already present, and what to do about the checkpoint that cannot be downloaded at all. A complete, digest-verified install performs no request, so pressing the button twice does not re-fetch 83 MB.
+  - The pinned specification moved to `crates/sentiment-models`, a data-only crate read by both the host and the worker. It could not stay in `agent-worker`: that crate is a binary linking ONNX Runtime, and a host dependency on it would pull ONNX Runtime into Tauri, which ADR-0010 forbids. A second copy in the host would have let the installer fetch one file while the worker loaded another.
+  - The Chinese checkpoint is refused with a validation error naming `scripts/export-sentiment-onnx.py` rather than issuing a request that would 404. `get_local_model_status` now reports which missing languages are installable, so Settings never offers a download button that cannot succeed.
+  - The tokenizer is fetched, verified against the published digest, and then converted locally to the tokenizers 2.0 form the worker's reader accepts, with `padding` cleared. Doing it at install time means a bad download fails while the user is looking at the button rather than on the first item they score.
+  - `LocalModelSettings` gained the install button with pending, success, failure, and already-installed states; the four new strings are in both `en` and `zh-CN`.
+  - The tokenizer digests in the manifest are now digests of the files Hugging Face publishes, so both pins are reproducible with the same `curl -L <url> | sha256sum` the ONNX pin already used. The previous values did not match any reproducible form of the upstream file and were read by nothing, so no installed model was affected.
+
 - **Local (on-device) sentiment scoring:**
   - Added a `sentiment` mode to `alphaforge-agent-worker` that runs ONNX inference in the supervised subprocess, per ADR-0010; ONNX Runtime is linked into the worker, never into Tauri.
   - Added `sentiment.request` / `sentiment.response` / `sentiment.error` to the worker protocol, with bidirectional validation: the host may only answer with a response whose `requestId` it actually sent.

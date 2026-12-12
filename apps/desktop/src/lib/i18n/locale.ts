@@ -1129,6 +1129,11 @@ const messages = {
     localModelLocation: "模型存放位置",
     localModelDisclosure: "本地模型只做三分类判断并给出概率，不生成投资建议，也不会自动改变论点置信度。",
     localModelLoadFailed: "本地模型状态加载失败",
+    localModelInstall: "下载 {language} 模型",
+    localModelInstalling: "正在下载 {language} 模型…",
+    localModelInstallSuccess: "{language} 模型已安装并校验通过。",
+    localModelInstallFailed: "本地模型下载失败。",
+    localModelDownloadHint: "模型约 83 MB，下载完成前请勿关闭应用。",
 
   },
   en: {
@@ -2267,6 +2272,12 @@ const messages = {
     localModelDisclosure:
       "The local model only makes a three-way classification with a probability. It produces no investment advice and never changes a thesis confidence.",
     localModelLoadFailed: "Local model status could not be loaded",
+    localModelInstall: "Download {language} model",
+    localModelInstalling: "Downloading {language} model…",
+    localModelInstallSuccess: "The {language} model is installed and verified.",
+    localModelInstallFailed: "The local model could not be downloaded.",
+    localModelDownloadHint:
+      "The model is about 83 MB. Keep the app open until the download finishes.",
 
   },
 } as const;

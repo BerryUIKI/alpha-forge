@@ -13,7 +13,7 @@ use agent_protocol::error::ProtocolResult;
 use agent_protocol::messages::*;
 
 use crate::local_sentiment::{check_models, InferenceError, LocalSentimentEngine};
-use crate::model_manifest::ModelManifest;
+use sentiment_models::ModelManifest;
 
 /// Identity this mode reports in `worker.hello`.
 ///

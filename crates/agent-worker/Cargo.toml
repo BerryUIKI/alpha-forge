@@ -11,6 +11,9 @@ path = "src/main.rs"
 
 [dependencies]
 agent-protocol = { path = "../agent-protocol" }
+# The checkpoint manifest, shared with the host so both halves agree on what
+# is installed and what will be loaded. Data-only: it pulls no inference deps.
+sentiment-models = { path = "../sentiment-models" }
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true

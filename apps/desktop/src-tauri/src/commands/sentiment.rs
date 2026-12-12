@@ -15,6 +15,8 @@ use tauri::State;
 use crate::app::state::AppState;
 use crate::database::repositories::sentiment_repository::SentimentFilter;
 use crate::error::AppError;
+use crate::services::local_model_service;
+use crate::services::model_download_service::ModelInstallReport;
 use crate::services::news_feed_service::NewsFeedService;
 use crate::services::sentiment_service::CaptureReport;
 
@@ -390,15 +392,29 @@ pub struct LocalModelStatusDto {
     pub models_dir: String,
     /// Languages this build knows about but has no model for yet.
     pub missing_languages: Vec<String>,
+    /// Of `missing_languages`, the ones this build can fetch by itself.
+    ///
+    /// A language missing here has no published ONNX graph and must be exported
+    /// locally; the settings panel must not offer a download button for it,
+    /// because there is nothing to download.
+    pub installable_languages: Vec<String>,
 }
 
 /// Reports local scoring readiness without spawning the worker.
+///
+/// `installed_languages` is presence-based rather than digest-based: this is a
+/// status read on a settings page, and hashing an 83 MB graph on every render
+/// would cost more than the information is worth. `install_local_model`
+/// verifies the digest before deciding a file is usable, so a corrupt file is
+/// re-fetched there rather than reported as ready here.
 #[tauri::command]
 pub async fn get_local_model_status(
     state: State<'_, AppState>,
 ) -> Result<LocalModelStatusDto, AppError> {
     let dir = state.sentiment_models_dir.clone();
     let worker_available = state.local_worker_available;
+    let manifest = local_model_service::manifest();
+    let installable = local_model_service::installable_languages(&manifest);
 
     let mut installed = Vec::new();
     let mut missing = Vec::new();
@@ -410,10 +426,46 @@ pub async fn get_local_model_status(
         }
     }
 
+    let installable_missing = installable
+        .into_iter()
+        .filter(|language| missing.contains(language))
+        .collect();
+
     Ok(LocalModelStatusDto {
         worker_available,
         installed_languages: installed,
         models_dir: dir.display().to_string(),
         missing_languages: missing,
+        installable_languages: installable_missing,
     })
+}
+
+/// Downloads and installs the files local scoring needs for one language.
+///
+/// Long by nature: the English graph is 83 MB. The UI shows a pending state for
+/// the duration rather than the command trying to stream progress — a settings
+/// button that resolves once is simpler than a progress channel, and the
+/// download service already enforces a timeout.
+///
+/// Idempotent: calling it for a complete, verified install fetches nothing and
+/// returns the files as already present. Calling it for `zh` fails with an
+/// explanation rather than attempting a request that cannot succeed.
+#[tauri::command]
+pub async fn install_local_model(
+    language: String,
+    state: State<'_, AppState>,
+) -> Result<ModelInstallReport, AppError> {
+    let language = language.trim().to_lowercase();
+    if language.is_empty() {
+        return Err(AppError::Validation(
+            "A language tag is required, e.g. 'en'".to_string(),
+        ));
+    }
+
+    local_model_service::install(
+        &state.sentiment_models_dir,
+        &local_model_service::manifest(),
+        &language,
+    )
+    .await
 }

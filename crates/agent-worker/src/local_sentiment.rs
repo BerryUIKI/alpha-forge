@@ -25,7 +25,7 @@ use tokenizers::from_json_file;
 use tokenizers::pipeline::{EncodeOptions, Tokenizer};
 use tracing::{debug, warn};
 
-use crate::model_manifest::ModelManifest;
+use sentiment_models::ModelManifest;
 
 /// Model inputs/outputs this implementation requires. Anything else means the
 /// downloaded artefact is not the model the manifest promised.
@@ -430,7 +430,7 @@ pub mod missing_model {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model_manifest::ModelSource;
+    use sentiment_models::ModelSource;
 
     fn labels(values: &[&str]) -> Vec<String> {
         values.iter().map(|v| v.to_string()).collect()

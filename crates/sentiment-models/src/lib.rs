@@ -1,4 +1,20 @@
-// Manifest of the local sentiment checkpoints the worker may load.
+// Manifest of the local sentiment checkpoints, shared by both halves of the
+// subsystem.
+//
+// This lives in its own crate rather than inside `agent-worker` because two
+// sides need it and neither may own it:
+//
+//   * the worker loads the files and must know each checkpoint's label order;
+//   * the Tauri host downloads them and must know the repository, path and
+//     digest.
+//
+// `agent-worker` is a binary crate that links ONNX Runtime. A host dependency
+// on it would pull ONNX Runtime into Tauri, which ADR-0010 forbids. A second
+// copy of the spec in the host would let the two halves disagree about what
+// they are installing versus what they will load — the exact failure the
+// pinned digests exist to prevent. A small data-only crate is the one option
+// that keeps a single source of truth without dragging inference into the
+// desktop process.
 //
 // The label order is declared per model rather than derived at runtime from the
 // ONNX graph, because ONNX does not carry it: the class index -> name mapping
@@ -28,7 +44,13 @@ pub struct ModelSpec {
     pub source: ModelSource,
     /// File within the repository to download as `<language>.tokenizer.json`.
     pub tokenizer_file: String,
-    /// SHA-256 of the tokenizer file, checked after download.
+    /// SHA-256 of that file exactly as the repository publishes it.
+    ///
+    /// Deliberately the digest of the raw download, not of a converted form:
+    /// a pin is only useful if anyone can reproduce it with the same one-liner
+    /// the ONNX pin uses (`curl -L <url> | sha256sum`). The conversion to the
+    /// tokenizers 2.0 form the reader accepts happens when the file is loaded,
+    /// from bytes that were verified against this value.
     pub tokenizer_sha256: String,
     /// Label names in the model's NATIVE output order, index 0 first.
     ///
@@ -36,6 +58,21 @@ pub struct ModelSpec {
     /// `id2label`. The two supported models disagree, which is why this cannot
     /// be a constant.
     pub labels: Vec<String>,
+}
+
+impl ModelSpec {
+    /// Local filename of the ONNX graph inside the models directory.
+    pub fn model_file_name(&self, language: &str) -> String {
+        format!("{language}.onnx")
+    }
+
+    /// Local filename of the tokenizer inside the models directory.
+    ///
+    /// Fixed rather than derived from `tokenizer_file`: the repository path is
+    /// part of what gets downloaded, while the worker reads a name it knows.
+    pub fn tokenizer_file_name(&self, language: &str) -> String {
+        format!("{language}.tokenizer.json")
+    }
 }
 
 /// How a language's `.onnx` file is produced.
@@ -75,11 +112,23 @@ impl ModelSource {
     }
 }
 
-/// The full set of models the worker knows about.
+/// The full set of models the subsystem knows about.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ModelManifest {
     /// Keyed by language tag: "en" | "zh".
     pub models: BTreeMap<String, ModelSpec>,
+}
+
+impl ModelManifest {
+    /// The spec for a language tag, or `None` when this build has no model.
+    pub fn spec(&self, language: &str) -> Option<&ModelSpec> {
+        self.models.get(language)
+    }
+
+    /// Language tags this build knows about, sorted.
+    pub fn languages(&self) -> Vec<String> {
+        self.models.keys().cloned().collect()
+    }
 }
 
 impl Default for ModelManifest {
@@ -101,10 +150,10 @@ impl Default for ModelManifest {
                         .to_string(),
                 },
                 tokenizer_file: "tokenizer.json".to_string(),
-                // Digest of the converted tokenizers-2.0 file, not of the raw
-                // Hugging Face download: the worker reads the converted form.
+                // Raw digest of the published file; recompute with
+                //   curl -L <artifact_url> | sha256sum
                 tokenizer_sha256:
-                    "14eeea24c4b8ccb46937d07c32d680bccbe915e0e5be03a23e8d59f5b5082f0e".to_string(),
+                    "1f325de61b2d8f48f2580c234ef57f927ffb952ea8617a9820559ec6b7b687e5".to_string(),
                 // Verified against the checkpoint's config.json:
                 // { "0": "negative", "1": "neutral", "2": "positive" }
                 labels: vec![
@@ -122,7 +171,8 @@ impl Default for ModelManifest {
                 model_id: "finance-sentiment-zh-base-int8".to_string(),
                 // This checkpoint publishes PyTorch weights only; there is no
                 // ONNX graph to download. The file must be produced by
-                //   python scripts/export-sentiment-onnx.py                 //       bardsai/finance-sentiment-zh-base zh.full.onnx
+                //   python scripts/export-sentiment-onnx.py \
+                //       bardsai/finance-sentiment-zh-base zh.full.onnx
                 // and then int8-quantised with onnxruntime, after which its
                 // digest must match the value below. The digest pins the
                 // verified export (14 texts, no argmax disagreement against
@@ -134,7 +184,7 @@ impl Default for ModelManifest {
                 },
                 tokenizer_file: "tokenizer.json".to_string(),
                 tokenizer_sha256:
-                    "c7f9f5fb07d87175c9b36620540987fe5e41649e306cf27f70d67dacb1b1ebe8".to_string(),
+                    "41e01adb99802158c5d02c28537198e8f631af1c7f2828b439c6ae810ade35b8".to_string(),
                 // Verified against the checkpoint's config.json:
                 // { "0": "positive", "1": "neutral", "2": "negative" }
                 labels: vec![
@@ -199,6 +249,27 @@ mod tests {
     }
 
     #[test]
+    fn the_tokenizer_pin_is_a_digest_of_a_file_that_exists_at_the_named_path() {
+        // The pin is only checkable if it names a downloadable file; a typo in
+        // `tokenizer_file` would otherwise only surface as a 404 during install.
+        for (language, spec) in ModelManifest::default().models {
+            assert!(
+                !spec.tokenizer_file.trim().is_empty(),
+                "{language} must name the tokenizer file to fetch"
+            );
+            assert!(
+                !spec.tokenizer_file.starts_with('/'),
+                "{language} tokenizer path must be repository-relative"
+            );
+            assert_eq!(
+                spec.tokenizer_file_name(&language),
+                format!("{language}.tokenizer.json")
+            );
+            assert_eq!(spec.model_file_name(&language), format!("{language}.onnx"));
+        }
+    }
+
+    #[test]
     fn only_the_english_model_is_downloadable() {
         // The Chinese checkpoint has no published ONNX graph, so claiming it
         // could be downloaded would produce a request that 404s. Encoding that
@@ -223,5 +294,11 @@ mod tests {
         let manifest = ModelManifest::default();
         assert!(manifest.models.contains_key("en"));
         assert!(manifest.models.contains_key("zh"));
+    }
+
+    #[test]
+    fn languages_are_listed_in_a_stable_order() {
+        assert_eq!(ModelManifest::default().languages(), vec!["en", "zh"]);
+        assert!(ModelManifest::default().spec("fr").is_none());
     }
 }

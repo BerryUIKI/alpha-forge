@@ -111,6 +111,8 @@ commands.allow = [
   "calculate_greeks",
   "calculate_option_price",
   "calculate_implied_volatility",
+  "get_local_model_status",
+  "install_local_model",
   "start_goose_shadow_analysis",
   "cancel_goose_analysis",
   "check_goose_health"

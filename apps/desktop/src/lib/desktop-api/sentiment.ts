@@ -270,6 +270,12 @@ export const LocalModelStatusSchema = z
     installedLanguages: z.array(z.string()),
     modelsDir: z.string(),
     missingLanguages: z.array(z.string()),
+    /**
+     * Missing languages this build can fetch itself. A missing language absent
+     * from this list has no published ONNX graph, so the UI must not offer an
+     * install button for it.
+     */
+    installableLanguages: z.array(z.string()),
   })
   .strict();
 export type LocalModelStatus = z.infer<typeof LocalModelStatusSchema>;
@@ -277,4 +283,26 @@ export type LocalModelStatus = z.infer<typeof LocalModelStatusSchema>;
 export async function getLocalModelStatus(): Promise<LocalModelStatus> {
   const response: unknown = await invoke("get_local_model_status");
   return LocalModelStatusSchema.parse(response);
+}
+
+/** What an install actually did. Files already present are not re-downloaded. */
+export const ModelInstallReportSchema = z
+  .object({
+    language: z.string().min(1),
+    alreadyPresent: z.array(z.string()),
+    downloaded: z.array(z.string()),
+    bytesWritten: z.number().int().min(0),
+  })
+  .strict();
+export type ModelInstallReport = z.infer<typeof ModelInstallReportSchema>;
+
+/**
+ * Downloads and verifies the files local scoring needs for one language.
+ *
+ * Long-running: the English graph is 83 MB. Callers show a pending state for
+ * the whole call rather than assuming a progress stream exists.
+ */
+export async function installLocalModel(language: string): Promise<ModelInstallReport> {
+  const response: unknown = await invoke("install_local_model", { language });
+  return ModelInstallReportSchema.parse(response);
 }

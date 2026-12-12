@@ -4,7 +4,6 @@ use std::process::ExitCode;
 
 mod fixture_runner;
 mod local_sentiment;
-mod model_manifest;
 mod sentiment_runner;
 
 use fixture_runner::{FixtureMode, FixtureWorker};

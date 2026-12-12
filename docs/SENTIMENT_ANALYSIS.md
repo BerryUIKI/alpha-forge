@@ -152,7 +152,7 @@ permits commercial use, so **CC BY-NC-SA weights are not acceptable**.
 | English | `ProsusAI/finbert` | **CC BY-NC-SA 4.0 — rejected** | — |
 
 The differing label order is the single most dangerous detail in this subsystem
-and is why `crates/agent-worker/src/model_manifest.rs` declares it per model:
+and is why `crates/sentiment-models/src/lib.rs` declares it per model:
 the engine remaps to a canonical `[positive, negative, neutral]` before anything
 is stored. A test asserts the two models' orders differ, so a future edit cannot
 quietly assume a shared order.
@@ -163,6 +163,27 @@ download is pinned by SHA-256; a mismatch deletes the partial file instead of
 handing a corrupt graph to ONNX Runtime. URLs are validated by the same policy
 as every other outbound request (HTTPS only, public host), and the body is
 capped at 512 MB while streaming.
+
+**Installing from the app.** `install_local_model(language)` in
+`commands/sentiment.rs` is the in-app trigger; `services/local_model_service.rs`
+decides what a language needs. Settings offers a download button for each
+language `get_local_model_status` reports as missing *and* installable, so the
+Chinese checkpoint (below) never gets a button that would fail.
+
+- The manifest lives in `crates/sentiment-models`, a data-only crate. Both the
+  host and the worker read it, so neither can install a file the other will not
+  load. It cannot stay in `agent-worker`: that crate is a binary linking ONNX
+  Runtime, and a host dependency on it would pull ONNX Runtime into Tauri,
+  which ADR-0010 forbids.
+- A complete, digest-verified install is idempotent and performs no request, so
+  a second press of the button does not re-fetch 83 MB.
+- The tokenizer is fetched and verified against the **raw published digest** —
+  the same `curl -L <url> | sha256sum` that reproduces the ONNX pin — and then
+  converted locally to the tokenizers 2.0 form the worker's reader accepts,
+  with `padding` cleared. Converting at install time means a bad download fails
+  while the user is looking at the button, not on the first item they score.
+- A language with no published ONNX graph returns a validation error naming the
+  export command rather than issuing a request that would 404.
 
 **Chinese model: exported locally, not downloaded.**
 `bardsai/finance-sentiment-zh-base` publishes PyTorch weights only — no ONNX
@@ -285,6 +306,8 @@ URL.
 | `dismiss_sentiment_item` | Soft dismissal |
 | `list_news_feeds` / `save_news_feeds` | Read and persist RSS/Atom feed URLs |
 | `get_news_provider_status` | Which provider the next capture will use |
+| `get_local_model_status` | Worker availability, installed and missing model languages |
+| `install_local_model` | Download and verify a local model for one language |
 
 All are registered in `lib.rs` and mirrored in `lib/desktop-api/sentiment.ts`
 with Zod schemas. `scripts/check-ipc-registration.mjs` enforces parity.
@@ -315,12 +338,23 @@ with Zod schemas. `scripts/check-ipc-registration.mjs` enforces parity.
 - `agent-worker::local_sentiment` — label remapping for both checkpoints'
   differing orders, duplicate/unknown label rejection, softmax normalisation,
   non-distribution rejection, missing-model reporting.
-- `agent-worker::model_manifest` — the two checkpoints declare different label
-  orders, and every model declares a full distinct three-way set.
+- `sentiment-models` — the two checkpoints declare different label orders,
+  every model declares a full distinct three-way set, and only English is
+  downloadable.
 - `providers::sentiment::local` — probability-to-score conversion, confidence
   cap, unknown-language routing, availability checks, error codes.
 - `services::model_download_service` — digest pinning is mandatory, insecure
   targets are rejected before any bytes move, a known digest verifies.
+- `services::local_model_service` — an unknown language names the supported
+  ones, the Chinese checkpoint is refused with the export command instead of
+  being downloaded, a missing digest stops before any request, a verified
+  install fetches nothing, a wrong or zero-byte file is not treated as
+  installed, and a non-tokenizer download is never published.
+- `sentiment_models` — both checkpoints pin full digests, declare distinct
+  three-way label sets, and only English is downloadable.
+- `pages/settings/LocalModelSettings.test.tsx` — pending, success, failure and
+  already-installed states, plus the negative assertion that no button is
+  offered for a language the backend does not report as installable.
 - `tests/local_sentiment_e2e.rs` — drives the real worker binary against a real
   ONNX model. `#[ignore]`d by default; needs `SENTIMENT_MODELS_DIR`.
 - `features/thesis/components/ThesisSentimentPrompt.test.tsx` — empty state,
@@ -357,7 +391,9 @@ convert a Hugging Face 1.0 `tokenizer.json` with `tk_convert::canonicalize_file`
   before linking, so this is a capture-quality limit, not a correctness one.
 - Scoring is one HTTP call per item; batching is not implemented.
 - The Chinese ONNX graph is produced by a local export step, not downloaded; without running that step, Chinese text reports `model_not_installed` and scores via the LLM engine.
-- There is no in-app trigger to download a model; the download service exists and is pinned, but the settings panel only reports status.
+- Only the English model can be installed from the app. The Chinese checkpoint still needs the local export step (previous bullet); the settings panel offers no download button for it and the command returns an error naming the export script.
+- Installation is a single request with no progress stream: the panel shows an indeterminate pending state for the duration of an 83 MB download.
+- `get_local_model_status` reports installed languages by file presence, not by digest — hashing an 83 MB graph on every settings render would cost more than the answer is worth. `install_local_model` verifies the digest before deciding a file is usable, so a corrupt file is re-fetched there.
 - There is no cross-ticker aggregation or trend chart yet.
 - The thesis prompt is a one-way read. There is no "attach this item as
   evidence" action; a user who wants the item on the thesis record adds it

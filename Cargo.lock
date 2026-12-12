@@ -67,6 +67,7 @@ dependencies = [
  "chrono",
  "clap",
  "ort",
+ "sentiment-models",
  "serde",
  "serde_json",
  "sha2",
@@ -156,6 +157,7 @@ dependencies = [
  "reqwest 0.12.28",
  "rfd",
  "rust_decimal",
+ "sentiment-models",
  "serde",
  "serde_json",
  "serde_yaml",
@@ -167,6 +169,7 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-store",
  "thiserror 2.0.19",
+ "tk-convert",
  "tokio",
  "tokio-util",
  "tracing",
@@ -4976,6 +4979,13 @@ checksum = "8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd"
 dependencies = [
  "serde",
  "serde_core",
+]
+
+[[package]]
+name = "sentiment-models"
+version = "0.1.0"
+dependencies = [
+ "serde",
 ]
 
 [[package]]
