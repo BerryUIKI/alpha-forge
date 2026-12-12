@@ -1,5 +1,10 @@
 # Option Module Git Workflow
 
+> **Historical record.** M9 is complete, so the rules below governed work that
+> has already landed. The `dev` branch named throughout was folded into `main`
+> on 2026-11-30 ([ADR-0012](../DECISIONS/0012-trunk-based-development.md)); any
+> new Option work branches from `origin/main` and targets `main`.
+
 This document consolidates the completed historical Option Git plan and reconciles it with the repository's current state. The repository-wide [Git Workflow](../GIT_WORKFLOW.md) remains authoritative when rules conflict.
 
 ## Branch history and current policy

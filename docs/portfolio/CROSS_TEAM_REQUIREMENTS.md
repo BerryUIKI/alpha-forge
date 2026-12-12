@@ -1,6 +1,6 @@
 # Portfolio Module — Cross-Team Requirements
 
-> **Status:** Historical merge-coordination record; the integration branch has been merged into `dev`.
+> **Status:** Historical merge-coordination record; the integration branch has been merged into the `main` line (`dev` at the time, folded into `main` on 2026-11-30 by [ADR-0012](../DECISIONS/0012-trunk-based-development.md)).
 > **Audience:** Contributors auditing migration and compatibility history.
 > **All documentation is in English.**
 
@@ -15,7 +15,7 @@
 
 This document preserves the coordination requirements used when the original
 Portfolio integration was merged. Migrations 0015 through 0021 and subsequent
-Portfolio work are already present on `dev`. Treat the remaining sections as
+Portfolio work are already present on `main`. Treat the remaining sections as
 historical context, not as current branch or merge instructions.
 
 ---
@@ -36,8 +36,8 @@ The following migration slots are occupied on `feature/portfolio-integration`:
 | 0020 | `financial_taxonomies_allocation` | Taxonomies, categories, allocation targets |
 | 0021 | `financial_valuation_unique` | Unique index on valuation table |
 
-**Note:** These slots may conflict with migrations already on `dev`/`main`. If
-`dev` has already added migrations 0015–0021 for other purposes, the financial
+**Note:** These slots may conflict with migrations already on the trunk. If
+`dev`/`main` has already added migrations 0015–0021 for other purposes, the financial
 migrations will need to be renumbered to occupy the next available slots.
 
 ### 2.2 Migration Runner
@@ -226,8 +226,8 @@ rust_decimal.workspace = true
 
 ## 8. Merge Conflict Risk Areas
 
-When merging `feature/portfolio-integration` into `dev`, the following files are
-most likely to have conflicts:
+When merging `feature/portfolio-integration` into the trunk (then `dev`), the
+following files are most likely to have conflicts:
 
 | File | Risk | Reason |
 |------|------|--------|

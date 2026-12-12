@@ -3,7 +3,7 @@
 > **Document:** `docs/gui/GUI_E_ENHANCEMENTS.md`
 > **Status:** ✅ Complete
 > **Date:** 2026-08-17
-> **Base:** `dev` (after GUI-M0–M5 merged via PRs #105–#111)
+> **Base:** `dev` at the time (after GUI-M0–M5 merged via PRs #105–#111); that line became `main` on 2026-11-30
 
 ---
 
@@ -114,15 +114,15 @@ from every page.
 
 | Step | Work | PR Branch | Depends on |
 |------|------|-----------|------------|
-| 1 | Docs (this file) + milestone status update | `docs/gui-e-docs` | dev |
+| 1 | Docs (this file) + milestone status update | `docs/gui-e-docs` | trunk |
 | 2 | GUI-E1 TopBar action buttons | `feat/gui-e1-topbar-actions` | docs PR |
 | 3 | GUI-E2 dashboard data wiring | `feat/gui-e2-dashboard-data` | docs PR |
 | 4 | Final verification (`pnpm` + `cargo`) | — | E1, E2 |
 
 ### Branch strategy
 
-Follow [GIT_WORKFLOW.md](../../docs/GIT_WORKFLOW.md): branch from `dev`, one
-feature per branch, PR to `dev`, squash merge.
+Follow [GIT_WORKFLOW.md](../../docs/GIT_WORKFLOW.md): branch from the trunk, one
+feature per branch, PR to the trunk, squash merge.
 
 ---
 

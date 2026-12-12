@@ -736,7 +736,7 @@ Ship a safe, local-first, documentable desktop MVP and close the release-quality
 
 ## M9 — Option Module Integration ✅
 
-**Status**: Complete through S5. The canonical schema, pricing core, provider flow, chain and strategy UI, controlled Artifact path, workspace isolation, and no-trading release gate are accepted on `dev`.
+**Status**: Complete through S5. The canonical schema, pricing core, provider flow, chain and strategy UI, controlled Artifact path, workspace isolation, and no-trading release gate are accepted on `main`.
 
 ### Goal
 
@@ -745,9 +745,9 @@ Integrate evidence-grounded Option pricing, chain analysis, strategies, and port
 ### Entry gate
 
 - [x] M8 local MVP is complete.
-- [x] [Option baseline](option/README.md) is revalidated against current `dev` (M9-01).
+- [x] [Option baseline](option/README.md) is revalidated against current `main` (M9-01).
 - [x] Pricing-model, provider, migration, and Artifact decisions are approved ([ADR-0005](DECISIONS/0005-option-pricing-models.md), [ADR-0006](DECISIONS/0006-option-data-providers.md), [ADR-0007](DECISIONS/0007-option-artifact-isolation.md)).
-- [x] Historical `integration/option` code consensus: all historical Option branches have been merged into `dev`; no remaining unmerged candidate branch exists.
+- [x] Historical `integration/option` code consensus: all historical Option branches have been merged into the `main` line; no remaining unmerged candidate branch exists.
 
 ### Execution path
 
@@ -762,7 +762,7 @@ Detailed steps are in [Option Integration Plan](option/INTEGRATION_PLAN.md) and 
 
 ### Acceptance criteria
 
-- Required Option slices are accepted on `dev`; historical branch presence is not completion.
+- Required Option slices are accepted on `main`; historical branch presence is not completion.
 - Data, assumptions, timestamps, model versions, uncertainty, and source provenance are visible.
 - Workspace isolation, background-task lifecycle, typed IPC, and Artifact permissions follow current architecture.
 - No trading, brokerage execution, or autonomous recommendation capability exists.
@@ -772,7 +772,7 @@ Detailed steps are in [Option Integration Plan](option/INTEGRATION_PLAN.md) and 
 
 ## M10 — Goose Agent Integration ✅
 
-**Status**: Complete. All 7 slices (M10-G0 through M10-G6) merged into `dev` via PRs #161, #162, #163, #164, #165, and #166.
+**Status**: Complete. All 7 slices (M10-G0 through M10-G6) merged into the then-current `dev` line via PRs #161, #162, #163, #164, #165, and #166. That line was folded into `main` on 2026-11-30 ([ADR-0012](DECISIONS/0012-trunk-based-development.md)).
 
 ### Goal
 

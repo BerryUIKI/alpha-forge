@@ -15,8 +15,10 @@ See [Frontend-Backend Integration and Functional Completeness Audit](reviews/INT
 
 ## Delivery rules
 
-- Branch every change from `dev`.
-- Open pull requests back to `dev`; never develop directly on `dev` or `main`.
+- Branch every change from the current trunk.
+- Open pull requests back to the trunk; never commit directly to `main`.
+  (`dev`, the branch these gates were delivered on, was folded into `main` on
+  2026-11-30 — [ADR-0012](DECISIONS/0012-trunk-based-development.md).)
 - Keep each pull request limited to one defect or one vertical slice.
 - Use Conventional Commits when the user explicitly requests commits.
 - Update English documentation and tests in the same pull request as behavior.

@@ -1,6 +1,6 @@
 # AlphaForge CLI
 
-**Status**: Available on `dev`
+**Status**: Available on `main`
 **Binary**: `alphaforge`
 **Crate**: `apps/cli` (`alphaforge-cli`)
 

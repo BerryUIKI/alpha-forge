@@ -80,9 +80,8 @@ This project and everyone participating in it is governed by our [Code of Conduc
    - Review related modules and types
 
 2. **Choose the right branch**
-   - `dev` - Default integration and release branch
+   - `main` - Default integration and release branch
    - Create feature branches from `main`
-   - `main` is frozen as a historical snapshot; do not branch from it
    - Use descriptive branch names: `feat/agent-runtime`, `fix/ipc-error`, `docs/api-guide`
 
 ### Branch Naming Convention
@@ -221,12 +220,12 @@ chore(deps): update Tauri to 2.0.0
 
 ### Before Submitting
 
-1. **Update from dev**
+1. **Update from main**
    ```bash
-   git checkout dev
-   git pull origin dev
+   git checkout main
+   git pull origin main
    git checkout your-branch
-   git rebase dev
+   git rebase main
    ```
 
 2. **Run all checks**
@@ -265,7 +264,7 @@ Your PR should satisfy all items in our [PR template](.github/pull_request_templ
 ### After Merge
 
 - Delete your feature branch
-- Update local `dev` branch
+- Update local `main` branch
 - Start a new branch for your next contribution
 
 ## Testing Requirements

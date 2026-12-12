@@ -235,7 +235,7 @@ Phases 1 through 5 are complete. Phase 5 (Milestone M11) achieved scale baseline
 - [ ] `cargo clippy --all-targets --all-features -- -D warnings` clean
 - [ ] No new `unwrap()`/`expect()` outside tests
 - [ ] Docs updated before the code ships
-- [ ] PR merged through a focused task branch into `dev`
+- [ ] PR merged through a focused task branch into `main`
 
 ---
 

@@ -1,9 +1,9 @@
 # Portfolio Integration Plan (Wealthfolio → AlphaForge)
 
 **Status:** Phases 0-5 fully integrated and hardened; Milestone M11 release candidate approved (2026-10-03)
-**Historical branch:** `feature/portfolio-integration` (merged into `dev`)
+**Historical branch:** `feature/portfolio-integration` (merged into the then-current `dev` line, which became `main` on 2026-11-30)
 **Originally approved:** 2026-08-13
-**Baseline revalidated:** 2026-10-03 at `origin/dev`
+**Baseline revalidated:** 2026-10-03 at `origin/dev` (retired 2026-11-30; see [ADR-0012](DECISIONS/0012-trunk-based-development.md))
 **Author:** Handoff from planning session (see conversation history)
 **Goal:** Fully integrate Wealthfolio's portfolio functionality into this
 repository's Portfolio module, resolving Wealthfolio's technical debt instead
@@ -172,7 +172,7 @@ crates/domain ◄─── (pure models, no I/O) ──── repositories (SQLx
 The phases below record the historical integration sequence completed on
 `feature/portfolio-integration`. The active M11 work must instead follow the
 [M11 execution plan](milestones/M11_PORTFOLIO_RELEASE_EXECUTION_PLAN.md), with
-one task branch and one PR executed sequentially from the latest `origin/dev`.
+one task branch and one PR executed sequentially from the latest trunk (`origin/main`).
 
 ### Phase 0 — Prerequisite: debt baseline ✅ Done
 

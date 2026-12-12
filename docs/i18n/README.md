@@ -4,7 +4,8 @@ This directory is the canonical documentation set for localizing the AlphaForge 
 
 ## Current baseline
 
-The M8 i18n foundation and S6 re-acceptance are complete on `dev`. AlphaForge
+The M8 i18n foundation and S6 re-acceptance are complete on `main` (delivered on
+`dev`, which was folded into `main` on 2026-11-30). AlphaForge
 has one application locale provider, English and Simplified-Chinese namespaced
 catalogs, persisted locale selection, shared formatters, localized stable-error
 presentation, and catalog-parity tests. Option and Goose surfaces were added

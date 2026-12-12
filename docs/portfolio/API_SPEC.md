@@ -1,6 +1,6 @@
 # Portfolio Module — API Specification
 
-> **Status:** Phases 1 through 5 complete on `dev`; Release Candidate 0.1.0-rc.1 approved
+> **Status:** Phases 1 through 5 complete on `main`; Release Candidate 0.1.0-rc.1 approved
 > **Active plan:** [`../milestones/M11_PORTFOLIO_RELEASE_EXECUTION_PLAN.md`](../milestones/M11_PORTFOLIO_RELEASE_EXECUTION_PLAN.md)
 > **Acceptance Gate:** [`../releases/M11_RELEASE_ACCEPTANCE.md`](../releases/M11_RELEASE_ACCEPTANCE.md)
 > **Audience:** Contributors maintaining the canonical financial API.

@@ -3,8 +3,8 @@
 > **Document:** `docs/portfolio/DASHBOARD_PERFORMANCE_REQUIREMENT.md`
 > **Status:** ✅ Implemented; retained as historical acceptance criteria
 > **Date:** 2026-08-17
-> **Resolved:** Present on `dev` as of the 2026-09-20 baseline review
-> **Requested by:** GUI team (main `dev` branch)
+> **Resolved:** Present on the trunk (then `dev`) as of the 2026-09-20 baseline review
+> **Requested by:** GUI team (main `dev` branch at the time)
 > **Target team:** Portfolio integration team
 > **Priority:** High
 
@@ -29,7 +29,7 @@ The integrated Portfolio work supplied the required backend capability:
 - **TanStack Query hooks** (`apps/desktop/src/features/portfolio/hooks/useFinancialData.ts`)
 
 This coordination requirement was satisfied when the Portfolio integration and
-dashboard wiring reached `dev`.
+dashboard wiring reached the trunk (then `dev`; `main` since 2026-11-30).
 
 ---
 
@@ -37,7 +37,7 @@ dashboard wiring reached `dev`.
 
 ### 2.1 Scope: Dashboard PerformanceTab → Real Data
 
-**Component:** `apps/desktop/src/pages/today/tabs/PerformanceTab.tsx` (on `dev`)
+**Component:** `apps/desktop/src/pages/today/tabs/PerformanceTab.tsx` (path as it stood on `dev`)
 
 **Requirement:** Replace the placeholder bars with a real portfolio value chart
 using the financial APIs from `feature/portfolio-integration`.
@@ -78,7 +78,7 @@ PerformanceTab (dashboard, /?tab=performance)
 
 ## 3. Implementation Guidance (for whoever picks this up)
 
-### Suggested files on `dev` (post-merge)
+### Suggested files on the trunk (post-merge)
 
 | File                                                        | Action                                                                                                         |
 | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -131,10 +131,10 @@ export function usePortfolioPerformance(
 
 ## 5. Dependencies / Ordering
 
-1. **`feature/portfolio-integration` must merge to `dev` first** — it provides
+1. **`feature/portfolio-integration` must merge to the trunk first** — it provides
    the Rust commands, migrations (0015–0021), repositories, services, TS types,
    `financial.ts` client, and `useFinancialData` hooks.
-2. Then the dashboard wiring PR (this requirement) lands on `dev`.
+2. Then the dashboard wiring PR (this requirement) lands on the trunk.
 
 **Blocking relationship:** the GUI team cannot complete R1-R7 until the
 portfolio branch merges. The portfolio team should treat this document as the

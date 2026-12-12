@@ -2,30 +2,31 @@
 
 ## Branch Protection Rules
 
-**The `dev` branch is the default and is protected. Direct pushes are BLOCKED.**
+**The `main` branch is the default and is protected. Direct pushes are BLOCKED.**
 
 | Rule | Status | Description |
 |------|--------|-------------|
 | 🔒 **Direct Push** | ❌ Blocked | All changes must use Pull Request |
 | ✅ **PR Required** | Mandatory | At least 1 approval needed |
-| 🔄 **Linear History** | Recommended | Squash or rebase preferred; not enforced on `dev` |
-| 💬 **Conversation Resolution** | Recommended | Resolve discussions before merge; not enforced on `dev` |
-| ⚠️ **Admin Bypass** | Emergencies | Admins can bypass only for critical situations |
+| 🧪 **Status Checks** | Mandatory | `Analyze (javascript-typescript)` and `Analyze (rust)`, strict |
+| 🔄 **Linear History** | Enforced | Squash or rebase only; merge commits are rejected |
+| 💬 **Conversation Resolution** | Enforced | All discussions must be resolved before merge |
+| ⚠️ **Admin Bypass** | Review only | `enforce_admins` is off, so an admin can merge without a second approval; force pushes and deletions are still denied |
 
 **What This Means**:
 
-- You CANNOT push directly to the `dev` branch
+- You CANNOT push directly to the `main` branch
 - You MUST create a feature branch and submit a PR
 - All PRs need at least 1 approval before merging
-- GitHub rejects direct pushes from contributors; administrators can bypass only in an emergency
+- GitHub rejects direct pushes from contributors; administrators can bypass the review requirement only
 
 **Attempting Direct Push?**
 
 ```bash
-$ git push origin dev
-remote: error: GH006: Protected branch update failed for refs/heads/dev.
+$ git push origin main
+remote: error: GH006: Protected branch update failed for refs/heads/main.
 remote: - Changes must be made through a pull request.
-! [remote rejected] dev -> dev (protected branch hook declined)
+! [remote rejected] main -> main (protected branch hook declined)
 ```
 
 ✅ This is expected behavior. Use the PR process below.
@@ -130,8 +131,8 @@ Step 4: Create PR from sub-branch to parent
 Step 5: After approval, merge sub-branch to parent
     (Maintains linear history on parent)
 
-Step 6: When all sub-branches merged, create PR from parent to dev
-    gh pr create --base dev
+Step 6: When all sub-branches merged, create PR from parent to main
+    gh pr create --base main
 ```
 
 ### Sub-Branch PR Rules

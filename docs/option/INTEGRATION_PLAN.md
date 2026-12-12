@@ -7,11 +7,11 @@ M8 local MVP gate. M9 is complete through S5. The stages below are retained as
 architecture and acceptance history; they are not an active implementation
 queue.
 
-The plan supersedes the earlier assumption that `integration/option` can be merged into `dev` in one step. The historical candidate remains valuable, but current `dev` has evolved and the candidate changes shared agent, workspace, and application-state files.
+The plan supersedes the earlier assumption that `integration/option` can be merged into `dev` in one step. The historical candidate remains valuable, but the baseline has since evolved and the candidate changes shared agent, workspace, and application-state files. The `dev` branch named throughout was folded into `main` on 2026-11-30 ([ADR-0012](../DECISIONS/0012-trunk-based-development.md)).
 
 ## Baseline evidence
 
-The current `dev` baseline contains:
+The `dev` baseline at the time contained:
 
 - `crates/domain/src/option.rs`.
 - `apps/desktop/src-tauri/migrations/0004_options_support.sql` (historical) and the canonical `0014_options_support.sql` runtime migration.
@@ -164,7 +164,7 @@ Required evidence:
 
 ## Integration PR checklist
 
-- [ ] Branch is based on current `dev` and contains one scoped slice.
+- [ ] Branch is based on current trunk and contains one scoped slice.
 - [ ] Database changes are append-only and upgrade-tested.
 - [ ] No credentials, shell capability, arbitrary filesystem scope, or privileged Artifact command was added without approval and documentation.
 - [ ] Structured inputs and outputs are validated in Rust and TypeScript.
@@ -175,11 +175,11 @@ Required evidence:
 
 ## Rollback
 
-Before merge, each slice documents how to disable its route or feature flag without deleting persisted data. Rollback uses a normal revert PR; never rewrite `dev` history or remove applied migrations. A schema repair is a later append-only migration.
+Before merge, each slice documents how to disable its route or feature flag without deleting persisted data. Rollback uses a normal revert PR; never rewrite shared trunk history or remove applied migrations. A schema repair is a later append-only migration.
 
 ## Success criteria
 
-M9 met these criteria through S5: required slices are on `dev`, the release
+M9 met these criteria through S5: required slices are on `main` (then `dev`), the release
 gate has evidence, and the milestone record is complete. Candidate-branch code,
 unchecked historical boxes, or a successful compile alone remain insufficient
 evidence for future Option changes.

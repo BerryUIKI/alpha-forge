@@ -63,7 +63,7 @@ AlphaForge helps you:
 
 **Current program state (2026-10-03): Core milestones and Milestone M11 (Portfolio Hardening & Release Candidate) are complete.**
 
-The stabilization roadmap (S0-S6), M10 supervised Goose integration, AW0-AW7 managed Agent Worker isolation, the native macOS GUI overhaul, and Milestone M11 are complete on `dev`. Milestone M11 retired legacy portfolio commands, established scale benchmarks, eliminated critical panic points, established reproducible packaging and SBOM generation, verified cross-platform packaged smoke execution, and approved the release candidate gate. See the [M11 execution plan](docs/milestones/M11_PORTFOLIO_RELEASE_EXECUTION_PLAN.md), [release acceptance gate](docs/releases/M11_RELEASE_ACCEPTANCE.md), [milestone roadmap](docs/MILESTONE_ROADMAP.md), and [architecture document](docs/ARCHITECTURE.md).
+The stabilization roadmap (S0-S6), M10 supervised Goose integration, AW0-AW7 managed Agent Worker isolation, the native macOS GUI overhaul, and Milestone M11 are complete on `main`. Milestone M11 retired legacy portfolio commands, established scale benchmarks, eliminated critical panic points, established reproducible packaging and SBOM generation, verified cross-platform packaged smoke execution, and approved the release candidate gate. See the [M11 execution plan](docs/milestones/M11_PORTFOLIO_RELEASE_EXECUTION_PLAN.md), [release acceptance gate](docs/releases/M11_RELEASE_ACCEPTANCE.md), [milestone roadmap](docs/MILESTONE_ROADMAP.md), and [architecture document](docs/ARCHITECTURE.md).
 
 | Milestone | Status | Description |
 |-----------|--------|-------------|
@@ -263,16 +263,16 @@ We welcome contributions!
 
 ### Branch Protection Notice
 
-**`dev` is the default branch and is protected. Direct pushes are BLOCKED.**
+**`main` is the default branch and is protected. Direct pushes are BLOCKED.**
 
-All changes must go through a Pull Request against `dev`:
-1. Create a feature branch from `dev`
+All changes must go through a Pull Request against `main`:
+1. Create a feature branch from `main`
 2. Make changes and commit
-3. Create Pull Request to `dev`
+3. Create Pull Request to `main`
 4. Get at least 1 approval
-5. Merge to `dev`
+5. Merge to `main`
 
-`main` is frozen as a historical snapshot; it receives no new changes or releases.
+`main` is the integration branch and the release line; release tags are cut from it.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed workflow.
 

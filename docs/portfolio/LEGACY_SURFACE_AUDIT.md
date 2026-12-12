@@ -191,7 +191,7 @@ This foreign key strictly references `assets(id)` (the canonical financial asset
 
 ## 6. Audit and Closure Evidence: Issues #194 Through #198
 
-In PR #199 (commit `33d611ab3c64c0ccd954b90b8c1fee5bab5cdbfe`), five critical audit issues (#194 through #198) were addressed across the codebase. Static verification confirms that all changes are present on `dev`:
+In PR #199 (commit `33d611ab3c64c0ccd954b90b8c1fee5bab5cdbfe`), five critical audit issues (#194 through #198) were addressed across the codebase. Static verification confirms that all changes are present on the trunk (`dev` at the time, now `main`):
 
 ### 6.1 Issue #194 — Eliminate mutex lock unwrap panics in agent-core
 - **Location:** `crates/agent-core/src/diagnostics.rs` and `crates/agent-core/src/manager.rs`

@@ -1,7 +1,7 @@
 # Frontend-Backend Integration and Functional Completeness Audit
 
 **Audit date:** 2026-08-12
-**Audited branch baseline:** `dev`
+**Audited branch baseline:** `dev` (retired 2026-11-30; that line became `main` — [ADR-0012](../DECISIONS/0012-trunk-based-development.md))
 **Audit work branch:** `codex/integration-gap-audit`
 **Scope:** React routes and components, TypeScript desktop API, Tauri command registration, Rust services, domain serialization, SQLite integration, Artifact runtime, bundled plugins, tests, and current documentation.
 
@@ -241,7 +241,9 @@ These are not release acceptance claims until their tests and packaged smoke che
 
 ## Rectification principles
 
-1. Branch from `dev`; never develop directly on `dev` or `main`.
+1. Branch from the trunk; never commit directly to `main`. (`dev`, the branch
+   this audit was conducted on, was folded into `main` on 2026-11-30 —
+   [ADR-0012](../DECISIONS/0012-trunk-based-development.md).)
 2. One concern per pull request. Do not combine build repair, IPC normalization, UI wiring, and documentation cleanup.
 3. Prefer command-boundary DTOs over changing domain or database naming conventions.
 4. Add a regression test in the same PR as every confirmed defect fix.
