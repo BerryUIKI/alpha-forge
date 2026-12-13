@@ -14,11 +14,14 @@ which blocked the tag on two defects (`B1`, `B2`), both now fixed.
 ### Packaging
 
 - macOS Apple Silicon DMG (`AlphaForge_0.1.0_aarch64.dmg`) and Windows x64 NSIS
-  installer are built by the `Release Candidate Packaging` workflow on the tag.
+  installer were built by the `Release Candidate Packaging` workflow on the tag,
+  and both are attached to the GitHub release.
 - Every artifact ships with `SHA256SUMS.txt` and `THIRD_PARTY_NOTICES.md`.
 - The macOS build is **unsigned** (RSK-01): Gatekeeper warns on first open and
   the user must allow it explicitly. The Windows build is unsigned unless signing
   secrets are configured. See [`docs/user/en/installation.md`](docs/user/en/installation.md).
+- The Windows installer was built but **not** installed or smoke-tested on a
+  Windows host; only its checksum is verified.
 
 ### Changed
 
@@ -31,6 +34,10 @@ which blocked the tag on two defects (`B1`, `B2`), both now fixed.
 
 ### Fixed
 
+- **The release workflow could not produce a macOS package:**
+  - `release-candidate.yml` pinned `runs-on: macos-14`, a label that never allocated a runner for this repository. The job was cancelled one second after queueing with zero steps executed and an empty runner name, on the tag push, on two rerun attempts, and on a fresh `workflow_dispatch`. `codeql.yml` uses `macos-latest` and always got a runner, so the label was the variable. Moved to `macos-latest`, which is Apple Silicon and matches the `aarch64-apple-darwin` target (PR #280).
+  - The macOS build step then failed at bundling with `failed to import keychain certificate`. It exported `APPLE_SIGNING_IDENTITY`, `APPLE_CERTIFICATE` and `APPLE_CERTIFICATE_PASSWORD` unconditionally; those secrets are not configured, so they arrived as empty strings and Tauri treated their presence as "sign this build". The step immediately above it had already reported _"building unsigned candidate package"_, so the env block contradicted the job's own intent. The variables are now unset when the certificate or identity is empty (PR #281).
+  - Both defects were invisible locally: `tauri build` on a developer machine bypasses the workflow entirely, so no gate in §2 or §7 could reach them. They masked each other — until the first was fixed the job never reached `codesign`.
 - **A fresh install could not create a thesis, and the Goose proposal flow failed on first query:**
   - `0022_proposals.sql` and `0023_theses_portfolio_asset_link.sql` were committed with their features but never added to `database/migrations.rs`, so no database the runner built contained `proposals` or `investment_theses.portfolio_asset_id`. `ThesisRepository` writes that column in four methods and `ProposalRepository` issues five statements against `proposals`, so both surfaces failed on a clean database. Found by the v0.1.0 gate revalidation (`docs/releases/V0.1.0_RELEASE_GATE.md`, blocker B1).
   - Both migrations are now applied in order after the financial set (`0023` needs `assets` to exist for its foreign key). A database that was hand-patched with either object beforehand is recorded without re-running the DDL rather than failing on `duplicate column name`.
