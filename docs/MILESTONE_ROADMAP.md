@@ -979,7 +979,7 @@ All three pillars must work together.
 
 ### Next Milestones
 
-1. Execute release-owner production signing ceremony and release tagging for `v0.1.0`.
+1. Execute release-owner production signing ceremony and release tagging for `v0.1.0` (gate accepted 2026-12-13; the tag is created from the accepted commit on `main`. The macOS and Windows packages remain unsigned — RSK-01 in [`docs/releases/V0.1.0_RELEASE_GATE.md`](releases/V0.1.0_RELEASE_GATE.md)).
 2. Plan Phase 6 post-MVP capabilities under a separate approved decision milestone (e.g. expanded localization, additional statement parsers, and custom taxonomies).
 3. Ensure no live trading, automatic execution, or cloud sync is introduced without explicit user authorization.
 
