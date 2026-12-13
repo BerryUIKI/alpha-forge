@@ -92,11 +92,28 @@ jobs:
         run: pnpm worker:stage
 
       - name: Build macOS Apple Silicon DMG
-        run: pnpm tauri build --bundles dmg
+        # Signing variables are injected conditionally. Passing them through
+        # while the secrets are unset hands Tauri empty strings, and it then
+        # tries to import an empty certificate:
+        #   security: SecKeychainItemImport: ... parameters ... were not valid.
+        #   failed to bundle project: failed codesign application: failed to
+        #   run command security import: failed to import keychain certificate
+        # Tauri treats "the variables are present" as "sign this build", so an
+        # unsigned release must not set them at all. Done in the shell because
+        # an empty secret string is not distinguishable from unset in `env:`
+        # without relying on expression short-circuit quirk.
         env:
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        run: |
+          if [ -z "$APPLE_CERTIFICATE" ] || [ -z "$APPLE_SIGNING_IDENTITY" ]; then
+            echo "No signing credentials; building an unsigned candidate."
+            unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY
+          else
+            echo "Signing credentials present; building a signed candidate."
+          fi
+          pnpm tauri build --bundles dmg
 
       - name: Collect and normalize macOS artifact
         run: node scripts/package-release.mjs
