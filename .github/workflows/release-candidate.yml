@@ -51,7 +51,12 @@ jobs:
   build-macos:
     name: Build macOS Apple Silicon (DMG)
     needs: quality-gate
-    runs-on: macos-14
+    # `macos-latest` is Apple Silicon (arm64) on GitHub-hosted runners, which is
+    # what the `aarch64-apple-darwin` target below needs. It replaced the pinned
+    # `macos-14` label because that label failed to allocate a runner: the job
+    # was cancelled one second after queueing with zero steps executed and an
+    # empty runner name, on every retry and on a fresh workflow_dispatch.
+    runs-on: macos-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
