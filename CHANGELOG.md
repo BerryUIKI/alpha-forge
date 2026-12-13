@@ -5,9 +5,23 @@ All notable changes to AlphaForge (AlphaForge) will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.1.0] - 2026-12-13
+
+First tagged release. RC-validated by the re-run gate in
+[`docs/releases/V0.1.0_RELEASE_GATE.md`](docs/releases/V0.1.0_RELEASE_GATE.md),
+which blocked the tag on two defects (`B1`, `B2`), both now fixed.
+
+### Packaging
+
+- macOS Apple Silicon DMG (`AlphaForge_0.1.0_aarch64.dmg`) and Windows x64 NSIS
+  installer are built by the `Release Candidate Packaging` workflow on the tag.
+- Every artifact ships with `SHA256SUMS.txt` and `THIRD_PARTY_NOTICES.md`.
+- The macOS build is **unsigned** (RSK-01): Gatekeeper warns on first open and
+  the user must allow it explicitly. The Windows build is unsigned unless signing
+  secrets are configured. See [`docs/user/en/installation.md`](docs/user/en/installation.md).
 
 ### Changed
+
 - **Consolidated onto a single `main` trunk (ADR-0012):**
   - Force-updated `main` to the tip of `dev` and restored it as the repository default branch, then deleted `dev` locally and remotely. `main` and `dev` had diverged on 2026-08-02 into two parallel implementations of the same milestones (including two separate CLI front ends); a merge would have deleted 74 files.
   - Archived the retired `main` line at `f3baf81` as branch and tag `main-legacy-2026-11-30`. It is not a development target.
@@ -16,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Rewrote `docs/GIT_WORKFLOW.md` and `docs/BRANCH_PROTECTION.md` for trunk-based development; updated the branch rules in `AGENTS.md`, `CONTRIBUTING.md`, and `CLAUDE.md`.
 
 ### Fixed
+
 - **A fresh install could not create a thesis, and the Goose proposal flow failed on first query:**
   - `0022_proposals.sql` and `0023_theses_portfolio_asset_link.sql` were committed with their features but never added to `database/migrations.rs`, so no database the runner built contained `proposals` or `investment_theses.portfolio_asset_id`. `ThesisRepository` writes that column in four methods and `ProposalRepository` issues five statements against `proposals`, so both surfaces failed on a clean database. Found by the v0.1.0 gate revalidation (`docs/releases/V0.1.0_RELEASE_GATE.md`, blocker B1).
   - Both migrations are now applied in order after the financial set (`0023` needs `assets` to exist for its foreign key). A database that was hand-patched with either object beforehand is recorded without re-running the DDL rather than failing on `duplicate column name`.
@@ -28,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Replaced the empty-links message, which reused the "select an item on the left" copy, with copy that describes the actual state.
 
 ### Added
+
 - **Local sentiment models can be installed from the app:**
   - Added `install_local_model`, which downloads and verifies the files `alphaforge-agent-worker` needs for one language. Previously `model_download_service` existed but had no caller: a packaged build shipped no model and there was no way for a user to obtain one, so local scoring could never turn on.
   - Added `services/local_model_service.rs`, which decides what a language needs, whether it is already present, and what to do about the checkpoint that cannot be downloaded at all. A complete, digest-verified install performs no request, so pressing the button twice does not re-fetch 83 MB.
@@ -70,6 +86,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Sentiment scores never modify an investment thesis automatically; linking items to instruments and changing thesis confidence remain explicit user actions.
 
 ### Changed
+
 - Extended the packaged smoke harness migration assertion from `0001–0023` to `0001–0025`, fixing a pre-existing gap left by migration `0024`.
 - **AlphaForge CLI (`alphaforge`):**
   - Added `apps/cli`, a headless terminal front end that reuses the desktop Rust library, SQLite database, migrations, services, OS-keychain credential adapter, and agent task executor without starting a Tauri runtime.
@@ -105,6 +122,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Added category filtering (`all`, `theses`, `research`, `tasks`), confidence progression markers, and validation outcome badges.
 
 ### Fixed
+
 - **Fresh-database agent task creation:**
   - Added migration `0024_agent_task_status_constraint`, which rebuilds `agent_tasks` with the full domain status set. The base schema's CHECK constraint excluded `created`, so inserts through `AgentTaskRepository` failed on databases created by the current migration runner.
   - The repair preserves existing tasks and their `agent_task_events` history and is idempotent for databases already upgraded through the legacy `0003` migration.
@@ -136,6 +154,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.1.0-rc.1] - 2026-10-03
 
 ### Added
+
 - **Milestone M11 Portfolio Release Candidate:**
   - Automated release packaging pipeline (`scripts/package-release.mjs`, `scripts/generate-attribution.mjs`, `scripts/smoke-packaged-flows.mjs`).
   - Third-party licensing & SBOM attribution documentation (`docs/releases/THIRD_PARTY_NOTICES.md`).
@@ -148,17 +167,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Performance Benchmarks:** Criterion benchmark suite covering 9 portfolio scale workloads and frontend sub-50ms transformation budgets (`docs/portfolio/PERFORMANCE_BASELINE.md`).
 
 ### Changed
+
 - Retired 12 deprecated legacy portfolio commands in favor of canonical SQLx services, achieving 100% IPC registration parity (176 commands).
 - Optimized allocation constraint queries from N+1 database queries to a single batched query (-19.6% execution time).
 - Enhanced large CSV statement import resilience with chunked Tokio yields and 10,000-row batch safety limits.
 
 ### Fixed
+
 - Eliminated 5 production panic points (`.unwrap()`) in `ActivityService` lot creation and disposal, replacing them with typed `AppError::Validation`.
 - Closed and verified legacy portfolio deprecation issues #194 through #198 with full audit evidence.
 
-## [0.1.0] - 2026-07-31
+## [0.1.0-dev.1] - 2026-07-31
+
+> Historical note: this entry was originally written as `[0.1.0]` for the M0/M1
+> project skeleton. That version number was never tagged and its contents were
+> superseded by the `[0.1.0] - 2026-12-13` release below, so the entry is renamed
+> to keep one `0.1.0` in this file. The `0.1.0-rc.1` entry that follows was the
+> M11 candidate, also never tagged.
 
 ### Added
+
 - Initial project structure with pnpm + Cargo workspaces
 - Tauri 2 desktop application shell
 - React 19 + TypeScript + Vite 6 foundation
@@ -193,6 +221,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Vitest test framework setup
 
 ### Technical Foundation
+
 - Desktop Shell: Tauri 2
 - Backend: Rust, Tokio, SQLx, SQLite
 - Frontend: React 19, TypeScript, Vite 6
@@ -200,6 +229,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Quality: ESLint, Prettier, Vitest, Rustfmt, Clippy
 
 ### Project Status
+
 - Phase 0 (Project Foundation): ✅ Complete
 - Phase 1 (Desktop Runtime Foundation): ✅ Complete
 - Phase 1.5 (Application Foundation): 🚧 In Progress
@@ -207,6 +237,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.0.1] - 2026-07-25
 
 ### Added
+
 - Repository initialization
 - Basic documentation structure
 - Git workflow configuration
@@ -215,10 +246,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Version History
 
-| Version | Date | Milestone |
-|---------|------|-----------|
-| 0.1.0 | 2026-07-31 | M0 & M1 Complete |
-| 0.0.1 | 2026-07-25 | Repository Init |
+| Version     | Date       | Milestone                                                                |
+| ----------- | ---------- | ------------------------------------------------------------------------ |
+| 0.1.0       | 2026-12-13 | M0–M11, sentiment subsystem, `alphaforge` CLI — **first tagged release** |
+| 0.1.0-rc.1  | 2026-10-03 | M11 candidate (never tagged)                                             |
+| 0.1.0-dev.1 | 2026-07-31 | M0 & M1 project skeleton                                                 |
+| 0.0.1       | 2026-07-25 | Repository Init                                                          |
 
 ---
 
