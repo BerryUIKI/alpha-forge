@@ -98,7 +98,7 @@ export function ThesisDashboard() {
           <div className="flex items-center rounded-lg bg-muted p-1 border border-border text-xs font-medium text-muted-foreground">
             <button
               onClick={() => setViewMode("board")}
-              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 transition-all ${
+              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 transition-colors ${
                 viewMode === "board"
                   ? "bg-background text-foreground shadow-sm"
                   : "hover:text-foreground"
@@ -109,7 +109,7 @@ export function ThesisDashboard() {
             </button>
             <button
               onClick={() => setViewMode("list")}
-              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 transition-all ${
+              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 transition-colors ${
                 viewMode === "list"
                   ? "bg-background text-foreground shadow-sm"
                   : "hover:text-foreground"

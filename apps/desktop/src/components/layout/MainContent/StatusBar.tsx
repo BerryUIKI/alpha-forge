@@ -50,15 +50,15 @@ export function StatusBar() {
       animate: "",
     },
     running: {
-      color: "text-blue-500",
-      bgColor: "bg-blue-500",
+      color: "text-info",
+      bgColor: "bg-info",
       label: t("statusRunning"),
       icon: Activity,
       animate: "animate-pulse",
     },
     unconfigured: {
-      color: "text-amber-500",
-      bgColor: "bg-amber-500",
+      color: "text-warning",
+      bgColor: "bg-warning",
       label: t("statusUnconfigured"),
       icon: Settings,
       animate: "",
@@ -105,10 +105,10 @@ export function StatusBar() {
   }[systemState];
 
   const systemDotClass = {
-    offline: "bg-amber-500",
+    offline: "bg-warning/10",
     checking: "bg-muted-foreground/50",
     degraded: "bg-destructive",
-    operational: "bg-emerald-500",
+    operational: "bg-success/10",
   }[systemState];
 
   const dbLabel = isHealthLoading
@@ -133,7 +133,7 @@ export function StatusBar() {
               isHealthLoading
                 ? "text-muted-foreground"
                 : isDbHealthy
-                  ? "text-emerald-500"
+                  ? "text-success"
                   : "text-destructive"
             }`}
           />
@@ -161,9 +161,9 @@ export function StatusBar() {
           title={isOnline ? t("networkOnline") : t("networkOffline")}
         >
           {isOnline ? (
-            <Wifi className="h-3 w-3 text-emerald-500" aria-hidden="true" />
+            <Wifi className="h-3 w-3 text-success" aria-hidden="true" />
           ) : (
-            <WifiOff className="h-3 w-3 text-amber-500" aria-hidden="true" />
+            <WifiOff className="h-3 w-3 text-warning" aria-hidden="true" />
           )}
           <span className="hidden sm:inline">
             {isOnline ? t("networkOnline") : t("networkOffline")}

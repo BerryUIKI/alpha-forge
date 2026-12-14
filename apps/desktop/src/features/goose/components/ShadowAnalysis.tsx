@@ -95,7 +95,7 @@ export function ShadowAnalysis({
           {translate(locale, "runningShadowAnalysis")}
         </p>
         <button
-          className="px-4 py-2 bg-red-500 text-white rounded-md hover:bg-red-600"
+          className="h-8 rounded-control border border-destructive/40 bg-destructive/10 px-4 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/20"
           onClick={handleCancel}
         >
           {translate(locale, "cancelAnalysis")}
@@ -167,7 +167,7 @@ export function ShadowAnalysis({
       </div>
 
       <button
-        className="w-full px-4 py-2 bg-primary text-white rounded-md hover:bg-primary/90"
+        className="h-8 w-full rounded-control bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
         onClick={handleStart}
       >
         {translate(locale, "startShadowAnalysis")}
@@ -184,18 +184,20 @@ export function ShadowAnalysis({
  * Confidence meter component - visual progress bar
  */
 function ConfidenceMeter({ confidence }: { confidence: number }) {
+  // A filled bar carries the status hue at full strength; the percentage is
+  // printed beside it, so colour is never the only signal.
   const getColorClass = (conf: number) => {
-    if (conf >= 80) return "bg-green-500";
-    if (conf >= 60) return "bg-blue-500";
-    if (conf >= 40) return "bg-yellow-500";
-    return "bg-red-500";
+    if (conf >= 80) return "bg-success";
+    if (conf >= 60) return "bg-info";
+    if (conf >= 40) return "bg-warning";
+    return "bg-destructive";
   };
 
   return (
     <div className="flex items-center gap-2">
       <div className="flex-1 h-2 bg-secondary rounded-full overflow-hidden">
         <div
-          className={`h-full ${getColorClass(confidence)} transition-all duration-300`}
+          className={`h-full ${getColorClass(confidence)} transition-[width,background-color] duration-300`}
           style={{ width: `${confidence}%` }}
         />
       </div>
@@ -219,15 +221,15 @@ function AnalysisResult({
   onReset: () => void;
 }) {
   const severityColors: Record<RiskSeverity, string> = {
-    low: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
-    medium: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
-    high: "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300",
-    critical: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300",
+    low: "bg-info/10 text-info",
+    medium: "bg-warning/10 text-warning",
+    high: "bg-warning/10 text-warning",
+    critical: "bg-destructive/10 text-destructive",
   };
 
   const relationColors = {
-    supports: "text-green-600 dark:text-green-400",
-    contradicts: "text-red-600 dark:text-red-400",
+    supports: "text-success",
+    contradicts: "text-destructive",
     neutral: "text-muted-foreground",
   };
 

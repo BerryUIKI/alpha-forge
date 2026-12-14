@@ -1,4 +1,16 @@
 /**
+ * Default colours for rows created from this panel.
+ *
+ * These are brand identity-spectrum steps stored as literals, not CSS variables:
+ * the value is persisted to SQLite and rendered later by a chart library and a
+ * swatch, so it has to be a concrete colour. They are the first and fourth hues
+ * of the documented spectrum (Brass #C9A66B, Slate #8FA3B8), which is what
+ * `--chart-1` and `--chart-4` resolve to on the dark product theme.
+ */
+const CUSTOM_COLOR_FALLBACK_1 = "#c9a66b";
+const CUSTOM_COLOR_FALLBACK_2 = "#8fa3b8";
+
+/**
  * TaxonomyAllocationPanel Component
  *
  * Provides Category 11 functionality for Portfolio:
@@ -95,7 +107,7 @@ export function TaxonomyAllocationPanel({
     try {
       const created = await createTaxonomyMutation.mutateAsync({
         name: newTaxonomyName.trim(),
-        color: "#2563eb",
+        color: `var(--chart-1)`,
         description: null,
         is_system: false,
         is_single_select: true,
@@ -118,7 +130,7 @@ export function TaxonomyAllocationPanel({
         parent_id: null,
         name: newCategoryName.trim(),
         key: newCategoryKey.trim() || newCategoryName.trim().toLowerCase().replace(/\s+/g, "_"),
-        color: "#3b82f6",
+        color: CUSTOM_COLOR_FALLBACK_2,
         description: null,
         sort_order: (categories.length + 1) * 10,
       });
@@ -249,7 +261,7 @@ export function TaxonomyAllocationPanel({
                 >
                   <span
                     className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: tx.color || "#2563eb" }}
+                    style={{ backgroundColor: tx.color || CUSTOM_COLOR_FALLBACK_1 }}
                   />
                   {tx.name}
                 </button>
@@ -479,12 +491,12 @@ export function TaxonomyAllocationPanel({
                             </td>
                             <td className="px-2.5 py-1.5 text-right">
                               {isCompliant ? (
-                                <span className="inline-flex items-center gap-1 text-[11px] text-green-600 dark:text-green-400 font-medium">
+                                <span className="inline-flex items-center gap-1 text-[11px] text-success font-medium">
                                   <CheckCircle2 className="h-3 w-3" />
                                   {t("withinDriftStatus")}
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 text-[11px] text-amber-600 dark:text-amber-400 font-medium">
+                                <span className="inline-flex items-center gap-1 text-[11px] text-warning font-medium">
                                   <AlertTriangle className="h-3 w-3" />
                                   {t("outOfDriftStatus")}
                                 </span>

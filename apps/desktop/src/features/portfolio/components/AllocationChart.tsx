@@ -19,10 +19,20 @@ interface AllocationChartProps {
   asOfDate: string;
 }
 
+/**
+ * The eight-hue identity spectrum, in the brand's documented order. A series
+ * colour is identity, never status; the legend beside the chart is the primary
+ * key, so colour is never the only signal (VISUAL_IDENTITY §3.5).
+ */
 const COLORS = [
-  "#2563eb", "#7c3aed", "#db2777", "#dc2626",
-  "#ea580c", "#ca8a04", "#16a34a", "#0891b2",
-  "#4f46e5", "#9333ea", "#c026d3", "#e11d48",
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+  "var(--chart-6)",
+  "var(--chart-7)",
+  "var(--chart-8)",
 ];
 
 export function AllocationChart({ scopeType, scopeId, asOfDate }: AllocationChartProps) {

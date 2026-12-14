@@ -1,0 +1,437 @@
+/* CowBot brand tokens — adopted for AlphaForge.
+ *
+ * Source: https://github.com/BerryUIKI/CowBot-Brand-Identity, version 1.1.0
+ *   design-tokens/tokens.css    primitive + semantic values (authoritative)
+ *   design-tokens/colors.json   palette, identity spectrum, contrast pairs
+ *   design-tokens/typography.json  stacks, scales, script tails
+ *   design-tokens/desktop-bridge.css  adoption aliases for a shipping shell
+ *
+ * This file is copied, not depended on: the product never fetches the brand
+ * repository at build or run time (BRAND_ASSETS.md §9). Values below are the
+ * brand's own hexes; components consume the semantic aliases in globals.css and
+ * never a primitive.
+ *
+ * Do not add a colour, radius, or step that is not in the brand tokens. A value
+ * that is not on the scale is a design error, not a local exception.
+ */
+
+:root {
+  /* ── Primitive — Ink ─────────────────────────────────────────────────── */
+  --cb-ink-deep: #1b1a17;
+  --cb-ink-panel: #242320;
+  --cb-ink-base: #272622;
+  --cb-ink-titlebar: #2b2924;
+  --cb-ink-raised: #2e2c27;
+  --cb-ink-hover: #35322c;
+  --cb-ink-strong: #46423a;
+  --cb-ink-quiet: #5c574e;
+  --cb-ink-muted: #6b6559;
+  --cb-ink-faint: #847f73;
+  --cb-ink-whisper: #948e82;
+  --cb-ink-dim: #b8b3a7;
+  --cb-ink-soft: #d9d4c7;
+
+  /* ── Primitive — Paper ───────────────────────────────────────────────── */
+  --cb-paper-light: #faf8f3;
+  --cb-paper-bright: #f6f4ee;
+  --cb-paper-base: #f0eee7;
+  --cb-paper-quiet: #e7e3d7;
+  --cb-paper-edge: #d9d4c7;
+  --cb-paper-deep: #c6c0ae;
+
+  /* ── Primitive — Brass (the single accent) ───────────────────────────── */
+  --cb-brass-900: #4a3718;
+  --cb-brass-800: #63491f;
+  --cb-brass-700: #7a5f2f;
+  --cb-brass-600: #9a7a43;
+  --cb-brass-500: #c9a66b;
+  --cb-brass-400: #d6b985;
+  --cb-brass-300: #e3cda2;
+  --cb-brass-200: #f0e2c4;
+  --cb-brass-100: #f8f1e2;
+
+  /* ── Primitive — Sage, Clay, Slate (status only) ─────────────────────── */
+  --cb-sage-900: #323d2b;
+  --cb-sage-800: #45513c;
+  --cb-sage-700: #58694c;
+  --cb-sage-600: #6f8462;
+  --cb-sage-500: #9aa88f;
+  --cb-sage-400: #b3bfa7;
+  --cb-sage-300: #ccd4c1;
+  --cb-sage-200: #e2e7d9;
+  --cb-sage-100: #eff2e8;
+
+  --cb-clay-900: #4a2a22;
+  --cb-clay-800: #66382c;
+  --cb-clay-700: #8a4b3c;
+  --cb-clay-600: #a85f4c;
+  --cb-clay-500: #d0907f;
+  --cb-clay-400: #dda48f;
+  --cb-clay-300: #e7beb0;
+  --cb-clay-200: #f1d8d0;
+  --cb-clay-100: #f8ece8;
+
+  --cb-slate-900: #2b3a4a;
+  --cb-slate-800: #3a5066;
+  --cb-slate-700: #4c667f;
+  --cb-slate-600: #6d87a3;
+  --cb-slate-500: #8fa3b8;
+  --cb-slate-400: #aabacb;
+  --cb-slate-300: #c6d1dd;
+  --cb-slate-200: #dee5ec;
+  --cb-slate-100: #eef2f6;
+
+  /* ── Identity spectrum — people, agents, chart series only ───────────── */
+  --cb-identity-1: #c9a66b;
+  --cb-identity-2: #9aa88f;
+  --cb-identity-3: #c98f6b;
+  --cb-identity-4: #8fa3b8;
+  --cb-identity-5: #b28fb0;
+  --cb-identity-6: #7fa8a0;
+  --cb-identity-7: #c7b07a;
+  --cb-identity-8: #a89880;
+  --cb-identity-1-on-light: #7a5f2f;
+  --cb-identity-2-on-light: #58694c;
+  --cb-identity-3-on-light: #7d4b36;
+  --cb-identity-4-on-light: #4c667f;
+  --cb-identity-5-on-light: #6e4b6c;
+  --cb-identity-6-on-light: #3c665f;
+  --cb-identity-7-on-light: #6e5a2c;
+  --cb-identity-8-on-light: #5d5143;
+
+  /* ── Type — three voices, no webfonts ────────────────────────────────── */
+  --cb-font-serif:
+    "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  --cb-font-sans:
+    "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  --cb-font-mono: "Cascadia Code", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* Script tails. The Latin stack stays first so an English product name inside
+     a translated sentence keeps Segoe; the script face claims only the
+     characters Latin cannot set. A script face never leads (VISUAL_IDENTITY §4.6). */
+  --cb-font-sans-hans:
+    "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC",
+    "Source Han Sans SC", sans-serif;
+  --cb-font-sans-hant:
+    "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "PingFang TC",
+    "Hiragino Sans CNS", "Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans CJK TC",
+    "Noto Sans TC", "Source Han Sans TC", sans-serif;
+  --cb-font-sans-ja:
+    "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Hiragino Sans",
+    "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", Meiryo, "Noto Sans CJK JP",
+    "Noto Sans JP", "Source Han Sans JP", sans-serif;
+  --cb-font-sans-ko:
+    "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Apple SD Gothic Neo",
+    "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", "Source Han Sans KR", sans-serif;
+  --cb-font-sans-deva:
+    "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Nirmala UI",
+    "Devanagari Sangam MN", "Kohinoor Devanagari", "Noto Sans Devanagari", Mangal, sans-serif;
+  --cb-font-mono-hans:
+    "Cascadia Code", ui-monospace, "SFMono-Regular", Menlo, Consolas, "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", monospace;
+  --cb-font-mono-hant:
+    "Cascadia Code", ui-monospace, "SFMono-Regular", Menlo, Consolas, "PingFang TC",
+    "Hiragino Sans CNS", "Microsoft JhengHei", "Noto Sans CJK TC", "Source Han Sans TC", monospace;
+  --cb-font-mono-ja:
+    "Cascadia Code", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Hiragino Sans",
+    "Yu Gothic UI", "Yu Gothic", Meiryo, "Noto Sans CJK JP", "Source Han Sans JP", monospace;
+  --cb-font-mono-ko:
+    "Cascadia Code", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Apple SD Gothic Neo",
+    "Malgun Gothic", "Noto Sans CJK KR", "Source Han Sans KR", monospace;
+  --cb-font-mono-deva:
+    "Cascadia Code", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Nirmala UI",
+    "Devanagari Sangam MN", "Kohinoor Devanagari", "Noto Sans Devanagari", Mangal, monospace;
+
+  /* The resolved voice. Components read the -active aliases; :lang() below
+     re-points them, so no JavaScript branches on locale. */
+  --cb-font-serif-active: var(--cb-font-serif);
+  --cb-font-sans-active: var(--cb-font-sans);
+  --cb-font-mono-active: var(--cb-font-mono);
+
+  /* Locale type. Sizes do not change by locale; leading and measure do. */
+  --cb-measure-cjk: 34em;
+  --cb-measure-cjk-lead: 22em;
+  --cb-leading-cjk: 1.7;
+  --cb-leading-cjk-display: 1.25;
+  --cb-leading-cjk-caption: 1.5;
+  --cb-leading-cjk-small: 1.6;
+  --cb-leading-cjk-title: 1.45;
+  --cb-leading-cjk-heading: 1.35;
+
+  --cb-weight-regular: 400;
+  --cb-weight-medium: 500;
+  --cb-weight-semibold: 600;
+  --cb-weight-bold: 700;
+
+  /* Product scale: functional steps. 13 px is the default body. */
+  --cb-text-micro: 10px;
+  --cb-text-caption: 11px;
+  --cb-text-small: 12px;
+  --cb-text-body: 13px;
+  --cb-text-body-lg: 14px;
+  --cb-text-title: 16px;
+  --cb-text-heading: 19px;
+  --cb-text-display: 24px;
+  /* Editorial scale: phi steps, documentation and marketing only. */
+  --cb-text-lead: 26px;
+  --cb-text-h4: 34px;
+  --cb-text-h3: 42px;
+  --cb-text-h2: 68px;
+  --cb-text-h1: 110px;
+
+  --cb-leading-tight: 1.12;
+  --cb-leading-snug: 1.25;
+  --cb-leading-normal: 1.45;
+  --cb-leading-relaxed: 1.6;
+  --cb-tracking-tight: -0.01em;
+  --cb-tracking-normal: 0em;
+  --cb-tracking-label: 0.08em;
+
+  /* ── Space — 2 px fine grid, 4 px rhythm ─────────────────────────────── */
+  --cb-space-0: 0px;
+  --cb-space-1: 2px;
+  --cb-space-2: 4px;
+  --cb-space-3: 6px;
+  --cb-space-4: 8px;
+  --cb-space-5: 10px;
+  --cb-space-6: 12px;
+  --cb-space-7: 14px;
+  --cb-space-8: 16px;
+  --cb-space-10: 20px;
+  --cb-space-12: 24px;
+  --cb-space-16: 32px;
+  --cb-space-20: 40px;
+  --cb-space-24: 48px;
+  --cb-space-32: 64px;
+  --cb-space-40: 80px;
+  --cb-space-48: 96px;
+
+  /* ── Radius — the near-duplicates are optical, not accidental ────────── */
+  --cb-radius-xs: 4px;
+  --cb-radius-sm: 6px;
+  --cb-radius-control: 7px;
+  --cb-radius-md: 8px;
+  --cb-radius-panel: 10px;
+  --cb-radius-lg: 11px;
+  --cb-radius-xl: 16px;
+  --cb-radius-full: 999px;
+
+  /* ── Motion — motion explains change; 90–320 ms, no bounce ───────────── */
+  --cb-duration-instant: 90ms;
+  --cb-duration-fast: 140ms;
+  --cb-duration-base: 180ms;
+  --cb-duration-slow: 240ms;
+  --cb-duration-settle: 320ms;
+  --cb-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --cb-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --cb-ease-linear: cubic-bezier(0, 0, 1, 1);
+
+  /* ── Semantic — light ────────────────────────────────────────────────── */
+  --cb-bg-canvas: var(--cb-paper-base);
+  --cb-bg-panel: var(--cb-paper-bright);
+  --cb-bg-titlebar: var(--cb-paper-bright);
+  --cb-bg-raised: var(--cb-paper-light);
+  --cb-bg-hover: var(--cb-paper-quiet);
+  --cb-bg-sunken: var(--cb-paper-edge);
+  --cb-bg-overlay: rgba(27, 26, 23, 0.45);
+  --cb-bg-selection: rgba(201, 166, 107, 0.3);
+
+  --cb-text-primary: var(--cb-ink-base);
+  --cb-text-secondary: var(--cb-ink-quiet);
+  --cb-text-tertiary: var(--cb-ink-muted);
+  --cb-text-disabled: var(--cb-ink-faint);
+  --cb-text-inverse: var(--cb-paper-base);
+  --cb-text-on-accent: var(--cb-ink-deep);
+
+  --cb-border-rule: rgba(39, 38, 34, 0.12);
+  --cb-border-strong: rgba(39, 38, 34, 0.2);
+  --cb-border-focus: var(--cb-brass-700);
+  --cb-border-accent: var(--cb-brass-600);
+
+  --cb-accent-base: var(--cb-brass-500);
+  --cb-accent-hover: var(--cb-brass-600);
+  --cb-accent-text: var(--cb-brass-700);
+  --cb-accent-soft: rgba(201, 166, 107, 0.18);
+
+  --cb-status-success: var(--cb-sage-700);
+  --cb-status-warning: var(--cb-brass-700);
+  --cb-status-danger: var(--cb-clay-700);
+  --cb-status-info: var(--cb-slate-700);
+  --cb-status-success-soft: rgba(154, 168, 143, 0.2);
+  --cb-status-warning-soft: rgba(201, 166, 107, 0.2);
+  --cb-status-danger-soft: rgba(208, 144, 127, 0.2);
+  --cb-status-info-soft: rgba(143, 163, 184, 0.2);
+
+  --cb-primary-bg: var(--cb-brass-500);
+  --cb-primary-fg: var(--cb-ink-deep);
+  --cb-primary-hover: var(--cb-brass-600);
+  --cb-primary-border: var(--cb-brass-700);
+  --cb-secondary-fg: var(--cb-ink-quiet);
+
+  --cb-chart-cached: var(--cb-slate-700);
+  --cb-chart-uncached: var(--cb-brass-700);
+  --cb-chart-memory: var(--cb-sage-700);
+  --cb-chart-buffer: var(--cb-ink-muted);
+
+  --cb-shadow-sm: 0 1px 2px rgba(39, 38, 34, 0.1);
+  --cb-shadow-md: 0 12px 30px rgba(39, 38, 34, 0.12);
+  --cb-shadow-lg: 0 30px 80px rgba(39, 38, 34, 0.18);
+
+  --cb-focus-ring: 2px solid var(--cb-border-focus);
+  --cb-focus-offset: 2px;
+}
+
+/* ── Semantic — dark: the product default ──────────────────────────────── */
+:root.dark,
+[data-theme="dark"] {
+  --cb-bg-canvas: var(--cb-ink-base);
+  --cb-bg-panel: var(--cb-ink-panel);
+  --cb-bg-titlebar: var(--cb-ink-titlebar);
+  --cb-bg-raised: var(--cb-ink-raised);
+  --cb-bg-hover: var(--cb-ink-hover);
+  --cb-bg-sunken: var(--cb-ink-deep);
+  --cb-bg-overlay: rgba(20, 19, 16, 0.62);
+  --cb-bg-selection: rgba(201, 166, 107, 0.24);
+
+  --cb-text-primary: var(--cb-paper-base);
+  --cb-text-secondary: var(--cb-ink-dim);
+  --cb-text-tertiary: var(--cb-ink-whisper);
+  --cb-text-disabled: var(--cb-ink-faint);
+  --cb-text-inverse: var(--cb-ink-deep);
+  --cb-text-on-accent: var(--cb-ink-deep);
+
+  --cb-border-rule: rgba(240, 238, 231, 0.1);
+  --cb-border-strong: rgba(240, 238, 231, 0.18);
+  --cb-border-focus: var(--cb-brass-500);
+  --cb-border-accent: var(--cb-brass-500);
+
+  --cb-accent-base: var(--cb-brass-500);
+  --cb-accent-hover: var(--cb-brass-400);
+  --cb-accent-text: var(--cb-brass-500);
+  --cb-accent-soft: rgba(201, 166, 107, 0.14);
+
+  --cb-status-success: var(--cb-sage-500);
+  --cb-status-warning: var(--cb-brass-500);
+  --cb-status-danger: var(--cb-clay-500);
+  --cb-status-info: var(--cb-slate-500);
+  --cb-status-success-soft: rgba(154, 168, 143, 0.14);
+  --cb-status-warning-soft: rgba(201, 166, 107, 0.14);
+  --cb-status-danger-soft: rgba(208, 144, 127, 0.14);
+  --cb-status-info-soft: rgba(143, 163, 184, 0.14);
+
+  --cb-primary-bg: var(--cb-brass-500);
+  --cb-primary-fg: var(--cb-ink-deep);
+  --cb-primary-hover: var(--cb-brass-400);
+  --cb-primary-border: var(--cb-brass-500);
+  --cb-secondary-fg: var(--cb-ink-dim);
+
+  --cb-chart-cached: var(--cb-slate-500);
+  --cb-chart-uncached: var(--cb-brass-500);
+  --cb-chart-memory: var(--cb-sage-500);
+  --cb-chart-buffer: var(--cb-ink-faint);
+
+  --cb-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --cb-shadow-md: 0 12px 30px rgba(0, 0, 0, 0.35);
+  --cb-shadow-lg: 0 30px 80px rgba(0, 0, 0, 0.5);
+}
+
+/* next-themes writes a class, the brand writes data-theme; support both. */
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light):not([data-theme="light"]) {
+    --cb-bg-canvas: var(--cb-ink-base);
+    --cb-bg-panel: var(--cb-ink-panel);
+    --cb-bg-titlebar: var(--cb-ink-titlebar);
+    --cb-bg-raised: var(--cb-ink-raised);
+    --cb-bg-hover: var(--cb-ink-hover);
+    --cb-bg-sunken: var(--cb-ink-deep);
+    --cb-bg-overlay: rgba(20, 19, 16, 0.62);
+    --cb-bg-selection: rgba(201, 166, 107, 0.24);
+
+    --cb-text-primary: var(--cb-paper-base);
+    --cb-text-secondary: var(--cb-ink-dim);
+    --cb-text-tertiary: var(--cb-ink-whisper);
+    --cb-text-disabled: var(--cb-ink-faint);
+    --cb-text-inverse: var(--cb-ink-deep);
+
+    --cb-border-rule: rgba(240, 238, 231, 0.1);
+    --cb-border-strong: rgba(240, 238, 231, 0.18);
+    --cb-border-focus: var(--cb-brass-500);
+    --cb-border-accent: var(--cb-brass-500);
+
+    --cb-accent-base: var(--cb-brass-500);
+    --cb-accent-hover: var(--cb-brass-400);
+    --cb-accent-text: var(--cb-brass-500);
+    --cb-accent-soft: rgba(201, 166, 107, 0.14);
+
+    --cb-status-success: var(--cb-sage-500);
+    --cb-status-warning: var(--cb-brass-500);
+    --cb-status-danger: var(--cb-clay-500);
+    --cb-status-info: var(--cb-slate-500);
+
+    --cb-primary-bg: var(--cb-brass-500);
+    --cb-primary-fg: var(--cb-ink-deep);
+    --cb-primary-hover: var(--cb-brass-400);
+    --cb-primary-border: var(--cb-brass-500);
+    --cb-secondary-fg: var(--cb-ink-dim);
+
+    --cb-chart-cached: var(--cb-slate-500);
+    --cb-chart-uncached: var(--cb-brass-500);
+    --cb-chart-memory: var(--cb-sage-500);
+    --cb-chart-buffer: var(--cb-ink-faint);
+
+    --cb-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --cb-shadow-md: 0 12px 30px rgba(0, 0, 0, 0.35);
+    --cb-shadow-lg: 0 30px 80px rgba(0, 0, 0, 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --cb-duration-instant: 0ms;
+    --cb-duration-fast: 0ms;
+    --cb-duration-base: 0ms;
+    --cb-duration-slow: 0ms;
+    --cb-duration-settle: 0ms;
+  }
+}
+
+/* Locale resolution. The app sets <html lang> from LocaleProvider; this is the
+ * whole integration. In hans/hant/ja/ko/deva the serif voice resolves to the
+ * script sans at serif weight — a synthesised serif is forbidden. */
+:lang(zh-CN),
+:lang(zh-SG),
+:lang(zh-Hans) {
+  --cb-font-sans-active: var(--cb-font-sans-hans);
+  --cb-font-mono-active: var(--cb-font-mono-hans);
+  --cb-font-serif-active: var(--cb-font-sans-hans);
+}
+:lang(zh-TW),
+:lang(zh-HK),
+:lang(zh-MO),
+:lang(zh-Hant) {
+  --cb-font-sans-active: var(--cb-font-sans-hant);
+  --cb-font-mono-active: var(--cb-font-mono-hant);
+  --cb-font-serif-active: var(--cb-font-sans-hant);
+}
+:lang(ja) {
+  --cb-font-sans-active: var(--cb-font-sans-ja);
+  --cb-font-mono-active: var(--cb-font-mono-ja);
+  --cb-font-serif-active: var(--cb-font-sans-ja);
+}
+:lang(ko) {
+  --cb-font-sans-active: var(--cb-font-sans-ko);
+  --cb-font-mono-active: var(--cb-font-mono-ko);
+  --cb-font-serif-active: var(--cb-font-sans-ko);
+}
+:lang(hi),
+:lang(mr),
+:lang(ne) {
+  --cb-font-sans-active: var(--cb-font-sans-deva);
+  --cb-font-mono-active: var(--cb-font-mono-deva);
+  --cb-font-serif-active: var(--cb-font-sans-deva);
+}

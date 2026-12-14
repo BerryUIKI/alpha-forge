@@ -52,7 +52,7 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--cb-bg-overlay)] backdrop-blur-sm p-4 animate-in fade-in duration-150"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
@@ -70,7 +70,7 @@ export function ConfirmDialog({
         <div className="flex items-start justify-between gap-3 mb-4">
           <div className="flex items-center gap-3">
             {variant === "danger" && (
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-500/10 text-red-400 border border-red-500/20">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive border border-destructive/20">
                 <AlertTriangle className="h-5 w-5" />
               </div>
             )}
@@ -108,14 +108,16 @@ export function ConfirmDialog({
           >
             {displayCancelLabel}
           </button>
+          {/* One confirm action. Destructive is Clay text on a subtle Clay
+              surface, never a filled red button (DESIGN_LANGUAGE §4.2). */}
           <button
             type="button"
             onClick={() => void onConfirm()}
             disabled={isConfirming}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors shadow-sm disabled:opacity-50 ${
+            className={`inline-flex h-8 items-center gap-2 rounded-control border px-4 text-sm font-semibold transition-colors disabled:opacity-40 ${
               variant === "danger"
-                ? "bg-red-600 hover:bg-red-500 focus:ring-2 focus:ring-red-500/40"
-                : "bg-cyan-600 hover:bg-cyan-500 focus:ring-2 focus:ring-cyan-500/40"
+                ? "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20"
+                : "border-primary bg-primary text-primary-foreground hover:bg-primary/90"
             }`}
           >
             {isConfirming && <Loader2 className="h-4 w-4 animate-spin" />}

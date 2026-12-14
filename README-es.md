@@ -1,17 +1,30 @@
-# AlphaForge (AlphaForge)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/header-banner-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/header-banner-light.svg">
+    <img src="assets/header-banner-light.svg" alt="AlphaForge" width="960">
+  </picture>
+</p>
 
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
-[![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)](CHANGELOG.md)
-[![Made with Tauri](https://img.shields.io/badge/Made%20with-Tauri-24C8DB.svg)](https://tauri.app)
+<p align="center">
+  <a href="README.md">English</a> ·
+  <a href="README-zh_CN.md">简体中文</a> ·
+  <a href="README-ja.md">日本語</a> ·
+  <a href="README-ko.md">한국어</a> ·
+  <a href="README-es.md">Español</a>
+</p>
 
-**Espacio de trabajo AI primero para escritorio para investigación de inversiones** 🚀
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-272622?labelColor=7A5F2F&style=flat)](https://www.gnu.org/licenses/agpl-3.0)
+[![Version](https://img.shields.io/badge/version-0.1.0-272622?labelColor=7A5F2F&style=flat)](CHANGELOG.md)
+[![Tauri](https://img.shields.io/badge/Tauri-272622?labelColor=9A7A43&style=flat)](https://tauri.app)
+[![Rust](https://img.shields.io/badge/Rust-272622?labelColor=9A7A43&style=flat)](https://www.rust-lang.org)
+[![Contributions welcome](https://img.shields.io/badge/contributions-welcome-58694C?labelColor=272622&style=flat)](CONTRIBUTING.md)
 
-[English](README.md) | [简体中文](README-zh_CN.md) | [日本語](README-ja.md) | [한국어](README-ko.md) | [Español](README-es.md)
+**Espacio de trabajo AI primero para escritorio para investigación de inversiones**
 
 ---
 
-## 🎯 ¿Qué es AlphaForge?
+## ¿Qué es AlphaForge?
 
 AlphaForge es un **espacio de trabajo de investigación de inversión nativo de AI** diseñado para transformar información cruda en conocimiento de inversión estructurado.
 
@@ -22,16 +35,16 @@ Información → Conocimiento → Tesis → Decisión → Validación → Revisi
 ```
 
 AlphaForge te ayuda a:
-- 📊 **Investigar eficientemente** — Análisis de documentos asistido por AI y recopilación de información
-- 💡 **Construir tesis** — Seguir tesis de inversión con evidencia y niveles de confianza
-- 📈 **Tomar decisiones informadas** — Flujo de trabajo de investigación estructurado, no interacción estilo chatbot
-- ✅ **Validar resultados** — Seguir el rendimiento de tesis y aprender de los resultados
+- **Investigar eficientemente** — Análisis de documentos asistido por AI y recopilación de información
+- **Construir tesis** — Seguir tesis de inversión con evidencia y niveles de confianza
+- **Tomar decisiones informadas** — Flujo de trabajo de investigación estructurado, no interacción estilo chatbot
+- **Validar resultados** — Seguir el rendimiento de tesis y aprender de los resultados
 
-> **⚠️ Importante**: Este es un **espacio de trabajo de investigación**, no un terminal de corretaje. No ejecuta operaciones ni toma decisiones de inversión autónomas.
+> **Importante**: Este es un **espacio de trabajo de investigación**, no un terminal de corretaje. No ejecuta operaciones ni toma decisiones de inversión autónomas.
 
 ---
 
-## 📋 Tabla de Contenidos
+## Tabla de Contenidos
 
 - [Estado](#estado)
 - [Características](#características)
@@ -48,53 +61,53 @@ AlphaForge te ayuda a:
 
 ---
 
-## 📊 Estado
+## Estado
 
 **Fase 1.5 — Fundación de Aplicación** (en progreso)
 
 | Hito | Estado | Descripción |
 |------|--------|-------------|
-| M0 | ✅ Completado | Fundación del Proyecto |
-| M1 | ✅ Completado | Fundación de Runtime de Escritorio |
-| M1.5 | 🚧 En Progreso | Fundación de Aplicación |
-| M2 | 📋 Planificado | Runtime de Agente |
-| M3 | 📋 Planificado | Sistema de Inteligencia de Artefactos |
-| M4 | 📋 Planificado | Espacio de Trabajo de Investigación |
-| M5 | 📋 Planificado | Sistema de Conocimiento de Inversión |
-| M6 | 📋 Planificado | Inteligencia de Portafolio |
-| M7 | 📋 Planificado | Ecosistema de Plugins |
-| M8 | 📅 Futuro | Producción & Comercialización |
+| M0 | Completado | Fundación del Proyecto |
+| M1 | Completado | Fundación de Runtime de Escritorio |
+| M1.5 | En Progreso | Fundación de Aplicación |
+| M2 | Planificado | Runtime de Agente |
+| M3 | Planificado | Sistema de Inteligencia de Artefactos |
+| M4 | Planificado | Espacio de Trabajo de Investigación |
+| M5 | Planificado | Sistema de Conocimiento de Inversión |
+| M6 | Planificado | Inteligencia de Portafolio |
+| M7 | Planificado | Ecosistema de Plugins |
+| M8 | Futuro | Producción & Comercialización |
 
 Ver [MILESTONE_ROADMAP.md](docs/MILESTONE_ROADMAP.md) para hitos detallados.
 
 ---
 
-## ✨ Características
+## Características
 
 ### Actuales (M0-M1.5)
-- ✅ Shell de aplicación de escritorio Tauri 2
-- ✅ Fundación React 19 + TypeScript + Vite
-- ✅ Backend Rust con persistencia SQLite
-- ✅ Capa de comunicación IPC
-- ✅ Documentación comprensiva (17+ documentos)
+- Shell de aplicación de escritorio Tauri 2
+- Fundación React 19 + TypeScript + Vite
+- Backend Rust con persistencia SQLite
+- Capa de comunicación IPC
+- Documentación comprensiva (17+ documentos)
 
 ### Planificadas (M2+)
-- 📋 Asistencia de investigación impulsada por AI
-- 📋 Seguimiento de tesis de inversión
-- 📋 Artefactos interactivos (gráficos, tablas, visualizaciones)
-- 📋 Análisis de documentos y búsqueda semántica
-- 📋 Alineación portafolio-tesis
-- 📋 Ecosistema de plugins
+- Asistencia de investigación impulsada por AI
+- Seguimiento de tesis de inversión
+- Artefactos interactivos (gráficos, tablas, visualizaciones)
+- Análisis de documentos y búsqueda semántica
+- Alineación portafolio-tesis
+- Ecosistema de plugins
 
 ---
 
-## 🖼️ Capturas de Pantalla
+## Capturas de Pantalla
 
 > **Nota**: AlphaForge está en desarrollo temprano (M1.5). Las capturas de pantalla se agregarán a medida que progrese el desarrollo de UI.
 
 ---
 
-## 🛠️ Stack Tecnológico
+## Stack Tecnológico
 
 | Capa | Tecnología |
 |------|-----------|
@@ -107,7 +120,7 @@ Ver [MILESTONE_ROADMAP.md](docs/MILESTONE_ROADMAP.md) para hitos detallados.
 
 ---
 
-## 🚀 Inicio Rápido
+## Inicio Rápido
 
 ### Requisitos Previos
 
@@ -140,7 +153,7 @@ cargo test --workspace
 
 ---
 
-## 🏗️ Arquitectura
+## Arquitectura
 
 Ver [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) para el documento de arquitectura completo.
 
@@ -179,7 +192,7 @@ Ver [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) para el documento de arquitec
 
 ---
 
-## 📚 Documentación
+## Documentación
 
 ### Documentos Principales
 
@@ -212,11 +225,11 @@ Ver [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) para el documento de arquitec
 
 ---
 
-## 🤝 Contribuir
+## Contribuir
 
 ¡Bienvenidas las contribuciones!
 
-### 🔒 Aviso de Protección de Branch
+### Aviso de Protección de Branch
 
 **La branch dev es la branch por defecto y está protegida. Los push directos están BLOQUEADOS.**
 
@@ -241,13 +254,12 @@ Todas las contribuciones deben seguir nuestro [Código de Conducta](CODE_OF_COND
 
 ---
 
-## 🗺️ Hoja de Ruta
+## Hoja de Ruta
 
 ### Timeline de Desarrollo
 
 ```
 M0 → M1 → M1.5 → M2 → M3 → M4 → M5 → M6 → M7 → M8
-✅    ✅    🚧     📋    📋    📋    📋    📋    📋    📅
 ```
 
 ### Resumen de Fases
@@ -275,7 +287,7 @@ Ver [MILESTONE_ROADMAP.md](docs/MILESTONE_ROADMAP.md) para detalles.
 
 ---
 
-## 🔐 Seguridad
+## Seguridad
 
 La seguridad es una prioridad máxima. Ver [SECURITY.md](SECURITY.md) para:
 - Proceso de reporte de vulnerabilidades
@@ -287,7 +299,7 @@ La seguridad es una prioridad máxima. Ver [SECURITY.md](SECURITY.md) para:
 
 ---
 
-## ⚠️ Limitaciones Actuales
+## Limitaciones Actuales
 
 1. **Compilación de Rust en sandbox**: `cargo check/test/clippy` debe ejecutarse localmente
 2. **`pnpm tauri dev`**: Requiere compilación local de Rust
@@ -297,23 +309,23 @@ La seguridad es una prioridad máxima. Ver [SECURITY.md](SECURITY.md) para:
 
 ---
 
-## 📄 Licencia
+## Licencia
 
 Este proyecto está licenciado bajo la **GNU Affero General Public License v3.0 (AGPLv3)** - ver el archivo [LICENSE](LICENSE) para detalles.
 
 ### ¿Por qué AGPLv3?
 
 AGPLv3 asegura que:
-- ✅ Todas las modificaciones deben ser compartidas con la comunidad
-- ✅ El uso en red (SaaS) activa los requisitos de copyleft
-- ✅ Los usuarios siempre tienen acceso al código fuente
-- ✅ Se permite el uso comercial con licencia adecuada
+- Todas las modificaciones deben ser compartidas con la comunidad
+- El uso en red (SaaS) activa los requisitos de copyleft
+- Los usuarios siempre tienen acceso al código fuente
+- Se permite el uso comercial con licencia adecuada
 
 Esto protege la naturaleza de código abierto de AlphaForge mientras permite desarrollo sostenible.
 
 ---
 
-## 🙏 Agradecimientos
+## Agradecimientos
 
 AlphaForge es posible gracias a estos proyectos de código abierto:
 
@@ -325,7 +337,7 @@ AlphaForge es posible gracias a estos proyectos de código abierto:
 
 ---
 
-## 📞 Contacto
+## Contacto
 
 - **Issues**: [GitHub Issues](https://github.com/BerryUIKI/alpha-forge/issues)
 - **Discussions**: [GitHub Discussions](https://github.com/BerryUIKI/alpha-forge/discussions)
@@ -333,7 +345,7 @@ AlphaForge es posible gracias a estos proyectos de código abierto:
 ---
 
 <p align="center">
-  <strong>Construido con ❤️ por el equipo de AlphaForge</strong>
+  <strong>Equipo de AlphaForge</strong>
 </p>
 
 <p align="center">

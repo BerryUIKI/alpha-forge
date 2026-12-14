@@ -22,10 +22,10 @@ interface ActivityFeedProps {
 }
 
 const TYPE_DOT_CLASSES: Record<ActivityItem["type"], string> = {
-  research: "bg-indigo-400",
-  thesis: "bg-green-500",
-  portfolio: "bg-amber-400",
-  options: "bg-sky-400",
+  research: "bg-info/10",
+  thesis: "bg-success/10",
+  portfolio: "bg-warning/10",
+  options: "bg-info/10",
 };
 
 export function ActivityFeed({ items, className }: ActivityFeedProps) {

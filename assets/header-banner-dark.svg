@@ -1,24 +1,40 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 140" role="img" aria-label="AlphaForge">
-  <defs>
-    <radialGradient id="logo-bg-d" cx="32" cy="31.93" fx="32" fy="31.93" r="47.39" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#0069df"/>
-      <stop offset=".46" stop-color="#0068dc"/>
-      <stop offset=".65" stop-color="#0064d5"/>
-      <stop offset=".8" stop-color="#005ec9"/>
-      <stop offset=".92" stop-color="#0056b7"/>
-      <stop offset="1" stop-color="#004fa8"/>
-    </radialGradient>
-  </defs>
-
-  <!-- Logo -->
-  <g transform="translate(24, 22) scale(1.5)">
-    <rect x="-2.22" y="-2.3" width="68.44" height="68.44" rx="8" fill="url(#logo-bg-d)"/>
-    <path d="M30.49,13.72c5.74,0,9.82,2.43,12.23,7.29h.18l2.38-6.69h8.46v2.53l-8.18,13.62c.47,5.95,1.06,9.77,1.76,11.47.7,1.7,1.77,2.54,3.22,2.54,1.19,0,2.3-.46,3.34-1.39l1.53,2.24c-3.37,3.2-6.6,4.8-9.71,4.8-3.86,0-6.26-2.62-7.18-7.86h-.07c-1.87,2.94-3.68,4.99-5.42,6.13-1.74,1.15-3.7,1.72-5.89,1.72-4.34,0-7.71-1.54-10.1-4.61-2.4-3.07-3.59-7.12-3.59-12.14,0-6,1.55-10.78,4.66-14.33,3.11-3.56,7.23-5.33,12.38-5.33M29.42,44.23c1.64,0,3.08-.84,4.32-2.51,1.24-1.67,2.49-4.43,3.75-8.27-.69-6.66-1.52-10.94-2.51-12.82-.98-1.89-2.41-2.83-4.29-2.83-1.97,0-3.56,1.36-4.78,4.09-1.22,2.73-1.83,6.37-1.83,10.92,0,7.61,1.78,11.42,5.33,11.42M30.49,12.72c-5.42,0-9.84,1.91-13.13,5.68-3.26,3.73-4.91,8.77-4.91,14.99,0,5.23,1.28,9.52,3.8,12.76,2.58,3.31,6.25,4.99,10.89,4.99,2.37,0,4.54-.64,6.44-1.89,1.48-.98,2.95-2.49,4.47-4.59,1.29,4.3,3.85,6.48,7.66,6.48,3.36,0,6.85-1.71,10.4-5.08.36-.34.41-.88.14-1.29l-1.53-2.24c-.16-.24-.42-.39-.7-.43-.04,0-.08,0-.12,0-.24,0-.48.09-.66.25-.86.76-1.74,1.14-2.68,1.14-.64,0-1.58-.2-2.29-1.92-.64-1.56-1.2-5.21-1.66-10.85l8.01-13.35c.09-.16.14-.33.14-.51v-2.53c0-.55-.45-1-1-1h-8.46c-.42,0-.8.27-.94.66l-1.72,4.83c-2.66-4.05-6.74-6.1-12.13-6.1h0ZM29.42,43.23c-2.88,0-4.33-3.5-4.33-10.42,0-4.39.59-7.93,1.74-10.51,1.05-2.35,2.32-3.5,3.87-3.5s2.58.73,3.4,2.29c.91,1.74,1.71,5.86,2.38,12.25-1.2,3.62-2.39,6.23-3.54,7.78-1.05,1.42-2.21,2.1-3.52,2.1h0Z" fill="#fff" opacity="0.95"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="260" viewBox="0 0 1200 260" role="img" aria-labelledby="title desc">
+<title id="title">AlphaForge</title>
+<desc id="desc">AlphaForge — the cow mark beside the product name in the brand serif, with the proof line Open-source, local-first, self-hosted.</desc>
+<defs><mask id="cow-ink" x="0" y="0" width="1000" height="1000" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" style="mask-type:luminance">
+      <g xmlns="http://www.w3.org/2000/svg" stroke="#fff" stroke-width="43" stroke-linecap="round">
+    <path d="M 746 188 L 783 132" />
+    <path d="M 794 233 L 846 199" />
   </g>
 
-  <!-- App Name -->
-  <text x="148" y="72" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="38" font-weight="800" fill="#58a6ff">AlphaForge</text>
-  <text x="150" y="98" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#8b949e">Desktop-first AI workspace</text>
-  <text x="150" y="116" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#6e7681">for investment research</text>
+  <g xmlns="http://www.w3.org/2000/svg" fill="#fff">
+    <path d="M 355 382       C 295 357 266 314 272 268       C 276 231 297 204 322 192       C 342 182 359 196 350 216       C 332 258 347 290 392 314       C 417 328 393 397 355 382 Z" />
+    <path d="M 620 345       C 647 312 652 280 637 253       C 623 228 617 207 632 198       C 652 185 679 205 698 234       C 731 283 727 332 698 374       C 677 402 600 370 620 345 Z" />
+  </g>
+
+  <g xmlns="http://www.w3.org/2000/svg" fill="#000" stroke="#fff" stroke-width="43" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 315 424       C 268 399 218 390 173 406       C 140 418 116 440 126 462       C 146 507 210 522 253 501       C 283 487 302 459 315 424 Z" />
+    <path d="M 698 426       C 734 389 791 377 829 391       C 855 400 855 423 836 449       C 809 487 762 505 720 496       C 700 492 690 451 698 426 Z" />
+  </g>
+
+  <path xmlns="http://www.w3.org/2000/svg" fill="#000" stroke="#fff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" d="M 440 328       C 521 308 612 326 661 373       C 713 422 709 482 729 542       C 743 587 777 615 782 666       C 791 748 727 815 640 846       C 548 879 421 868 332 842       C 252 819 220 771 224 701       C 228 632 257 575 278 518       C 300 459 311 413 356 373       C 380 351 409 336 440 328 Z" />
+
+  <path xmlns="http://www.w3.org/2000/svg" fill="#fff" d="M 338 389       C 363 375 390 388 412 411       C 439 438 485 446 516 473       C 546 500 550 537 532 570       C 511 608 471 627 435 648       C 400 669 389 707 354 714       C 323 720 294 697 289 665       C 283 630 306 591 311 553       C 318 502 302 411 338 389 Z" />
+
+  <path xmlns="http://www.w3.org/2000/svg" fill="#000" d="M 429 506       C 441 501 458 502 470 508       C 454 518 448 533 452 547       C 456 561 468 568 481 566       C 467 582 445 584 428 574       C 410 563 406 544 411 528       C 414 517 420 510 429 506 Z" />
+
+  <ellipse xmlns="http://www.w3.org/2000/svg" cx="646" cy="732" rx="218" ry="139" transform="rotate(-19 646 732)" fill="#000" stroke="#fff" stroke-width="44" />
+
+  <g xmlns="http://www.w3.org/2000/svg" fill="#fff">
+    <ellipse cx="613" cy="723" rx="30" ry="19" transform="rotate(25 613 723)" />
+    <ellipse cx="757" cy="691" rx="28" ry="18" transform="rotate(-40 757 691)" />
+  </g>
+    </mask></defs>
+<rect width="1200" height="260" fill="#242320"/>
+<g transform="translate(56.00 46.00) scale(0.168000)" aria-hidden="true"><path fill="#f0eee7" mask="url(#cow-ink)" d="M0 0H1000V1000H0Z"/></g>
+<text x="248" y="140" font-family="Iowan Old Style, Palatino Linotype, Palatino, Georgia, serif" font-size="64" font-weight="700" fill="#f0eee7">AlphaForge</text>
+<text x="252" y="182" font-family="Iowan Old Style, Palatino Linotype, Palatino, Georgia, serif" font-size="24" fill="#b8b3a7">An AI-native investment research workspace.</text>
+<line x1="252" y1="206" x2="1144" y2="206" stroke="rgba(240,238,231,0.10)"/>
+<text x="252" y="232" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="12" letter-spacing="1.6" fill="#c9a66b">OPEN SOURCE · LOCAL FIRST · NO TRADE EXECUTION</text>
+<text x="1144" y="232" text-anchor="end" font-family="Segoe UI Variable Text, Segoe UI, system-ui, sans-serif" font-size="12" fill="#948e82">github.com/BerryUIKI/alpha-forge</text>
 </svg>

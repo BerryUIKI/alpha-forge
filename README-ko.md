@@ -1,17 +1,30 @@
-# AlphaForge (AlphaForge)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/header-banner-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/header-banner-light.svg">
+    <img src="assets/header-banner-light.svg" alt="AlphaForge" width="960">
+  </picture>
+</p>
 
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
-[![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)](CHANGELOG.md)
-[![Made with Tauri](https://img.shields.io/badge/Made%20with-Tauri-24C8DB.svg)](https://tauri.app)
+<p align="center">
+  <a href="README.md">English</a> ·
+  <a href="README-zh_CN.md">简体中文</a> ·
+  <a href="README-ja.md">日本語</a> ·
+  <a href="README-ko.md">한국어</a> ·
+  <a href="README-es.md">Español</a>
+</p>
 
-**투자 연구를 위한 데스크톱 우선 AI 워크스페이스** 🚀
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-272622?labelColor=7A5F2F&style=flat)](https://www.gnu.org/licenses/agpl-3.0)
+[![Version](https://img.shields.io/badge/version-0.1.0-272622?labelColor=7A5F2F&style=flat)](CHANGELOG.md)
+[![Tauri](https://img.shields.io/badge/Tauri-272622?labelColor=9A7A43&style=flat)](https://tauri.app)
+[![Rust](https://img.shields.io/badge/Rust-272622?labelColor=9A7A43&style=flat)](https://www.rust-lang.org)
+[![Contributions welcome](https://img.shields.io/badge/contributions-welcome-58694C?labelColor=272622&style=flat)](CONTRIBUTING.md)
 
-[English](README.md) | [简体中文](README-zh_CN.md) | [日本語](README-ja.md) | [한국어](README-ko.md) | [Español](README-es.md)
+**투자 연구를 위한 데스크톱 우선 AI 워크스페이스**
 
 ---
 
-## 🎯 AlphaForge란?
+## AlphaForge란?
 
 AlphaForge는 원시 정보를 구조화된 투자 지식으로 변환하도록 설계된 **AI 네이티브 투자 연구 워크스페이스**입니다.
 
@@ -22,16 +35,16 @@ AlphaForge는 원시 정보를 구조화된 투자 지식으로 변환하도록 
 ```
 
 AlphaForge는 다음을 도와줍니다:
-- 📊 **효율적인 연구** — AI 지원 문서 분석 및 정보 수집
-- 💡 **가설 구축** — 증거와 신뢰도 수준을 가진 투자 가설 추적
-- 📈 **정보에 입각한 의사결정** — 챗봇 스타일 상호작용이 아닌 구조화된 연구 워크플로우
-- ✅ **결과 검증** — 가설 성과 추적 및 결과로부터 학습
+- **효율적인 연구** — AI 지원 문서 분석 및 정보 수집
+- **가설 구축** — 증거와 신뢰도 수준을 가진 투자 가설 추적
+- **정보에 입각한 의사결정** — 챗봇 스타일 상호작용이 아닌 구조화된 연구 워크플로우
+- **결과 검증** — 가설 성과 추적 및 결과로부터 학습
 
-> **⚠️ 중요**: 이것은 **연구 워크스페이스**이며, 브로커리지 터미널이 아닙니다. 거래를 실행하거나 자율적인 투자 결정을 내리지 않습니다.
+> **중요**: 이것은 **연구 워크스페이스**이며, 브로커리지 터미널이 아닙니다. 거래를 실행하거나 자율적인 투자 결정을 내리지 않습니다.
 
 ---
 
-## 📋 목차
+## 목차
 
 - [상태](#상태)
 - [기능](#기능)
@@ -48,53 +61,53 @@ AlphaForge는 다음을 도와줍니다:
 
 ---
 
-## 📊 상태
+## 상태
 
 **단계 1.5 — 애플리케이션 기반** (진행 중)
 
 | 마일스톤 | 상태 | 설명 |
 |---------|------|------|
-| M0 | ✅ 완료 | 프로젝트 기반 |
-| M1 | ✅ 완료 | 데스크톱 런타임 기반 |
-| M1.5 | 🚧 진행 중 | 애플리케이션 기반 |
-| M2 | 📋 계획 중 | 에이전트 런타임 |
-| M3 | 📋 계획 중 | 아티팩트 인텔리전스 시스템 |
-| M4 | 📋 계획 중 | 연구 워크스페이스 |
-| M5 | 📋 계획 중 | 투자 지식 시스템 |
-| M6 | 📋 계획 중 | 포트폴리오 인텔리전스 |
-| M7 | 📋 계획 중 | 플러그인 생태계 |
-| M8 | 📅 향후 | 프로덕션 & 상용화 |
+| M0 | 완료 | 프로젝트 기반 |
+| M1 | 완료 | 데스크톱 런타임 기반 |
+| M1.5 | 진행 중 | 애플리케이션 기반 |
+| M2 | 계획 중 | 에이전트 런타임 |
+| M3 | 계획 중 | 아티팩트 인텔리전스 시스템 |
+| M4 | 계획 중 | 연구 워크스페이스 |
+| M5 | 계획 중 | 투자 지식 시스템 |
+| M6 | 계획 중 | 포트폴리오 인텔리전스 |
+| M7 | 계획 중 | 플러그인 생태계 |
+| M8 | 향후 | 프로덕션 & 상용화 |
 
 상세 마일스톤은 [MILESTONE_ROADMAP.md](docs/MILESTONE_ROADMAP.md)를 참조하세요.
 
 ---
 
-## ✨ 기능
+## 기능
 
 ### 현재 (M0-M1.5)
-- ✅ Tauri 2 데스크톱 애플리케이션 쉘
-- ✅ React 19 + TypeScript + Vite 기반
-- ✅ Rust 백엔드와 SQLite 지속성
-- ✅ IPC 통신 레이어
-- ✅ 포괄적인 문서 (17+ 문서)
+- Tauri 2 데스크톱 애플리케이션 쉘
+- React 19 + TypeScript + Vite 기반
+- Rust 백엔드와 SQLite 지속성
+- IPC 통신 레이어
+- 포괄적인 문서 (17+ 문서)
 
 ### 계획 중 (M2+)
-- 📋 AI 기반 연구 지원
-- 📋 투자 가설 추적
-- 📋 인터랙티브 아티팩트 (차트, 테이블, 시각화)
-- 📋 문서 분석 및 시맨틱 검색
-- 📋 포트폴리오-가설 정렬
-- 📋 플러그인 생태계
+- AI 기반 연구 지원
+- 투자 가설 추적
+- 인터랙티브 아티팩트 (차트, 테이블, 시각화)
+- 문서 분석 및 시맨틱 검색
+- 포트폴리오-가설 정렬
+- 플러그인 생태계
 
 ---
 
-## 🖼️ 스크린샷
+## 스크린샷
 
 > **참고**: AlphaForge는 초기 개발 단계(M1.5)입니다. UI 개발이 진행됨에 따라 스크린샷이 추가됩니다.
 
 ---
 
-## 🛠️ 기술 스택
+## 기술 스택
 
 | 레이어 | 기술 |
 |-------|------|
@@ -107,7 +120,7 @@ AlphaForge는 다음을 도와줍니다:
 
 ---
 
-## 🚀 시작하기
+## 시작하기
 
 ### 필수 요구사항
 
@@ -140,7 +153,7 @@ cargo test --workspace
 
 ---
 
-## 🏗️ 아키텍처
+## 아키텍처
 
 전체 아키텍처 문서는 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)를 참조하세요.
 
@@ -179,7 +192,7 @@ cargo test --workspace
 
 ---
 
-## 📚 문서
+## 문서
 
 ### 핵심 문서
 
@@ -212,11 +225,11 @@ cargo test --workspace
 
 ---
 
-## 🤝 기여하기
+## 기여하기
 
 기여를 환영합니다!
 
-### 🔒 브랜치 보호 공지
+### 브랜치 보호 공지
 
 **dev 브랜치는 기본 브랜치이며 보호됩니다. 직접 푸시는 차단됩니다.**
 
@@ -241,13 +254,12 @@ cargo test --workspace
 
 ---
 
-## 🗺️ 로드맵
+## 로드맵
 
 ### 개발 타임라인
 
 ```
 M0 → M1 → M1.5 → M2 → M3 → M4 → M5 → M6 → M7 → M8
-✅    ✅    🚧     📋    📋    📋    📋    📋    📋    📅
 ```
 
 ### 단계 개요
@@ -275,7 +287,7 @@ M0 → M1 → M1.5 → M2 → M3 → M4 → M5 → M6 → M7 → M8
 
 ---
 
-## 🔐 보안
+## 보안
 
 보안은 최우선 사항입니다. [SECURITY.md](SECURITY.md)를 참조하세요:
 - 취약점 보고 프로세스
@@ -287,7 +299,7 @@ M0 → M1 → M1.5 → M2 → M3 → M4 → M5 → M6 → M7 → M8
 
 ---
 
-## ⚠️ 현재 제한사항
+## 현재 제한사항
 
 1. **샌드박스 내 Rust 컴파일**: `cargo check/test/clippy`는 로컬에서 실행해야 합니다
 2. **`pnpm tauri dev`**: 로컬 Rust 컴파일 필요
@@ -297,23 +309,23 @@ M0 → M1 → M1.5 → M2 → M3 → M4 → M5 → M6 → M7 → M8
 
 ---
 
-## 📄 라이선스
+## 라이선스
 
 이 프로젝트는 **GNU Affero General Public License v3.0 (AGPLv3)** 하에 라이선스됩니다 - 자세한 내용은 [LICENSE](LICENSE) 파일을 참조하세요.
 
 ### 왜 AGPLv3?
 
 AGPLv3은 다음을 보장합니다:
-- ✅ 모든 수정 사항은 커뮤니티에 공유되어야 합니다
-- ✅ 네트워크 사용(SaaS)은 카피레프트 요건을 트리거합니다
-- ✅ 사용자는 항상 소스 코드에 액세스할 수 있습니다
-- ✅ 적절한 라이선스로 상업적 사용이 가능합니다
+- 모든 수정 사항은 커뮤니티에 공유되어야 합니다
+- 네트워크 사용(SaaS)은 카피레프트 요건을 트리거합니다
+- 사용자는 항상 소스 코드에 액세스할 수 있습니다
+- 적절한 라이선스로 상업적 사용이 가능합니다
 
 이는 AlphaForge의 오픈소스 성격을 보호하면서 지속 가능한 개발을 가능하게 합니다.
 
 ---
 
-## 🙏 감사의 말
+## 감사의 말
 
 AlphaForge는 다음 오픈소스 프로젝트 덕분에 가능했습니다:
 
@@ -325,7 +337,7 @@ AlphaForge는 다음 오픈소스 프로젝트 덕분에 가능했습니다:
 
 ---
 
-## 📞 연락처
+## 연락처
 
 - **Issues**: [GitHub Issues](https://github.com/BerryUIKI/alpha-forge/issues)
 - **Discussions**: [GitHub Discussions](https://github.com/BerryUIKI/alpha-forge/discussions)
@@ -333,7 +345,7 @@ AlphaForge는 다음 오픈소스 프로젝트 덕분에 가능했습니다:
 ---
 
 <p align="center">
-  <strong>AlphaForge 팀이 ❤️로 제작</strong>
+  <strong>AlphaForge 팀</strong>
 </p>
 
 <p align="center">

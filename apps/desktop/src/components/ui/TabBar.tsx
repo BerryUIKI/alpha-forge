@@ -105,7 +105,7 @@ export function TabBar({ tabs, activeTab, onTabChange, className, idPrefix, labe
             tabIndex={isActive ? 0 : -1}
             onClick={() => onTabChange(tab.id)}
             className={cn(
-              "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-all",
+              "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
               isActive
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground",

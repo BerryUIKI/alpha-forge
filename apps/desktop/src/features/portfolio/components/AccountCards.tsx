@@ -107,17 +107,17 @@ export function AccountCards({
             <span>{formatMessage(t("netWorthAsOf"), { date: netWorthData.as_of_date })}</span>
           </div>
           {missingValuations > 0 && (
-            <p className="mt-2 text-xs text-amber-700 dark:text-amber-400" role="status">
+            <p className="mt-2 text-xs text-warning" role="status">
               {formatMessage(t("partialValuations"), { count: String(missingValuations) })}
             </p>
           )}
           {valuationStale && (
-            <p className="mt-2 text-xs text-amber-700 dark:text-amber-400" role="status">
+            <p className="mt-2 text-xs text-warning" role="status">
               {t("valuationStale")}{" "}
               <button
                 type="button"
                 onClick={() => void netWorth.refetch()}
-                className="rounded border border-amber-500/30 px-1.5 py-0.5 font-medium hover:bg-amber-500/10"
+                className="rounded border border-warning/30 px-1.5 py-0.5 font-medium hover:bg-warning/10"
               >
                 {t("retry")}
               </button>
@@ -156,8 +156,10 @@ export function AccountCards({
             <button
               key={account.id}
               onClick={() => onSelectAccount(account.id)}
-              className={`flex min-w-[180px] flex-col gap-1 rounded-lg border p-4 text-left transition-all hover:shadow-md ${
-                isSelected ? "border-primary bg-primary/5 ring-1 ring-primary" : "bg-card"
+              className={`flex min-w-[180px] flex-col gap-1 rounded-panel border p-4 text-left transition-colors ${
+                isSelected
+                  ? "border-border bg-muted shadow-[inset_2px_0_0_0_var(--primary)]"
+                  : "border-border bg-card hover:bg-accent"
               }`}
             >
               <div className="flex items-center gap-2">

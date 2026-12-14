@@ -33,7 +33,7 @@ export function AgentConfigGuide({ isOpen, onClose, status }: AgentConfigGuidePr
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--cb-bg-overlay)]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="dialog-title"
@@ -43,9 +43,9 @@ export function AgentConfigGuide({ isOpen, onClose, status }: AgentConfigGuidePr
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             {isError ? (
-              <AlertCircle className="h-5 w-5 text-red-500" />
+              <AlertCircle className="h-5 w-5 text-destructive" />
             ) : (
-              <Settings className="h-5 w-5 text-yellow-500" />
+              <Settings className="h-5 w-5 text-warning" />
             )}
             <h2 id="dialog-title" className="text-lg font-semibold">
               {isError ? t("agentConnectionFailed") : t("agentNeedsConfig")}
@@ -69,15 +69,15 @@ export function AgentConfigGuide({ isOpen, onClose, status }: AgentConfigGuidePr
               </p>
               <ul className="mb-4 space-y-2 text-sm text-muted-foreground">
                 <li className="flex items-start gap-2">
-                  <span className="text-red-500">•</span>
+                  <span className="text-destructive">•</span>
                   <span>{t("agentErrorInvalidApiKey")}</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-red-500">•</span>
+                  <span className="text-destructive">•</span>
                   <span>{t("agentErrorProxyConfig")}</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-red-500">•</span>
+                  <span className="text-destructive">•</span>
                   <span>{t("agentErrorServiceUnavailable")}</span>
                 </li>
               </ul>
@@ -90,11 +90,11 @@ export function AgentConfigGuide({ isOpen, onClose, status }: AgentConfigGuidePr
               <p className="mb-3 text-sm text-muted-foreground">
                 {t("agentNotConfiguredDesc")}
               </p>
-              <div className="rounded-lg bg-yellow-500/10 p-3">
-                <p className="text-sm font-medium text-yellow-900 dark:text-yellow-200">
+              <div className="rounded-lg bg-warning/10 p-3">
+                <p className="text-sm font-medium text-warning">
                   {t("configStepsTitle")}
                 </p>
-                <ol className="mt-2 space-y-1 text-sm text-yellow-800 dark:text-yellow-300">
+                <ol className="mt-2 space-y-1 text-sm text-warning">
                   <li>1. {t("configStep1")}</li>
                   <li>2. {t("configStep2")}</li>
                   <li>3. {t("configStep3")}</li>

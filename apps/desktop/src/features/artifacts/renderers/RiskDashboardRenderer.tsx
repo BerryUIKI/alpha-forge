@@ -33,9 +33,9 @@ export function RiskDashboardRenderer({ data }: ArtifactRendererProps) {
   const { portfolioName, totalRiskScore, risks } = riskData;
 
   const severityColors = {
-    high: "bg-red-100 text-red-800 border-red-200",
-    medium: "bg-yellow-100 text-yellow-800 border-yellow-200",
-    low: "bg-green-100 text-green-800 border-green-200",
+    high: "bg-destructive/10 text-destructive border-destructive/25",
+    medium: "bg-warning/10 text-warning border-warning/25",
+    low: "bg-success/10 text-success border-success/25",
   };
 
   return (
@@ -49,10 +49,10 @@ export function RiskDashboardRenderer({ data }: ArtifactRendererProps) {
           <span
             className={`font-semibold ${
               totalRiskScore > 70
-                ? "text-red-600"
+                ? "text-destructive"
                 : totalRiskScore > 40
-                ? "text-yellow-600"
-                : "text-green-600"
+                ? "text-warning"
+                : "text-success"
             }`}
           >
             {totalRiskScore.toFixed(0)}/100

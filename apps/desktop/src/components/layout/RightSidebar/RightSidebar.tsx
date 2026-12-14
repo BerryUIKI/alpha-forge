@@ -93,17 +93,17 @@ export function RightSidebar({
             <Sparkles className="h-4 w-4" />
             <span className="absolute -top-0.5 -right-0.5 flex h-2 w-2">
               {agentStatus === "running" && (
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-info/10 opacity-75"></span>
               )}
               <span
                 className={cn(
                   "relative inline-flex rounded-full h-2 w-2",
-                  agentStatus === "running" && "bg-blue-500",
-                  agentStatus === "unconfigured" && "bg-amber-500",
+                  agentStatus === "running" && "bg-info/10",
+                  agentStatus === "unconfigured" && "bg-warning/10",
                   agentStatus === "error" && "bg-destructive",
                   agentStatus === "checking" && "bg-muted-foreground/50",
                   agentStatus === "unavailable" && "bg-destructive",
-                  agentStatus === "idle" && "bg-gray-400",
+                  agentStatus === "idle" && "bg-muted",
                 )}
               ></span>
             </span>
@@ -129,17 +129,17 @@ export function RightSidebar({
         <h3 className="flex items-center gap-2 text-sm font-semibold">
           <span className="relative flex h-2 w-2">
             {agentStatus === "running" && (
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-info/10 opacity-75"></span>
             )}
             <span
               className={cn(
                 "relative inline-flex rounded-full h-2 w-2",
-                agentStatus === "running" && "bg-blue-500",
-                agentStatus === "unconfigured" && "bg-amber-500",
+                agentStatus === "running" && "bg-info/10",
+                agentStatus === "unconfigured" && "bg-warning/10",
                 agentStatus === "error" && "bg-destructive",
                 agentStatus === "checking" && "bg-muted-foreground/50",
                 agentStatus === "unavailable" && "bg-destructive",
-                agentStatus === "idle" && "bg-gray-400",
+                agentStatus === "idle" && "bg-muted",
               )}
             ></span>
           </span>

@@ -45,7 +45,7 @@ export function HoldingsList({ holdings, className }: HoldingsListProps) {
             <div
               className={cn(
                 "text-xs font-medium",
-                holding.changePositive ? "text-green-500" : "text-red-500",
+                holding.changePositive ? "text-market-positive" : "text-market-negative",
               )}
             >
               {holding.change}

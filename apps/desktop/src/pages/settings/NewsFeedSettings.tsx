@@ -138,7 +138,7 @@ export function NewsFeedSettings() {
           </div>
 
           {message && (
-            <p role="status" className="mt-2 text-xs text-emerald-600 dark:text-emerald-400">
+            <p role="status" className="mt-2 text-xs text-success">
               {message}
             </p>
           )}

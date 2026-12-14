@@ -36,6 +36,8 @@ import type { LeftSidebarProps, NavGroup as NavGroupType } from "../types";
 import { DEFAULT_SIDEBAR_WIDTHS } from "../types";
 import { AccountMenu } from "./AccountMenu";
 import { agentStatusLabelKey, useAgentGlobalStatusDisplay } from "@/hooks/useAgentStatus";
+import markLight from "@/assets/brand/cowbot-mark.svg";
+import markDark from "@/assets/brand/cowbot-mark-dark.svg";
 
 export function LeftSidebar({
   state: externalState,
@@ -107,9 +109,7 @@ export function LeftSidebar({
         aria-label="Left sidebar (collapsed)"
       >
         <div className="flex h-12 items-center justify-center border-b border-border">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 text-xs font-bold text-white shadow-sm">
-            α
-          </div>
+          <BrandMark className="h-6 w-6" />
         </div>
 
         {/* Navigation items (icons only) */}
@@ -131,17 +131,17 @@ export function LeftSidebar({
           >
             <span className="relative flex h-2 w-2">
               {agentStatus === "running" && (
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-info/10 opacity-75"></span>
               )}
               <span
                 className={cn(
                   "relative inline-flex rounded-full h-2 w-2",
-                  agentStatus === "running" && "bg-blue-500",
-                  agentStatus === "unconfigured" && "bg-amber-500",
+                  agentStatus === "running" && "bg-info/10",
+                  agentStatus === "unconfigured" && "bg-warning/10",
                   agentStatus === "error" && "bg-destructive",
                   agentStatus === "checking" && "bg-muted-foreground/50",
                   agentStatus === "unavailable" && "bg-destructive",
-                  agentStatus === "idle" && "bg-gray-400",
+                  agentStatus === "idle" && "bg-muted",
                 )}
               ></span>
             </span>
@@ -165,13 +165,12 @@ export function LeftSidebar({
       style={{ width: `${width}px`, minWidth: `${minWidth}px`, maxWidth: `${maxWidth}px` }}
       aria-label="Left sidebar"
     >
-      {/* Header with product identity */}
+      {/* Header with product identity. The cow mark is approved artwork at 24 px
+          (its documented floor); the name is the serif voice, never tracked. */}
       <div className="flex h-12 items-center border-b border-border px-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 text-xs font-bold text-white shadow-sm">
-            α
-          </div>
-          <span className="text-sm font-bold tracking-tight">AlphaForge</span>
+        <div className="flex items-center gap-2.5">
+          <BrandMark className="h-6 w-6" />
+          <span className="font-serif text-base font-semibold text-foreground">AlphaForge</span>
         </div>
       </div>
 
@@ -192,17 +191,17 @@ export function LeftSidebar({
           <div className="flex items-center gap-2 truncate">
             <span className="relative flex h-2 w-2 shrink-0">
               {agentStatus === "running" && (
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-info/10 opacity-75"></span>
               )}
               <span
                 className={cn(
                   "relative inline-flex rounded-full h-2 w-2",
-                  agentStatus === "running" && "bg-blue-500",
-                  agentStatus === "unconfigured" && "bg-amber-500",
+                  agentStatus === "running" && "bg-info/10",
+                  agentStatus === "unconfigured" && "bg-warning/10",
                   agentStatus === "error" && "bg-destructive",
                   agentStatus === "checking" && "bg-muted-foreground/50",
                   agentStatus === "unavailable" && "bg-destructive",
-                  agentStatus === "idle" && "bg-gray-400",
+                  agentStatus === "idle" && "bg-muted",
                 )}
               ></span>
             </span>
@@ -213,8 +212,8 @@ export function LeftSidebar({
         </div>
 
         <div className="flex items-center justify-between px-0.5">
-          <span className="text-xs text-muted-foreground truncate font-medium">
-            AlphaForge Desk
+          <span className="truncate text-xs font-medium text-muted-foreground">
+            AlphaForge
           </span>
           <AccountMenu collapsed={false} />
         </div>
@@ -240,5 +239,19 @@ export function LeftSidebar({
         </div>
       </div>
     </aside>
+  );
+}
+
+/**
+ * The approved CowBot cow mark, shipped as the two approved theme variants.
+ * The mark is one colour and uses a luminance mask, so the same file works on
+ * Paper and Ink; swap the file rather than recolouring it (VISUAL_IDENTITY §2.2).
+ */
+function BrandMark({ className }: { className?: string }) {
+  return (
+    <>
+      <img src={markLight} alt="" aria-hidden="true" className={`${className} dark:hidden`} draggable={false} />
+      <img src={markDark} alt="" aria-hidden="true" className={`hidden ${className} dark:inline-block`} draggable={false} />
+    </>
   );
 }

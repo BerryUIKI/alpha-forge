@@ -92,7 +92,7 @@ export function UnifiedHeader({
           <button
             type="button"
             onClick={onToggleLeftSidebar}
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className="flex h-7 w-7 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             aria-label={isLeftSidebarExpanded ? t("collapseSidebar") : t("expandSidebar")}
             title={
               isLeftSidebarExpanded
@@ -126,7 +126,7 @@ export function UnifiedHeader({
         <button
           type="button"
           onClick={onOpenSearch}
-          className="group flex w-full max-w-sm items-center justify-between rounded-lg border border-border/70 bg-muted/40 px-3 py-1 text-xs text-muted-foreground shadow-inner transition-all hover:border-border hover:bg-muted/70 hover:text-foreground"
+          className="group flex h-9 w-full max-w-sm items-center justify-between rounded-panel border border-border bg-muted px-3 text-xs text-muted-foreground transition-colors hover:border-border hover:bg-background hover:text-foreground"
           aria-label={t("unifiedSearchPlaceholder")}
           title={`Search (${isMac ? "⌘K" : "Ctrl+K"})`}
           data-window-interactive
@@ -147,7 +147,7 @@ export function UnifiedHeader({
         <button
           type="button"
           onClick={openResearchCreation}
-          className="flex h-7 items-center gap-1.5 rounded-lg bg-primary/10 px-2.5 text-xs font-medium text-primary transition-colors hover:bg-primary/20"
+          className="flex h-7 items-center gap-1.5 rounded-control px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
           aria-label={t("newResearch")}
           title={`${t("newResearch")} (${isMac ? "⌘N" : "Ctrl+N"})`}
           data-window-interactive
@@ -163,10 +163,10 @@ export function UnifiedHeader({
           <button
             type="button"
             onClick={onToggleRightSidebar}
-            className={`flex h-7 items-center gap-1.5 rounded-lg border px-2 text-xs font-medium transition-all ${
+            className={`flex h-7 items-center gap-1.5 rounded-control border px-2 text-xs font-medium transition-colors ${
               isRightSidebarExpanded
-                ? "border-primary/40 bg-primary/15 text-primary"
-                : "border-border/60 text-muted-foreground hover:bg-accent hover:text-foreground"
+                ? "border-border bg-muted text-foreground shadow-[inset_0_-2px_0_0_var(--primary)]"
+                : "border-border text-muted-foreground hover:bg-accent hover:text-foreground"
             }`}
             aria-label={isRightSidebarExpanded ? t("closeAgentPanel") : t("openAgentPanel")}
             title={
@@ -176,7 +176,9 @@ export function UnifiedHeader({
             }
             data-window-interactive
           >
-            <Sparkles className="h-3.5 w-3.5 text-primary" />
+            <Sparkles
+              className={`h-3.5 w-3.5 ${isRightSidebarExpanded ? "text-primary" : ""}`}
+            />
             <span className="hidden xl:inline">
               {isRightSidebarExpanded ? t("closeAgentPanel") : t("openAgentPanel")}
             </span>

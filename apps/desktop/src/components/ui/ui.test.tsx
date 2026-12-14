@@ -54,18 +54,18 @@ describe("StatCard", () => {
     expect(screen.getByText("$1,000")).toBeInTheDocument();
   });
 
-  it("renders positive change in green", () => {
+  it("renders positive change in the gain colour", () => {
     render(<StatCard label="Revenue" value="$1,000" change="+12%" isPositive />);
     const change = screen.getByText("+12%");
     expect(change).toBeInTheDocument();
-    expect(change.className).toContain("text-green-500");
+    expect(change.className).toContain("text-market-positive");
   });
 
-  it("renders negative change in red", () => {
+  it("renders negative change in the loss colour", () => {
     render(<StatCard label="Revenue" value="$1,000" change="-3%" isPositive={false} />);
     const change = screen.getByText("-3%");
     expect(change).toBeInTheDocument();
-    expect(change.className).toContain("text-red-500");
+    expect(change.className).toContain("text-market-negative");
   });
 
   it("renders icon when provided", () => {

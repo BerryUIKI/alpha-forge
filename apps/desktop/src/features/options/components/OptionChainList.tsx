@@ -76,7 +76,7 @@ export function OptionChainList({
             aria-label={`${t("selectOptionChain")} ${chain.symbol}`}
             className={`block w-full rounded-lg border p-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               selectedChainId === chain.id
-                ? "border-primary bg-primary/5 ring-1 ring-primary"
+                ? "border-border bg-muted shadow-[inset_2px_0_0_0_var(--primary)]"
                 : "border-border"
             }`}
             onClick={() => onSelectChain?.(chain.id)}

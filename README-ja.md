@@ -1,17 +1,30 @@
-# AlphaForge (AlphaForge)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/header-banner-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/header-banner-light.svg">
+    <img src="assets/header-banner-light.svg" alt="AlphaForge" width="960">
+  </picture>
+</p>
 
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
-[![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)](CHANGELOG.md)
-[![Made with Tauri](https://img.shields.io/badge/Made%20with-Tauri-24C8DB.svg)](https://tauri.app)
+<p align="center">
+  <a href="README.md">English</a> ·
+  <a href="README-zh_CN.md">简体中文</a> ·
+  <a href="README-ja.md">日本語</a> ·
+  <a href="README-ko.md">한국어</a> ·
+  <a href="README-es.md">Español</a>
+</p>
 
-**投資研究のためのデスクトップファーストAIワークスペース** 🚀
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-272622?labelColor=7A5F2F&style=flat)](https://www.gnu.org/licenses/agpl-3.0)
+[![Version](https://img.shields.io/badge/version-0.1.0-272622?labelColor=7A5F2F&style=flat)](CHANGELOG.md)
+[![Tauri](https://img.shields.io/badge/Tauri-272622?labelColor=9A7A43&style=flat)](https://tauri.app)
+[![Rust](https://img.shields.io/badge/Rust-272622?labelColor=9A7A43&style=flat)](https://www.rust-lang.org)
+[![Contributions welcome](https://img.shields.io/badge/contributions-welcome-58694C?labelColor=272622&style=flat)](CONTRIBUTING.md)
 
-[English](README.md) | [简体中文](README-zh_CN.md) | [日本語](README-ja.md) | [한국어](README-ko.md) | [Español](README-es.md)
+**投資研究のためのデスクトップファーストAIワークスペース**
 
 ---
 
-## 🎯 AlphaForgeとは？
+## AlphaForgeとは？
 
 AlphaForgeは、生の情報を構造化された投資知識に変換するために設計された**AIネイティブの投資研究ワークスペース**です。
 
@@ -22,16 +35,16 @@ AlphaForgeは、生の情報を構造化された投資知識に変換するた�
 ```
 
 AlphaForgeは以下を支援します：
-- 📊 **効率的な研究** — AI支援によるドキュメント分析と情報収集
-- 💡 **仮説の構築** — 証拠と信頼度レベルを持つ投資仮説を追跡
-- 📈 **十分な情報に基づいた意思決定** — チャットボットスタイルのやり取りではなく、構造化された研究ワークフロー
-- ✅ **結果の検証** — 仮説のパフォーマンスを追跡し、結果から学ぶ
+- **効率的な研究** — AI支援によるドキュメント分析と情報収集
+- **仮説の構築** — 証拠と信頼度レベルを持つ投資仮説を追跡
+- **十分な情報に基づいた意思決定** — チャットボットスタイルのやり取りではなく、構造化された研究ワークフロー
+- **結果の検証** — 仮説のパフォーマンスを追跡し、結果から学ぶ
 
-> **⚠️ 重要**: これは**研究ワークスペース**であり、ブローカージターミナルではありません。取引を実行したり、自律的な投資決定を行ったりすることはありません。
+> **重要**: これは**研究ワークスペース**であり、ブローカージターミナルではありません。取引を実行したり、自律的な投資決定を行ったりすることはありません。
 
 ---
 
-## 📋 目次
+## 目次
 
 - [ステータス](#ステータス)
 - [機能](#機能)
@@ -48,53 +61,53 @@ AlphaForgeは以下を支援します：
 
 ---
 
-## 📊 ステータス
+## ステータス
 
-**フェーズ 1.5 — アプリケーション基盤**（進行中）
+**Version 0.1.0 — released 2026-12-13**
 
 | マイルストーン | ステータス | 説明 |
 |--------------|----------|------|
-| M0 | ✅ 完了 | プロジェクト基盤 |
-| M1 | ✅ 完了 | デスクトップランタイム基盤 |
-| M1.5 | 🚧 進行中 | アプリケーション基盤 |
-| M2 | 📋 計画中 | エージェントランタイム |
-| M3 | 📋 計画中 | アーティファクトインテリジェンスシステム |
-| M4 | 📋 計画中 | 研究ワークスペース |
-| M5 | 📋 計画中 | 投資知識システム |
-| M6 | 📋 計画中 | ポートフォリオインテリジェンス |
-| M7 | 📋 計画中 | プラグインエコシステム |
-| M8 | 📅 将来 | 本番稼働 & 商業化 |
+| M0 | 完了 | プロジェクト基盤 |
+| M1 | 完了 | デスクトップランタイム基盤 |
+| M1.5 | 進行中 | アプリケーション基盤 |
+| M2 | 計画中 | エージェントランタイム |
+| M3 | 計画中 | アーティファクトインテリジェンスシステム |
+| M4 | 計画中 | 研究ワークスペース |
+| M5 | 計画中 | 投資知識システム |
+| M6 | 計画中 | ポートフォリオインテリジェンス |
+| M7 | 計画中 | プラグインエコシステム |
+| M8 | 将来 | 本番稼働 & 商業化 |
 
 詳細なマイルストーンについては、[MILESTONE_ROADMAP.md](docs/MILESTONE_ROADMAP.md)をご覧ください。
 
 ---
 
-## ✨ 機能
+## 機能
 
 ### 現在 (M0-M1.5)
-- ✅ Tauri 2 デスクトップアプリケーションシェル
-- ✅ React 19 + TypeScript + Vite 基盤
-- ✅ Rust バックエンドと SQLite 永続化
-- ✅ IPC 通信レイヤー
-- ✅ 包括的なドキュメント (17+ ドキュメント)
+- Tauri 2 デスクトップアプリケーションシェル
+- React 19 + TypeScript + Vite 基盤
+- Rust バックエンドと SQLite 永続化
+- IPC 通信レイヤー
+- 包括的なドキュメント (17+ ドキュメント)
 
 ### 計画中 (M2+)
-- 📋 AI駆動の研究支援
-- 📋 投資仮説追跡
-- 📋 インタラクティブアーティファクト (チャート、テーブル、ビジュアライゼーション)
-- 📋 ドキュメント分析と意味検索
-- 📋 ポートフォリオ-仮説アライメント
-- 📋 プラグインエコシステム
+- AI駆動の研究支援
+- 投資仮説追跡
+- インタラクティブアーティファクト (チャート、テーブル、ビジュアライゼーション)
+- ドキュメント分析と意味検索
+- ポートフォリオ-仮説アライメント
+- プラグインエコシステム
 
 ---
 
-## 🖼️ スクリーンショット
+## スクリーンショット
 
 > **注意**: AlphaForgeは初期開発段階（M1.5）です。UI開発が進むにつれてスクリーンショットが追加されます。
 
 ---
 
-## 🛠️ 技術スタック
+## 技術スタック
 
 | レイヤー | 技術 |
 |---------|------|
@@ -107,7 +120,7 @@ AlphaForgeは以下を支援します：
 
 ---
 
-## 🚀 はじめに
+## はじめに
 
 ### 前提条件
 
@@ -140,7 +153,7 @@ cargo test --workspace
 
 ---
 
-## 🏗️ アーキテクチャ
+## アーキテクチャ
 
 詳細なアーキテクチャドキュメントについては、[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)をご覧ください。
 
@@ -179,7 +192,7 @@ cargo test --workspace
 
 ---
 
-## 📚 ドキュメント
+## ドキュメント
 
 ### コアドキュメント
 
@@ -212,11 +225,11 @@ cargo test --workspace
 
 ---
 
-## 🤝 コントリビュート
+## コントリビュート
 
 コントリビュートを歓迎します！
 
-### 🔒 ブランチ保護に関するお知らせ
+### ブランチ保護に関するお知らせ
 
 **devブランチはデフォルトブランチであり、保護されています。直接プッシュはブロックされます。**
 
@@ -241,13 +254,12 @@ cargo test --workspace
 
 ---
 
-## 🗺️ ロードマップ
+## ロードマップ
 
 ### 開発タイムライン
 
 ```
 M0 → M1 → M1.5 → M2 → M3 → M4 → M5 → M6 → M7 → M8
-✅    ✅    🚧     📋    📋    📋    📋    📋    📋    📅
 ```
 
 ### フェーズ概要
@@ -275,7 +287,7 @@ M0 → M1 → M1.5 → M2 → M3 → M4 → M5 → M6 → M7 → M8
 
 ---
 
-## 🔐 セキュリティ
+## セキュリティ
 
 セキュリティは最優先事項です。[SECURITY.md](SECURITY.md)をご覧ください：
 - 脆弱性報告プロセス
@@ -287,7 +299,7 @@ M0 → M1 → M1.5 → M2 → M3 → M4 → M5 → M6 → M7 → M8
 
 ---
 
-## ⚠️ 現在の制限
+## 現在の制限
 
 1. **サンドボックス内でのRustコンパイル**: `cargo check/test/clippy`はローカルで実行する必要があります
 2. **`pnpm tauri dev`**: ローカルRustコンパイルが必要
@@ -297,23 +309,23 @@ M0 → M1 → M1.5 → M2 → M3 → M4 → M5 → M6 → M7 → M8
 
 ---
 
-## 📄 ライセンス
+## ライセンス
 
 このプロジェクトは**GNU Affero General Public License v3.0 (AGPLv3)**の下でライセンスされています - 詳細は[LICENSE](LICENSE)ファイルをご覧ください。
 
 ### なぜAGPLv3？
 
 AGPLv3は以下を保証します：
-- ✅ すべての変更はコミュニティに共有する必要があります
-- ✅ ネットワーク使用（SaaS）はコピーレフト要件をトリガーします
-- ✅ ユーザーは常にソースコードにアクセスできます
-- ✅ 適切なライセンスで商業利用が可能です
+- すべての変更はコミュニティに共有する必要があります
+- ネットワーク使用（SaaS）はコピーレフト要件をトリガーします
+- ユーザーは常にソースコードにアクセスできます
+- 適切なライセンスで商業利用が可能です
 
 これはAlphaForgeのオープンソースの性質を保護しながら、持続可能な開発を可能にします。
 
 ---
 
-## 🙏 謝辞
+## 謝辞
 
 AlphaForgeは以下のオープンソースプロジェクトによって可能になりました：
 
@@ -325,7 +337,7 @@ AlphaForgeは以下のオープンソースプロジェクトによって可能�
 
 ---
 
-## 📞 連絡先
+## 連絡先
 
 - **Issues**: [GitHub Issues](https://github.com/BerryUIKI/alpha-forge/issues)
 - **Discussions**: [GitHub Discussions](https://github.com/BerryUIKI/alpha-forge/discussions)
@@ -333,7 +345,7 @@ AlphaForgeは以下のオープンソースプロジェクトによって可能�
 ---
 
 <p align="center">
-  <strong>AlphaForgeチームが❤️で構築</strong>
+  <strong>AlphaForge チーム</strong>
 </p>
 
 <p align="center">

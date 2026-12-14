@@ -4,31 +4,18 @@ import { desktopApi } from "@/lib/desktop-api";
 import { useLocale } from "@/lib/i18n/useLocale";
 import { DEFAULT_PROFESSIONAL_TERMS, type ProfessionalTerm, useProfessionalTerms } from "@/lib/i18n/professional-terms";
 
-const ACCENT_KEY = "app.theme.accent";
 const MARKET_COLORS_KEY = "app.theme.marketColors";
-const ACCENTS = ["indigo", "blue", "emerald", "amber", "rose"] as const;
 
 export function AppearanceSettings() {
   const { t } = useLocale();
   const { theme, setTheme } = useTheme();
-  const [accent, setAccent] = useState("indigo");
   const [marketColors, setMarketColors] = useState("global");
 
   useEffect(() => {
-    void Promise.all([
-      desktopApi.settings.getSetting(ACCENT_KEY),
-      desktopApi.settings.getSetting(MARKET_COLORS_KEY),
-    ]).then(([storedAccent, storedMarketColors]) => {
-      if (storedAccent && ACCENTS.includes(storedAccent as (typeof ACCENTS)[number])) setAccent(storedAccent);
+    void desktopApi.settings.getSetting(MARKET_COLORS_KEY).then((storedMarketColors) => {
       if (storedMarketColors === "china" || storedMarketColors === "global") setMarketColors(storedMarketColors);
     }).catch(() => undefined);
   }, []);
-
-  const updateAccent = (value: string) => {
-    setAccent(value);
-    document.documentElement.dataset.accent = value;
-    void desktopApi.settings.setSetting(ACCENT_KEY, value);
-  };
 
   const updateMarketColors = (value: string) => {
     setMarketColors(value);
@@ -57,16 +44,18 @@ export function AppearanceSettings() {
           </select>
         </label>
       </div>
-      <fieldset className="mt-5">
-        <legend className="text-sm font-medium">{t("accentColor")}</legend>
-        <div className="mt-2 flex gap-2">
-          {ACCENTS.map((value) => (
-            <button key={value} type="button" onClick={() => updateAccent(value)} aria-label={`${t("accentColor")}: ${value}`} aria-pressed={accent === value} className={`h-8 w-8 rounded-full border-2 ${accent === value ? "border-foreground" : "border-transparent"}`}>
-              <span className={`block h-full w-full rounded-full accent-swatch-${value}`} />
-            </button>
-          ))}
+      {/* The brand allows exactly one accent: brass. It is fixed rather than
+          chosen, so this is a statement of the palette, not a picker. */}
+      <div className="mt-5">
+        <p className="text-sm font-medium">{t("accentColor")}</p>
+        <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+          <span
+            className="h-4 w-4 rounded-full bg-primary ring-1 ring-inset ring-primary-foreground/20"
+            aria-hidden="true"
+          />
+          <span>{t("accentColorFixed")}</span>
         </div>
-      </fieldset>
+      </div>
     </section>
   );
 }

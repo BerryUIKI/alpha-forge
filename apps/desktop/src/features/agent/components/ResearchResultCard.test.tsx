@@ -96,6 +96,6 @@ describe("ResearchResultCard", () => {
 
     render(<ResearchResultCard payload={makePayload(50)} />);
     badge = screen.getByText("Confidence 50%");
-    expect(badge).toHaveClass("text-amber-600");
+    expect(badge).toHaveClass("text-warning");
   });
 });
