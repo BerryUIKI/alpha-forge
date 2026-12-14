@@ -230,10 +230,10 @@ export function OptionStrategyPanel({
                   <td className="px-3 py-2 font-medium">{strategy.name}</td>
                   <td className="px-3 py-2 text-muted-foreground">{strategy.strategyType}</td>
                   <td className="px-3 py-2 text-right font-mono">{strategy.legs?.length || 0}</td>
-                  <td className="px-3 py-2 text-right font-mono text-green-600">
+                  <td className="px-3 py-2 text-right font-mono text-success">
                     {formatCurrency(strategy.maxProfit)}
                   </td>
-                  <td className="px-3 py-2 text-right font-mono text-red-600">
+                  <td className="px-3 py-2 text-right font-mono text-destructive">
                     {formatCurrency(strategy.maxLoss)}
                   </td>
                   <td className="px-3 py-2 text-right font-mono">

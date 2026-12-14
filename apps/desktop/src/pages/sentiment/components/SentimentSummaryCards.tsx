@@ -18,11 +18,11 @@ function Card({
 }) {
   const toneClass =
     tone === "positive"
-      ? "text-emerald-600 dark:text-emerald-400"
+      ? "text-success"
       : tone === "negative"
-        ? "text-rose-600 dark:text-rose-400"
+        ? "text-destructive"
         : tone === "neutral"
-          ? "text-slate-600 dark:text-slate-300"
+          ? "text-muted-foreground"
           : "";
   return (
     <div className="rounded-lg border bg-card p-4 shadow-sm">

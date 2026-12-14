@@ -45,7 +45,7 @@ export function StatCard({
         <div
           className={cn(
             "mt-1 text-sm font-medium",
-            isPositive ? "text-green-500" : "text-red-500",
+            isPositive ? "text-market-positive" : "text-market-negative",
           )}
         >
           {change}

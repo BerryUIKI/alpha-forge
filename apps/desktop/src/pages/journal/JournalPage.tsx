@@ -189,7 +189,7 @@ export function JournalPage() {
           onClick={() => setFilter("theses")}
           className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
             filter === "theses"
-              ? "bg-cyan-600 text-white shadow-sm"
+              ? "bg-info/15 text-info"
               : "text-muted-foreground hover:bg-muted hover:text-foreground"
           }`}
         >
@@ -200,7 +200,7 @@ export function JournalPage() {
           onClick={() => setFilter("research")}
           className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
             filter === "research"
-              ? "bg-purple-600 text-white shadow-sm"
+              ? "bg-muted text-foreground"
               : "text-muted-foreground hover:bg-muted hover:text-foreground"
           }`}
         >
@@ -211,7 +211,7 @@ export function JournalPage() {
           onClick={() => setFilter("tasks")}
           className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
             filter === "tasks"
-              ? "bg-emerald-600 text-white shadow-sm"
+              ? "bg-success/15 text-success"
               : "text-muted-foreground hover:bg-muted hover:text-foreground"
           }`}
         >
@@ -234,24 +234,24 @@ export function JournalPage() {
               <div
                 className={`absolute -left-[31px] top-1.5 flex h-4 w-4 items-center justify-center rounded-full border-2 border-background shadow-sm ${
                   item.type === "thesis"
-                    ? "bg-cyan-500"
+                    ? "bg-info"
                     : item.type === "research"
-                      ? "bg-purple-500"
-                      : "bg-emerald-500"
+                      ? "bg-muted-foreground"
+                      : "bg-success"
                 }`}
               />
 
               {/* Card */}
-              <div className="rounded-xl border border-border bg-card p-4 transition-all hover:border-primary/40 hover:shadow-sm">
+              <div className="rounded-panel border border-border bg-card p-4 transition-colors hover:bg-accent">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <div className="flex items-center gap-2">
                     <span
-                      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 type-label ${
                         item.type === "thesis"
-                          ? "bg-cyan-500/15 text-cyan-400 border border-cyan-500/30"
+                          ? "bg-info/15 text-info border border-info/30"
                           : item.type === "research"
-                            ? "bg-purple-500/15 text-purple-400 border border-purple-500/30"
-                            : "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                            ? "bg-muted/15 text-muted-foreground border border-border/30"
+                            : "bg-success/15 text-success border border-success/30"
                       }`}
                     >
                       {item.type === "thesis" ? (
@@ -271,7 +271,7 @@ export function JournalPage() {
                     )}
 
                     {item.confidence !== undefined && (
-                      <span className="inline-flex items-center gap-1 rounded bg-blue-500/10 px-2 py-0.5 text-[10px] font-mono text-blue-400 border border-blue-500/20">
+                      <span className="inline-flex items-center gap-1 rounded bg-info/10 px-2 py-0.5 text-[10px] font-mono text-info border border-info/20">
                         <Sparkles className="h-2.5 w-2.5" />
                         {t("journalConfidence")}: {item.confidence}%
                       </span>
@@ -304,7 +304,7 @@ export function JournalPage() {
 
                 {item.outcome && (
                   <div className="mt-2.5 flex items-center gap-1.5 rounded-lg bg-muted/40 p-2 text-xs text-muted-foreground border border-border/50">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                    <CheckCircle2 className="h-3.5 w-3.5 text-success shrink-0" />
                     <span>
                       <strong className="text-foreground">{t("journalOutcome")}:</strong> {item.outcome}
                     </span>

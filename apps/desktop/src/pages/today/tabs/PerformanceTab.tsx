@@ -128,7 +128,7 @@ export function PerformanceTab() {
 
             {/* Explicit coverage/quality state — missing accounts never read as zero. */}
             {data.dataQuality !== "complete" && (
-              <p role="status" className="mb-3 text-xs text-amber-700 dark:text-amber-400">
+              <p role="status" className="mb-3 text-xs text-warning">
                 {data.dataQuality === "insufficient_data"
                   ? t("coverageInsufficient")
                   : formatMessage(t("coveragePartial"), {
@@ -148,16 +148,16 @@ export function PerformanceTab() {
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={data.points}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                   <XAxis
                     dataKey="date"
                     tick={{ fontSize: 11 }}
-                    stroke="hsl(var(--muted-foreground))"
+                    stroke="var(--muted-foreground)"
                     tickFormatter={(label: string) => label.slice(5)}
                   />
                   <YAxis
                     tick={{ fontSize: 11 }}
-                    stroke="hsl(var(--muted-foreground))"
+                    stroke="var(--muted-foreground)"
                     tickFormatter={(v: number) => fmtMoney(v, data.currency, false)}
                   />
                   <Tooltip
@@ -177,7 +177,7 @@ export function PerformanceTab() {
                   <Line
                     type="monotone"
                     dataKey="total_value_base"
-                    stroke="hsl(var(--primary))"
+                    stroke="var(--primary)"
                     strokeWidth={2}
                     dot={false}
                     activeDot={{ r: 4 }}

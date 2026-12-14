@@ -21,7 +21,10 @@ export function EmptyState({ icon, title, description, action, ariaLabel }: Empt
       <div className="mb-4 rounded-full bg-muted p-4">
         {icon || <FileX className="h-8 w-8 text-muted-foreground" aria-hidden="true" />}
       </div>
-      <h3 className="mb-2 text-lg font-semibold">{title}</h3>
+      {/* Empty states are serif 19 px with one sentence and one action
+          (DESIGN_SYSTEM §6.3). The mark is the only product illustration and
+          appears at ≤ 96 px. */}
+      <h3 className="type-heading mb-2 text-foreground">{title}</h3>
       {description && (
         <p className="mb-4 max-w-md text-sm text-muted-foreground">{description}</p>
       )}

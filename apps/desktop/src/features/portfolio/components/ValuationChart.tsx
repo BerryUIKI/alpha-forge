@@ -68,15 +68,15 @@ export function ValuationChart({ accountId }: ValuationChartProps) {
       <div className="h-52">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={chartData}>
-            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
             <XAxis
               dataKey="date"
               tick={{ fontSize: 11 }}
-              stroke="hsl(var(--muted-foreground))"
+              stroke="var(--muted-foreground)"
             />
             <YAxis
               tick={{ fontSize: 11 }}
-              stroke="hsl(var(--muted-foreground))"
+              stroke="var(--muted-foreground)"
               tickFormatter={(v: number) => {
                 if (v >= 1000) return `$${(v / 1000).toFixed(0)}k`;
                 return `$${v.toFixed(0)}`;
@@ -97,7 +97,7 @@ export function ValuationChart({ accountId }: ValuationChartProps) {
             <Line
               type="monotone"
               dataKey="value"
-              stroke="hsl(var(--primary))"
+              stroke="var(--primary)"
               strokeWidth={2}
               dot={false}
               activeDot={{ r: 4 }}

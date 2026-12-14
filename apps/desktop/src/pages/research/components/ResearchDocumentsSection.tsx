@@ -197,7 +197,7 @@ export function ResearchDocumentsSection({
               aria-current={highlightedReportId === item.id ? "true" : undefined}
               className={
                 highlightedReportId === item.id
-                  ? "rounded bg-muted p-2 text-sm ring-2 ring-primary/50"
+                  ? "rounded-control bg-muted p-2 text-sm shadow-[inset_2px_0_0_0_var(--primary)]"
                   : "rounded bg-muted p-2 text-sm"
               }
             >

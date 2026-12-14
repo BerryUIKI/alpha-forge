@@ -23,11 +23,11 @@ const STAGES: {
     "statusDraft" | "statusActive" | "statusValidating" | "statusValidated" | "statusClosed";
   dotColor: string;
 }[] = [
-  { status: "draft", titleKey: "statusDraft", dotColor: "bg-neutral-400" },
-  { status: "active", titleKey: "statusActive", dotColor: "bg-indigo-400" },
-  { status: "validating", titleKey: "statusValidating", dotColor: "bg-amber-400" },
-  { status: "validated", titleKey: "statusValidated", dotColor: "bg-emerald-400" },
-  { status: "closed", titleKey: "statusClosed", dotColor: "bg-zinc-500" },
+  { status: "draft", titleKey: "statusDraft", dotColor: "bg-muted" },
+  { status: "active", titleKey: "statusActive", dotColor: "bg-info/10" },
+  { status: "validating", titleKey: "statusValidating", dotColor: "bg-warning/10" },
+  { status: "validated", titleKey: "statusValidated", dotColor: "bg-success/10" },
+  { status: "closed", titleKey: "statusClosed", dotColor: "bg-muted" },
 ];
 
 export function ThesisPipelineBoard({

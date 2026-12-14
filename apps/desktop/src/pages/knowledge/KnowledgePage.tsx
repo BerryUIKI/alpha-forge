@@ -29,10 +29,10 @@ const ENTITY_TYPE_LABELS: Record<KnowledgeEntityType, string> = {
 };
 
 const ENTITY_TYPE_COLORS: Record<KnowledgeEntityType, string> = {
-  company: "border-blue-500/30 bg-blue-500/10 text-blue-400",
-  industry: "border-green-500/30 bg-green-500/10 text-green-400",
-  technology: "border-purple-500/30 bg-purple-500/10 text-purple-400",
-  macro_theme: "border-amber-500/30 bg-amber-500/10 text-amber-400",
+  company: "border-info/30 bg-info/10 text-info",
+  industry: "border-success/30 bg-success/10 text-success",
+  technology: "border-border/30 bg-muted/10 text-muted-foreground",
+  macro_theme: "border-warning/30 bg-warning/10 text-warning",
 };
 
 export function KnowledgePage() {
@@ -121,13 +121,13 @@ export function KnowledgePage() {
       {entityMissing && (
         <div
           role="alert"
-          className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400"
+          className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning"
         >
           <span>{t("knowledgeEntityNotFound")}</span>
           <button
             type="button"
             onClick={clearEntityFilter}
-            className="rounded border border-amber-500/30 px-2 py-0.5 font-medium hover:bg-amber-500/10"
+            className="rounded border border-warning/30 px-2 py-0.5 font-medium hover:bg-warning/10"
           >
             {t("clearFilter")}
           </button>
@@ -221,7 +221,7 @@ export function KnowledgePage() {
               aria-current={requestedEntityId === entity.id ? "true" : undefined}
               className={
                 requestedEntityId === entity.id
-                  ? "rounded-lg border border-border bg-card p-4 ring-2 ring-primary/50 transition-colors"
+                  ? "rounded-panel border border-border bg-muted p-4 shadow-[inset_2px_0_0_0_var(--primary)] transition-colors"
                   : "rounded-lg border bg-card p-4 transition-colors hover:bg-accent/50"
               }
             >

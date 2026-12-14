@@ -238,7 +238,7 @@ export function SettingsPage() {
             {isCheckingHealth ? t("checking") : t("checkDatabaseHealth")}
           </button>
           {dbHealth && (
-            <span className={`flex items-center gap-1.5 text-sm ${dbHealth === "healthy" ? "text-green-600" : "text-destructive"}`}>
+            <span className={`flex items-center gap-1.5 text-sm ${dbHealth === "healthy" ? "text-success" : "text-destructive"}`}>
               <Activity className="h-4 w-4" />
               {dbHealth === "healthy" ? t("databaseStatusHealthy") : t("databaseStatusError")}
             </span>

@@ -123,7 +123,7 @@ export function OptionContractTable({
         <button
           onClick={() => setFilter("call")}
           className={`px-3 py-1.5 text-sm rounded-md transition-colors ${
-            filter === "call" ? "bg-green-600 text-white" : "hover:bg-muted"
+            filter === "call" ? "bg-success/10 text-success" : "hover:bg-muted"
           }`}
         >
           {t("optionFilterCalls")}
@@ -131,7 +131,7 @@ export function OptionContractTable({
         <button
           onClick={() => setFilter("put")}
           className={`px-3 py-1.5 text-sm rounded-md transition-colors ${
-            filter === "put" ? "bg-red-600 text-white" : "hover:bg-muted"
+            filter === "put" ? "bg-destructive/10 text-destructive" : "hover:bg-muted"
           }`}
         >
           {t("optionFilterPuts")}
@@ -199,7 +199,7 @@ export function OptionContractTable({
               <tr
                 key={contract.id}
                 className={`hover:bg-muted/30 ${
-                  isNearSpot(contract.strike) ? "bg-blue-500/5" : ""
+                  isNearSpot(contract.strike) ? "bg-info/5" : ""
                 }`}
               >
                 {onToggleContract && (
@@ -216,7 +216,7 @@ export function OptionContractTable({
                 <td className="px-3 py-2 font-mono">
                   <span
                     className={`${
-                      contract.optionType === "call" ? "text-green-600" : "text-red-600"
+                      contract.optionType === "call" ? "text-success" : "text-destructive"
                     }`}
                   >
                     {formatNumber(contract.strike)}

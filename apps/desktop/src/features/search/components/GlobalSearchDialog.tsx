@@ -116,7 +116,7 @@ export function GlobalSearchDialog({ isOpen, onClose }: GlobalSearchDialogProps)
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 pt-[18vh]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-[var(--cb-bg-overlay)] pt-[18vh]"
       role="dialog"
       aria-modal="true"
       aria-label={t("globalSearchTitle")}
@@ -165,13 +165,13 @@ export function GlobalSearchDialog({ isOpen, onClose }: GlobalSearchDialogProps)
           {hasError && query.trim() !== "" && (
             <div
               role="alert"
-              className="mx-1 mb-2 flex items-center justify-between gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400"
+              className="mx-1 mb-2 flex items-center justify-between gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning"
             >
               <span>{t("searchPartialError")}</span>
               <button
                 type="button"
                 onClick={() => void refetch()}
-                className="rounded border border-amber-500/30 px-2 py-0.5 font-medium hover:bg-amber-500/10"
+                className="rounded border border-warning/30 px-2 py-0.5 font-medium hover:bg-warning/10"
               >
                 {t("retry")}
               </button>
@@ -197,7 +197,7 @@ export function GlobalSearchDialog({ isOpen, onClose }: GlobalSearchDialogProps)
                   aria-label={t(SECTION_LABELS[section.id])}
                   className="mb-2 last:mb-0"
                 >
-                  <h3 className="flex items-center gap-1.5 px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
+                  <h3 className="flex items-center gap-1.5 px-2 py-1.5 type-label text-muted-foreground/70">
                     <Icon className="h-3 w-3" aria-hidden="true" />
                     {t(SECTION_LABELS[section.id])}
                   </h3>

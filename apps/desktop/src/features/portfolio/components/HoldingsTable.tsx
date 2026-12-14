@@ -107,9 +107,9 @@ export function HoldingsTable({ accountId, asOfDate }: HoldingsTableProps) {
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-2">
                       {isPositive ? (
-                        <TrendingUp className="h-3.5 w-3.5 text-green-500" />
+                        <TrendingUp className="h-3.5 w-3.5 text-market-positive" />
                       ) : (
-                        <TrendingDown className="h-3.5 w-3.5 text-red-500" />
+                        <TrendingDown className="h-3.5 w-3.5 text-market-negative" />
                       )}
                       <div>
                         <span className="font-medium">

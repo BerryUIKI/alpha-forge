@@ -1,384 +1,347 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/header-banner-dark.svg">
-  <img src="assets/header-banner-light.svg" alt="AlphaForge" width="480">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/header-banner-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/header-banner-light.svg">
+    <img src="assets/header-banner-light.svg" alt="AlphaForge — the cow mark beside the product name in a serif, with the line Open source, local first, no trade execution." width="960">
+  </picture>
+</p>
 
-<br>
+<p align="center">
+  <strong>Information → Knowledge → Thesis → Decision → Validation → Review → Improvement.</strong><br>
+  A desktop-first investment research workspace. It never executes trades.
+</p>
 
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
-[![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)](CHANGELOG.md)
-[![Made with Tauri](https://img.shields.io/badge/Made%20with-Tauri-24C8DB.svg)](https://tauri.app)
-[![Rust](https://img.shields.io/badge/Rust-stable-dea584.svg)](https://www.rust-lang.org)
-[![React 19](https://img.shields.io/badge/React-19-61dafb.svg)](https://react.dev)
+<p align="center">
+  <a href="https://img.shields.io/badge/License-AGPL_v3-272622?labelColor=7A5F2F&style=flat"><img src="https://img.shields.io/badge/License-AGPL_v3-272622?labelColor=7A5F2F&style=flat" alt="License: AGPL v3"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.1.0-272622?labelColor=7A5F2F&style=flat" alt="Version 0.1.0"></a>
+  <a href="https://tauri.app"><img src="https://img.shields.io/badge/Tauri-2-272622?labelColor=9A7A43&style=flat" alt="Tauri 2"></a>
+  <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/Rust-272622?labelColor=9A7A43&style=flat" alt="Rust"></a>
+  <a href="#contributing"><img src="https://img.shields.io/badge/contributions-welcome-58694C?labelColor=272622&style=flat" alt="Contributions welcome"></a>
+</p>
 
-**Desktop-first AI workspace for investment research**
-
-[English](README.md) | [简体中文](README-zh_CN.md) | [日本語](README-ja.md) | [한국어](README-ko.md) | [Español](README-es.md)
-
----
-
-## What is AlphaForge?
-
-AlphaForge is an **AI-native investment research workspace** designed to transform raw information into structured investment knowledge.
-
-It is **not** a brokerage terminal — it does not execute trades or make autonomous investment decisions. Instead, it provides a structured research workflow that helps you gather information, build evidence-backed theses, make informed decisions, and validate outcomes over time.
-
-### Core Product Loop
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/product-loop-dark.svg">
-  <img src="assets/product-loop-light.svg" alt="Core Product Loop: Information to Improvement" width="760">
-</picture>
-
-AlphaForge helps you:
-
-- **Research efficiently** — AI-assisted document analysis and information gathering
-- **Build theses** — Track investment theses with evidence and confidence levels
-- **Make informed decisions** — Structured research workflow, not chatbot-style interaction
-- **Validate outcomes** — Track thesis performance and learn from results
-
-> **Important**: This is a **research workspace**, not a brokerage terminal. It does NOT execute trades or make autonomous investment decisions.
+<p align="center">
+  <a href="README.md">English</a> ·
+  <a href="README-zh_CN.md">简体中文</a> ·
+  <a href="README-ja.md">日本語</a> ·
+  <a href="README-ko.md">한국어</a> ·
+  <a href="README-es.md">Español</a>
+</p>
 
 ---
 
-## Table of Contents
+## What AlphaForge is
 
-- [Status](#status)
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [Getting Started](#getting-started)
-- [Architecture](#architecture)
-- [Documentation](#documentation)
-- [Contributing](#contributing)
-- [Roadmap](#roadmap)
-- [Security](#security)
-- [Current Limitations](#current-limitations)
-- [License](#license)
-- [Acknowledgments](#acknowledgments)
+AlphaForge turns raw information into structured investment knowledge and keeps the
+record of how a view changed.
+
+You gather material, build theses with evidence and confidence, record decisions, and
+check them against what actually happened. The workspace holds the loop together. It is
+not a brokerage terminal, it does not execute trades, and it does not let an agent make
+or execute an investment decision. You make every one of those calls.
+
+Three things stay true on every screen:
+
+- **Your database is the source of truth.** One local SQLite file on your machine.
+- **Agents propose; you decide.** Agents run long work in the background, stream their
+  progress, and stop when you tell them to.
+- **Nothing leaves without a reason.** The only outbound traffic is a model endpoint you
+  configure and an optional update check.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/product-loop-dark.svg">
+    <img src="assets/product-loop-light.svg" alt="Seven steps on a ring: information, knowledge, thesis, decision, validation, review, improvement. Thesis is the one brass step." width="720">
+  </picture>
+</p>
 
 ---
 
 ## Status
 
-**Current program state (2026-10-03): Core milestones and Milestone M11 (Portfolio Hardening & Release Candidate) are complete.**
+**Version 0.1.0, released 2026-12-13.** The first tagged release. It was gated by a
+re-run acceptance record that blocked the tag on two defects; both are fixed and the
+evidence is in [`docs/releases/V0.1.0_RELEASE_GATE.md`](docs/releases/V0.1.0_RELEASE_GATE.md).
 
-The stabilization roadmap (S0-S6), M10 supervised Goose integration, AW0-AW7 managed Agent Worker isolation, the native macOS GUI overhaul, and Milestone M11 are complete on `main`. Milestone M11 retired legacy portfolio commands, established scale benchmarks, eliminated critical panic points, established reproducible packaging and SBOM generation, verified cross-platform packaged smoke execution, and approved the release candidate gate. See the [M11 execution plan](docs/milestones/M11_PORTFOLIO_RELEASE_EXECUTION_PLAN.md), [release acceptance gate](docs/releases/M11_RELEASE_ACCEPTANCE.md), [milestone roadmap](docs/MILESTONE_ROADMAP.md), and [architecture document](docs/ARCHITECTURE.md).
+The macOS build is **unsigned**. Gatekeeper warns on first open and you must allow the
+app explicitly. The Windows installer is unsigned unless signing secrets are configured.
+The Windows installer was built but not installed or smoke-tested on a Windows host;
+only its checksum was verified. These are limits, not footnotes.
 
-| Milestone | Status | Description |
-|-----------|--------|-------------|
-| M0 | ✅ Complete | Project Foundation |
-| M1 | ✅ Complete | Desktop Runtime Foundation |
-| M1.5 | ✅ Complete | Application Foundation |
-| M2 | ✅ Stabilized (S1) | Agent Runtime & Research Task Execution |
-| M3 | ✅ Stabilized (S3) | Artifact Intelligence System & Window Isolation |
-| M4 | ✅ Complete | Research Workspace & URL Context Authority |
-| M5 | ✅ Complete | Investment Knowledge System |
-| M6 | ✅ Complete | Portfolio Intelligence & Wealthfolio Capabilities |
-| M7 | ✅ Stabilized (S3) | Internal Plugin Ecosystem & Safe Renderers |
-| M8 | ✅ Complete (S6) | Local MVP Completion & Release Readiness |
-| M9 | ✅ Complete (S5) | Option Module Integration & Pricing Models |
-| M10 | ✅ Complete | Supervised Goose Agent Integration |
-| M11 | ✅ Complete (M11-01 - M11-07) | Portfolio Hardening & Release Candidate |
+| Milestone                                       | State                                         |
+| ----------------------------------------------- | --------------------------------------------- |
+| Foundation (M0–M1.5)                            | Complete                                      |
+| Intelligence (M2–M3)                            | Stabilized                                    |
+| Research, thesis, portfolio (M4–M6)             | Complete                                      |
+| Extensibility (M7)                              | Complete, within the internal-plugin boundary |
+| Local MVP, options, Goose (M8–M10)              | Complete                                      |
+| Portfolio hardening and release candidate (M11) | Complete                                      |
 
-See [MILESTONE_ROADMAP.md](docs/MILESTONE_ROADMAP.md) for detailed milestones.
+Details and evidence: [`docs/MILESTONE_ROADMAP.md`](docs/MILESTONE_ROADMAP.md).
 
 ---
 
-## Features
+## What it does
 
-### Implemented foundation
+**Research.** Create a research project, attach documents, web pages, and screenshots,
+and let an agent read them on a background task. The task reports progress as it runs
+and you can stop it at any point. Results come back as validated structured output, not
+a wall of prose.
 
-- Tauri 2 desktop application shell
-- React 19 + TypeScript + Vite foundation
-- Rust backend with SQLite persistence
-- IPC communication layer with strict Zod validation and static registration parity checks
-- Comprehensive product, architecture, operations, and contributor documentation
-- Agent task lifecycle: creation, background Tokio execution, real-time event streaming (`task:progress`, `task:completed`, etc.), cancellation, failure context, and structured `ResearchCompletion` result rendering
-- Real-time event streaming
-- Cancellation support
-- Artifact persistence layer
-- Artifact runtime manager
-- Artifact-window routing, isolation, and permission tests
-- Research workspace, thesis, knowledge graph, and portfolio workflows
-- Validated internal plugin registry, predefined renderers, and Settings management
-- Supervised Goose sidecar with read-only MCP scopes, human-approved proposals, and a zero-trading boundary
-- Financial Portfolio workflows with thesis linkage, market-data refresh, and Generic/IBKR file import
+**Knowledge.** Link entities and relationships into a graph so a claim can point at the
+evidence behind it. Notes and journal entries stay attached to the project they belong
+to.
 
-### Milestone M11 achievements
+**Thesis.** Track an investment thesis with its evidence, confidence, and status.
+Evidence can support or contradict the thesis; both directions are recorded. A thesis
+links to a portfolio asset, and the research and financial sides stay in separate
+modules.
 
-- Audited and retired all 12 superseded Portfolio runtime paths (100% IPC command parity)
-- Established Criterion scale baselines and frontend transformation budgets (< 50 ms)
-- Hardened batch constraint queries (-19.6% runtime) and eliminated production panic points
-- Produced reproducible macOS Apple Silicon and Windows NSIS packaging with SHA-256 checksums
-- Generated Third-Party Attribution & SBOM notices for transitive dependencies and Goose runtime
-- Verified cross-platform packaged smoke execution across clean OS nodes
-- Formally approved the Release Candidate gate (M11-07) for desktop candidate distribution
+**Decision, validation, review.** Record what you decided and why. Compare the outcome
+with the original reasoning. The journal keeps the sequence readable months later.
 
----
+**Portfolio.** Accounts, holdings, lots, activities, valuations, allocation, performance,
+and net worth, with import from Generic and IBKR statement files. Market data refresh is
+on demand. There is no live broker connection; that is deferred on purpose.
 
-## Tech Stack
+**Options.** Pricing models, Greeks, contract tables, and strategy building for research
+and scenario work. Pricing is a model, not a quote.
 
-| Layer | Technology |
-|-------|-----------|
-| **Desktop Shell** | Tauri 2 |
-| **Backend** | Rust, Tokio, SQLx, SQLite |
-| **Frontend** | React 19, TypeScript, Vite 6 |
-| **UI** | Tailwind CSS 4, shadcn/ui, Radix UI, Lucide |
-| **AI** | OpenAI Responses integration and supervised Goose sidecar |
-| **Quality** | ESLint, Prettier, Vitest, Rustfmt, Clippy |
+**Artifacts.** Long results — comparisons, valuation models, risk dashboards — render in
+their own isolated window from validated JSON. Agents cannot author HTML for the main
+window.
+
+**Internal plugins.** A fixed, bundled set with declared permissions and pre-registered
+renderers. There is no marketplace and no third-party install path.
+
+**Goose sidecar.** A supervised sidecar with read-only MCP scopes. Its output becomes a
+proposal that needs your explicit acceptance. The zero-trading boundary is enforced here
+too.
+
+**Command line.** `alphaforge` drives the same local database and Rust service layer
+without a Tauri runtime. Use `--json` for machine-readable output and `--db` to select
+another database. See [`docs/CLI.md`](docs/CLI.md).
 
 ---
 
-## Getting Started
+## Stack
+
+| Layer         | Built with                                                                        |
+| ------------- | --------------------------------------------------------------------------------- |
+| Desktop shell | Tauri 2                                                                           |
+| Backend       | Rust, Tokio, SQLx, SQLite                                                         |
+| Frontend      | React 19, TypeScript, Vite                                                        |
+| Interface     | Tailwind CSS 4, shadcn/ui, Radix UI, Lucide                                       |
+| Models        | OpenAI and Anthropic endpoints through a provider layer; supervised Goose sidecar |
+| Quality       | ESLint, Prettier, Vitest, rustfmt, Clippy                                         |
+
+---
+
+## Getting started
 
 ### Prerequisites
 
-- **Rust stable** (MSVC toolchain on Windows)
-- **Node.js 22+**
-- **pnpm 9+**
+- Rust stable (MSVC toolchain on Windows)
+- Node.js 22 or newer
+- pnpm 9 or newer, through Corepack
 
-### Development Commands
+### Install and run
 
 ```bash
-# Install dependencies
-pnpm install
+corepack pnpm install --frozen-lockfile
+```
 
-# Frontend development
-pnpm dev:web          # Start Vite dev server (frontend only)
-pnpm typecheck        # TypeScript type check
-pnpm lint             # ESLint
-pnpm test             # Vitest
+```bash
+pnpm dev          # full desktop app (Tauri, starts Vite on port 5173)
+```
 
-# Desktop development (requires Rust)
-pnpm tauri dev        # Start full Tauri desktop app
-pnpm tauri build      # Production build
+```bash
+pnpm dev:web      # frontend only in a browser; most IPC calls will fail
+```
 
-# Rust commands (requires Rust)
-cargo check --workspace
-cargo fmt --check
+### Checks
+
+```bash
+pnpm lint
+```
+
+```bash
+pnpm typecheck
+```
+
+```bash
+pnpm test
+```
+
+```bash
 cargo clippy --all-targets --all-features -- -D warnings
+```
+
+```bash
 cargo test --workspace
 ```
 
-### Command-line interface
+The same commands run in CI (`.github/workflows/quality-gates.yml`). Report what you
+ran, not what you assume passed.
 
-The `alphaforge` CLI drives the same local research database and Rust service
-layer as the desktop app:
+### Build a desktop bundle
+
+```bash
+pnpm tauri build
+```
+
+### Command line
 
 ```bash
 cargo run -p alphaforge-cli -- workspace list
-cargo run -p alphaforge-cli -- workspace create "Alpha Research"
-cargo run -p alphaforge-cli -- task create --workspace <workspace-id> --title "Assess demand"
-cargo run -p alphaforge-cli -- task start <task-id>
-cargo run -p alphaforge-cli -- provider status
-cargo run -p alphaforge-cli -- artifact list
 ```
 
-Use `--json` for machine-readable output and `--db <path>` to select another
-database. The CLI runs without a Tauri runtime, stores API keys in the OS
-keychain, and never executes trades. See [`docs/CLI.md`](docs/CLI.md) for the
-command reference, exit codes, and security model.
+```bash
+cargo run -p alphaforge-cli -- provider status
+```
 
 ---
 
 ## Architecture
 
-AlphaForge follows a strict three-layer architecture with clear ownership boundaries.
+Three layers with one boundary. React draws and handles interaction, Tauri owns windows
+and IPC, and Rust owns the database, the network, credentials, and the agent runtime.
+Agents run in a separate worker subprocess with an environment allowlist, no database
+handle, and no plaintext keys.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-dark.svg">
-  <img src="assets/architecture-light.svg" alt="Architecture Overview" width="760">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-dark.svg">
+    <img src="assets/architecture-light.svg" alt="Three layers, React then Tauri then Rust, separated by one-pixel rules." width="720">
+  </picture>
+</p>
 
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for full architecture details.
+Every backend capability crosses five layers in the same change: React component,
+`lib/desktop-api` wrapper with Zod validation, `#[tauri::command]`, service, and
+repository. `scripts/check-ipc-registration.mjs` fails the build when a wrapper invokes
+a command that is not registered.
 
-### Key Boundaries
-
-**React** owns:
-- Pages, components, and interaction
-- Frontend state
-- User interface
-
-**Rust** owns:
-- Agent runtime
-- SQLite database
-- Filesystem & network access
-- Credentials management
-
-**Tauri** owns:
-- Desktop windows
-- IPC communication
-- Permissions & security
-- OS integration
+Full detail: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and
+[`docs/DATA_MODEL.md`](docs/DATA_MODEL.md).
 
 ---
 
 ## Documentation
 
-### Core Documents
+| Read this                                                                  | For                                            |
+| -------------------------------------------------------------------------- | ---------------------------------------------- |
+| [`AGENTS.md`](AGENTS.md)                                                   | Engineering rules. Required before any change. |
+| [`docs/PRODUCT.md`](docs/PRODUCT.md)                                       | Positioning and MVP scope                      |
+| [`docs/VISION.md`](docs/VISION.md)                                         | Long-term direction                            |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)                             | System structure and boundaries                |
+| [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md)                                 | Entities and relationships                     |
+| [`docs/AGENT_PROTOCOL.md`](docs/AGENT_PROTOCOL.md)                         | Task lifecycle and events                      |
+| [`docs/agent/README.md`](docs/agent/README.md)                             | Managed subprocess architecture                |
+| [`docs/ARTIFACT_SYSTEM.md`](docs/ARTIFACT_SYSTEM.md)                       | Artifact rendering and isolation               |
+| [`docs/PLUGIN_SPEC.md`](docs/PLUGIN_SPEC.md)                               | Plugin format and permissions                  |
+| [`docs/CLI.md`](docs/CLI.md)                                               | Command reference and exit codes               |
+| [`docs/PORTFOLIO_INTEGRATION_PLAN.md`](docs/PORTFOLIO_INTEGRATION_PLAN.md) | Portfolio domain rules                         |
+| [`docs/MILESTONE_ROADMAP.md`](docs/MILESTONE_ROADMAP.md)                   | Program state and gates                        |
+| [`docs/i18n/README.md`](docs/i18n/README.md)                               | Localization architecture                      |
+| [`docs/GIT_WORKFLOW.md`](docs/GIT_WORKFLOW.md)                             | Branch, commit, and PR rules                   |
+| [`docs/DECISIONS/`](docs/DECISIONS/)                                       | Architecture decision records                  |
 
-| Document | Purpose |
-|----------|---------|
-| [AGENTS.md](AGENTS.md) | Agent coding standards (**required reading**) |
-| [PRODUCT.md](docs/PRODUCT.md) | Product positioning and MVP scope |
-| [VISION.md](docs/VISION.md) | Long-term direction |
-| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | System architecture |
-| [CLI.md](docs/CLI.md) | Command-line interface, commands, and exit codes |
-| [MILESTONE_ROADMAP.md](docs/MILESTONE_ROADMAP.md) | Product milestones |
-| [i18n](docs/i18n/README.md) | Localization architecture and delivery plan |
-| [Product experience redesign](docs/PRODUCT_EXPERIENCE_REDESIGN.md) | GUI feedback response, target information architecture, and phased delivery plan |
-| [Agent runtime](docs/agent/README.md) | Managed subprocess architecture, roadmap, and implementation checklist |
-| [Option module](docs/option/README.md) | Consolidated Option specifications and integration plan |
-| [Goose integration](docs/goose/README.md) | Post-MVP Goose boundaries and roadmap |
-| [Delivery playbook](docs/milestones/DELIVERY_PLAYBOOK.md) | Milestone execution and evidence rules |
-| [Sequential task breakdown](docs/milestones/SEQUENTIAL_TASK_BREAKDOWN.md) | One-task-at-a-time child-agent execution queue |
-| [M11 execution plan](docs/milestones/M11_PORTFOLIO_RELEASE_EXECUTION_PLAN.md) | Active Portfolio hardening and release-candidate task queue |
-
-### Technical Documentation
-
-| Document | Purpose |
-|----------|---------|
-| [AGENT_PROTOCOL.md](docs/AGENT_PROTOCOL.md) | Agent task lifecycle |
-| [ADR-0010](docs/DECISIONS/0010-managed-agent-worker-subprocess.md) | Managed Agent worker subprocess decision |
-| [ARTIFACT_SYSTEM.md](docs/ARTIFACT_SYSTEM.md) | Artifact rendering |
-| [PLUGIN_SPEC.md](docs/PLUGIN_SPEC.md) | Plugin development |
-| [DATA_MODEL.md](docs/DATA_MODEL.md) | Entity relationships |
-| [SECURITY.md](SECURITY.md) | Security policy |
-
-### Development Guides
-
-| Document | Purpose |
-|----------|---------|
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Contribution guide |
-| [GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md) | Git and PR workflow |
-| [PR_BEST_PRACTICES.md](docs/PR_BEST_PRACTICES.md) | PR guidelines |
-| [DEVELOPMENT.md](docs/DEVELOPMENT.md) | Local setup guide |
+The design language is the **CowBot brand identity system**, adopted at version 1.1.0:
+Ink `#272622`, Paper `#F0EEE7`, one brass accent `#C9A66B`, a serif for who and what, a
+sans for do and how, and a mono for evidence. Provenance for every copied asset is in
+[`assets/brand/README.md`](assets/brand/README.md).
 
 ---
 
 ## Contributing
 
-We welcome contributions!
+`main` is the default branch and the release line, and it is protected. Direct pushes are
+blocked. Every change goes through a pull request against `main`, from a branch cut from
+the latest `origin/main`. Release tags come from `main`.
 
-### Branch Protection Notice
+Before you write code:
 
-**`main` is the default branch and is protected. Direct pushes are BLOCKED.**
+1. Read [`AGENTS.md`](AGENTS.md).
+2. Read [`CONTRIBUTING.md`](CONTRIBUTING.md).
+3. Check [`docs/GIT_WORKFLOW.md`](docs/GIT_WORKFLOW.md) for branch and commit rules.
 
-All changes must go through a Pull Request against `main`:
-1. Create a feature branch from `main`
-2. Make changes and commit
-3. Create Pull Request to `main`
-4. Get at least 1 approval
-5. Merge to `main`
-
-`main` is the integration branch and the release line; release tags are cut from it.
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed workflow.
-
-### Quick Start
-
-1. Read [AGENTS.md](AGENTS.md) (**required**)
-2. Check [CONTRIBUTING.md](CONTRIBUTING.md)
-3. Fork, create branch, submit PR
-
-All contributions must follow our [Code of Conduct](CODE_OF_CONDUCT.md).
+Documentation changes ship in the same pull request as the code they describe.
+[`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) applies to every interaction in the project.
 
 ---
 
 ## Roadmap
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/roadmap-dark.svg">
-  <img src="assets/roadmap-light.svg" alt="Roadmap Timeline M0-M11" width="760">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/roadmap-dark.svg">
+    <img src="assets/roadmap-light.svg" alt="A timeline from M0 to M11. Every stage through M11 is complete." width="720">
+  </picture>
+</p>
 
-### Phase Overview
-
-**Foundation (M0–M1.5)**: ✅ Complete
-- Project setup
-- Desktop runtime
-- Application foundation
-
-**Intelligence (M2–M3)**: ✅ Stabilized
-- Agent execution, managed worker isolation, and least-privilege Artifact windows are integrated
-
-**Features (M4–M6)**: ✅ Complete
-- Research workspace, thesis tracking, and portfolio analysis
-
-**Extensibility (M7)**: ✅ Complete within the internal-plugin boundary
-
-**Release and post-MVP (M8–M10)**: ✅ Complete
-- Local MVP, Option research, and supervised Goose integration
-
-**Release candidate (M11)**: ✅ Complete
-- Portfolio hardening, performance budgets, reproducible packages, and packaged acceptance
-
-See [MILESTONE_ROADMAP.md](docs/MILESTONE_ROADMAP.md) for details.
+All six stages through M11 have shipped on `main`. What comes next is tracked in
+[`docs/MILESTONE_ROADMAP.md`](docs/MILESTONE_ROADMAP.md) and
+[`docs/NEXT_STEPS.md`](docs/NEXT_STEPS.md), not promised here.
 
 ---
 
 ## Security
 
-Security is a top priority. See [SECURITY.md](SECURITY.md) for:
-- Vulnerability reporting process
-- Security architecture
-- Credential management
-- Permission model
-
-**Reporting**: Please report security issues privately via GitHub Security.
+- Vulnerability reporting, the threat model, and the permission model: [`SECURITY.md`](SECURITY.md).
+- Credentials live in the OS keychain and stay outside the React process.
+- Agent execution runs in a subprocess with a narrow environment and a mediated
+  stdin/stdout protocol.
+- Report a vulnerability through GitHub Security advisories, privately.
 
 ---
 
-## Current Limitations
+## Limitations
 
-1. **No production authentication, billing, or licensing**: These are deliberately deferred from the local MVP.
-2. **No cloud backup or automatic updates**: Users control manual local exports and manual downloads.
-3. **No macOS notarization in the MVP**: A Gatekeeper warning is a known release risk.
-4. **External AI providers require explicit configuration**: Credentials remain outside React and provider use is opt-in.
-5. **No live broker synchronization**: Generic and IBKR statement files can be imported, but direct broker connectivity is deferred.
+The honest list. Each of these is deferred deliberately, not forgotten.
+
+1. **No authentication, billing, or licensing.** Deferred from the local MVP.
+2. **No cloud backup and no automatic updates.** Backup and export are manual.
+3. **No macOS notarization.** The 0.1.0 build is unsigned, and Gatekeeper warns on first open.
+4. **AI providers need explicit configuration.** Credentials live in the OS keychain and
+   provider use is opt-in.
+5. **No live broker synchronization.** Generic and IBKR statement files can be imported;
+   direct broker connectivity is deferred.
+6. **No RTL interface.** The two shipped locales are `zh-CN` and `en`.
+7. **One workspace per database.** Multi-tenant hosting is out of scope for 0.1.x.
 
 ---
 
 ## License
 
-This project is licensed under the **GNU Affero General Public License v3.0 (AGPLv3)** — see the [LICENSE](LICENSE) file for details.
+AlphaForge is licensed under the **GNU Affero General Public License v3.0** (AGPLv3). See
+[`LICENSE`](LICENSE).
 
-### Why AGPLv3?
+AGPLv3 keeps the project open: modifications must be shared back, network use triggers
+copyleft, and users can always read the source. Commercial use is allowed under the
+terms of the licence.
 
-AGPLv3 ensures that:
-- All modifications must be shared back to the community
-- Network use (SaaS) triggers copyleft requirements
-- Users always have access to the source code
-- Commercial use is allowed with proper licensing
-
-This protects the open-source nature of AlphaForge while allowing sustainable development.
+The visual language is adopted from the CowBot brand identity system, which is
+Apache-2.0. The CowBot name and artwork belong to the CowBot project.
 
 ---
 
 ## Acknowledgments
 
-AlphaForge is made possible by these open source projects:
+AlphaForge is built on other people's work:
 
-- [Tauri](https://tauri.app) — Desktop application framework
-- [React](https://react.dev) — UI library
-- [Rust](https://www.rust-lang.org) — Systems programming language
-- [shadcn/ui](https://ui.shadcn.com) — UI components
-- [Tailwind CSS](https://tailwindcss.com) — CSS framework
+- [Tauri](https://tauri.app) — desktop shell
+- [Rust](https://www.rust-lang.org) — backend language
+- [React](https://react.dev) — interface library
+- [shadcn/ui](https://ui.shadcn.com) — component patterns
+- [Radix UI](https://www.radix-ui.com) — accessible primitives
+- [Tailwind CSS](https://tailwindcss.com) — styling
+- [Lucide](https://lucide.dev) — icons
 
----
-
-## Contact
-
-- **Issues**: [GitHub Issues](https://github.com/BerryUIKI/alpha-forge/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/BerryUIKI/alpha-forge/discussions)
+Third-party attribution and the SBOM are generated with `pnpm attribution:generate` and
+committed as [`docs/releases/THIRD_PARTY_NOTICES.md`](docs/releases/THIRD_PARTY_NOTICES.md).
 
 ---
 
 <p align="center">
-  <strong>Built with care by the AlphaForge team</strong>
-</p>
-
-<p align="center">
-  <sub>Transforming information into investment intelligence</sub>
+  <sub>Issues: <a href="https://github.com/BerryUIKI/alpha-forge/issues">github.com/BerryUIKI/alpha-forge/issues</a></sub><br>
+  <sub>Research workspace, not a brokerage terminal. No trades are executed.</sub>
 </p>

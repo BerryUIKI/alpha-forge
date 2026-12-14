@@ -32,13 +32,18 @@ export function ThesisCard({ thesis, isSelected, onSelect, onQuickTransition }: 
     return { supporting, contradicting };
   }, [evidenceQuery.data]);
 
-  // Color gradient and label based on conviction score
-  const convictionColor = useMemo(() => {
-    if (thesis.confidence >= 80)
-      return "from-indigo-500 to-purple-500 text-purple-600 dark:text-purple-300";
-    if (thesis.confidence >= 50)
-      return "from-amber-500 to-orange-500 text-amber-700 dark:text-amber-300";
-    return "from-slate-500 to-zinc-500 text-muted-foreground";
+  // Conviction is status, not identity: the settled hue for a high-confidence
+  // thesis, the caution hue in the middle, the quiet neutral at the bottom. No
+  // gradient, and no colour-only signal — the number is always printed beside it.
+  const convictionFill = useMemo(() => {
+    if (thesis.confidence >= 80) return "bg-success";
+    if (thesis.confidence >= 50) return "bg-warning";
+    return "bg-muted-foreground";
+  }, [thesis.confidence]);
+  const convictionText = useMemo(() => {
+    if (thesis.confidence >= 80) return "text-success";
+    if (thesis.confidence >= 50) return "text-warning";
+    return "text-muted-foreground";
   }, [thesis.confidence]);
 
   // Next logical status in pipeline
@@ -83,10 +88,10 @@ export function ThesisCard({ thesis, isSelected, onSelect, onQuickTransition }: 
           onSelect(thesis);
         }
       }}
-      className={`group relative flex flex-col justify-between rounded-xl border p-4 text-left transition-all cursor-pointer shadow-sm ${
+      className={`group relative flex flex-col justify-between rounded-panel border p-4 text-left transition-colors cursor-pointer ${
         isSelected
-          ? "border-primary/80 bg-primary/5 ring-1 ring-primary/40"
-          : "border-border bg-card hover:border-border/80 hover:bg-accent/50"
+          ? "border-border bg-muted shadow-[inset_2px_0_0_0_var(--primary)]"
+          : "border-border bg-card hover:bg-accent"
       }`}
     >
       <div>
@@ -117,11 +122,11 @@ export function ThesisCard({ thesis, isSelected, onSelect, onQuickTransition }: 
       <div className="mt-3.5 space-y-1">
         <div className="flex items-center justify-between text-[11px]">
           <span className="text-muted-foreground">{t("convictionLabel")}</span>
-          <span className={`font-mono font-semibold ${convictionColor}`}>{thesis.confidence}%</span>
+          <span className={`font-mono font-semibold ${convictionText}`}>{thesis.confidence}%</span>
         </div>
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
           <div
-            className={`h-full rounded-full bg-gradient-to-r ${convictionColor}`}
+            className={`h-full rounded-full ${convictionFill}`}
             style={{ width: `${thesis.confidence}%` }}
           />
         </div>
@@ -130,10 +135,10 @@ export function ThesisCard({ thesis, isSelected, onSelect, onQuickTransition }: 
       {/* Evidence Counters & Footer */}
       <div className="mt-3 pt-3 border-t border-border flex items-center justify-between text-[11px] text-muted-foreground">
         <div className="flex items-center gap-1.5 text-[10px]">
-          <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-emerald-700 dark:text-emerald-400 font-medium">
+          <span className="rounded bg-success/15 px-1.5 py-0.5 text-success font-medium">
             {evidenceCounts.supporting} pro
           </span>
-          <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-rose-700 dark:text-rose-400 font-medium">
+          <span className="rounded bg-destructive/15 px-1.5 py-0.5 text-destructive font-medium">
             {evidenceCounts.contradicting} contra
           </span>
         </div>

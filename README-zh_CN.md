@@ -1,17 +1,30 @@
-# AlphaForge (AlphaForge)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/header-banner-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/header-banner-light.svg">
+    <img src="assets/header-banner-light.svg" alt="AlphaForge" width="960">
+  </picture>
+</p>
 
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
-[![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)](CHANGELOG.md)
-[![Made with Tauri](https://img.shields.io/badge/Made%20with-Tauri-24C8DB.svg)](https://tauri.app)
+<p align="center">
+  <a href="README.md">English</a> ·
+  <a href="README-zh_CN.md">简体中文</a> ·
+  <a href="README-ja.md">日本語</a> ·
+  <a href="README-ko.md">한국어</a> ·
+  <a href="README-es.md">Español</a>
+</p>
 
-**面向投资研究的桌面优先 AI 工作空间** 🚀
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-272622?labelColor=7A5F2F&style=flat)](https://www.gnu.org/licenses/agpl-3.0)
+[![Version](https://img.shields.io/badge/version-0.1.0-272622?labelColor=7A5F2F&style=flat)](CHANGELOG.md)
+[![Tauri](https://img.shields.io/badge/Tauri-272622?labelColor=9A7A43&style=flat)](https://tauri.app)
+[![Rust](https://img.shields.io/badge/Rust-272622?labelColor=9A7A43&style=flat)](https://www.rust-lang.org)
+[![Contributions welcome](https://img.shields.io/badge/contributions-welcome-58694C?labelColor=272622&style=flat)](CONTRIBUTING.md)
 
-[English](README.md) | [简体中文](README-zh_CN.md) | [日本語](README-ja.md) | [한국어](README-ko.md) | [Español](README-es.md)
+**面向投资研究的桌面优先 AI 工作空间**
 
 ---
 
-## 🎯 什么是 AlphaForge？
+## 什么是 AlphaForge？
 
 AlphaForge 是一个**AI 原生投资研究工作空间**，旨在将原始信息转化为结构化的投资知识。
 
@@ -22,16 +35,16 @@ AlphaForge 是一个**AI 原生投资研究工作空间**，旨在将原始信�
 ```
 
 AlphaForge 帮助您：
-- 📊 **高效研究** — AI 辅助文档分析和信息收集
-- 💡 **构建论点** — 跟踪投资论点及其证据和置信度
-- 📈 **做出明智决策** — 结构化的研究工作流，而非聊天机器人式交互
-- ✅ **验证结果** — 跟踪论点表现并从结果中学习
+- **高效研究** — AI 辅助文档分析和信息收集
+- **构建论点** — 跟踪投资论点及其证据和置信度
+- **做出明智决策** — 结构化的研究工作流，而非聊天机器人式交互
+- **验证结果** — 跟踪论点表现并从结果中学习
 
-> **⚠️ 重要说明**：这是一个**研究工作空间**，而非交易终端。它不执行交易，也不做出自主的投资决策。
+> **重要说明**：这是一个**研究工作空间**，而非交易终端。它不执行交易，也不做出自主的投资决策。
 
 ---
 
-## 📋 目录
+## 目录
 
 - [项目状态](#项目状态)
 - [功能特性](#功能特性)
@@ -48,49 +61,49 @@ AlphaForge 帮助您：
 
 ---
 
-## 📊 项目状态
+## 项目状态
 
 **阶段 1.5 — 应用基础**（进行中）
 
 | 里程碑 | 状态 | 描述 |
 |--------|------|------|
-| M0 | ✅ 完成 | 项目基础架构 |
-| M1 | ✅ 完成 | 桌面运行时基础 |
-| M1.5 | ✅ 完成 | 应用基础（工作区、设置） |
-| M2 | ✅ 已稳定 (S1) | Agent 运行时与研究任务生命周期 |
-| M3 | ✅ 已稳定 (S3) | Artifact 智能系统与独立窗口 |
-| M4 | ✅ 完成 | 研究工作空间 |
-| M5 | ✅ 完成 | 投资知识图谱系统 |
-| M6 | ✅ 完成 | 投资组合智能 |
-| M7 | ✅ 已稳定 (S3) | 内部插件生态 |
-| M8 | ✅ 完成 (S6) | 本地 MVP 完善与发布就绪 |
-| M9 | ✅ 完成 (S5) | 期权分析模块集成 |
-| M10 | ✅ 完成 | Goose Agent 深度集成（受监督 sidecar） |
-| M11 | ✅ 完成 (M11-01 - M11-07) | 投资组合加固与发布候选 |
+| M0 | 完成 | 项目基础架构 |
+| M1 | 完成 | 桌面运行时基础 |
+| M1.5 | 完成 | 应用基础（工作区、设置） |
+| M2 | 已稳定 (S1) | Agent 运行时与研究任务生命周期 |
+| M3 | 已稳定 (S3) | Artifact 智能系统与独立窗口 |
+| M4 | 完成 | 研究工作空间 |
+| M5 | 完成 | 投资知识图谱系统 |
+| M6 | 完成 | 投资组合智能 |
+| M7 | 已稳定 (S3) | 内部插件生态 |
+| M8 | 完成 (S6) | 本地 MVP 完善与发布就绪 |
+| M9 | 完成 (S5) | 期权分析模块集成 |
+| M10 | 完成 | Goose Agent 深度集成（受监督 sidecar） |
+| M11 | 完成 (M11-01 - M11-07) | 投资组合加固与发布候选 |
 
 详细里程碑请参阅 [MILESTONE_ROADMAP.md](docs/MILESTONE_ROADMAP.md) 与 [STABILIZATION_ROADMAP.md](docs/STABILIZATION_ROADMAP.md)。
 
 ---
 
-## ✨ 功能特性
+## 功能特性
 
 ### 已实现基础
-- ✅ Tauri 2 桌面应用外壳
-- ✅ React 19 + TypeScript + Vite 现代化前端
-- ✅ Rust 原生后端与 SQLite (SQLx) 健壮持久化
-- ✅ IPC 严格校验通信层（194 组命令 100% 静态注册对齐，严格 Zod 解析）
-- ✅ Agent 研究任务闭环：任务创建、后台执行、实时事件流推送、失败原因提示与结构化成果渲染
-- ✅ 完善的工程与架构文档规范（30+ 文档）
+- Tauri 2 桌面应用外壳
+- React 19 + TypeScript + Vite 现代化前端
+- Rust 原生后端与 SQLite (SQLx) 健壮持久化
+- IPC 严格校验通信层（194 组命令 100% 静态注册对齐，严格 Zod 解析）
+- Agent 研究任务闭环：任务创建、后台执行、实时事件流推送、失败原因提示与结构化成果渲染
+- 完善的工程与架构文档规范（30+ 文档）
 
 ---
 
-## 🖼️ 截图
+## 截图
 
 > **注意**：AlphaForge 处于早期开发阶段（M1.5）。随着 UI 开发的进展，将添加截图。
 
 ---
 
-## 🛠️ 技术栈
+## 技术栈
 
 | 层级 | 技术 |
 |------|------|
@@ -103,7 +116,7 @@ AlphaForge 帮助您：
 
 ---
 
-## 🚀 快速开始
+## 快速开始
 
 ### 环境要求
 
@@ -136,7 +149,7 @@ cargo test --workspace
 
 ---
 
-## 🏗️ 架构
+## 架构
 
 详细架构文档请参阅 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)。
 
@@ -175,7 +188,7 @@ cargo test --workspace
 
 ---
 
-## 📚 文档
+## 文档
 
 ### 核心文档
 
@@ -208,11 +221,11 @@ cargo test --workspace
 
 ---
 
-## 🤝 贡献指南
+## 贡献指南
 
 我们欢迎各种形式的贡献！
 
-### 🔒 分支保护说明
+### 分支保护说明
 
 **`main` 分支是默认分支并受保护。直接推送被阻止。**
 
@@ -237,13 +250,12 @@ cargo test --workspace
 
 ---
 
-## 🗺️ 路线图
+## 路线图
 
 ### 开发时间线
 
 ```
 M0 → M1 → M1.5 → M2 → M3 → M4 → M5 → M6 → M7 → M8 → M9 → M10 → M11
-✅    ✅    ✅     ✅    ✅    ✅    ✅    ✅    ✅    ✅    ✅     ✅
 ```
 
 ### 阶段概览
@@ -276,7 +288,7 @@ M0 → M1 → M1.5 → M2 → M3 → M4 → M5 → M6 → M7 → M8 → M9 → M
 
 ---
 
-## 🔐 安全
+## 安全
 
 安全是重中之重。请参阅 [SECURITY.md](SECURITY.md) 了解：
 - 漏洞报告流程
@@ -288,7 +300,7 @@ M0 → M1 → M1.5 → M2 → M3 → M4 → M5 → M6 → M7 → M8 → M9 → M
 
 ---
 
-## ⚠️ 当前限制
+## 当前限制
 
 1. **无可用于生产的认证、计费或授权**：这些被有意推迟到本地 MVP 之外
 2. **无云备份或自动更新**：用户自行控制本地导出与手动下载
@@ -298,23 +310,23 @@ M0 → M1 → M1.5 → M2 → M3 → M4 → M5 → M6 → M7 → M8 → M9 → M
 
 ---
 
-## 📄 许可证
+## 许可证
 
 本项目采用 **GNU Affero General Public License v3.0 (AGPLv3)** 许可证 - 详情请查看 [LICENSE](LICENSE) 文件。
 
 ### 为什么选择 AGPLv3？
 
 AGPLv3 确保：
-- ✅ 所有修改必须回馈社区
-- ✅ 网络使用（SaaS）触发 copyleft 要求
-- ✅ 用户始终可以访问源代码
-- ✅ 允许在适当许可下进行商业使用
+- 所有修改必须回馈社区
+- 网络使用（SaaS）触发 copyleft 要求
+- 用户始终可以访问源代码
+- 允许在适当许可下进行商业使用
 
 这保护了 AlphaForge 的开源性质，同时允许可持续开发。
 
 ---
 
-## 🙏 致谢
+## 致谢
 
 AlphaForge 的实现离不开以下开源项目：
 
@@ -326,7 +338,7 @@ AlphaForge 的实现离不开以下开源项目：
 
 ---
 
-## 📞 联系方式
+## 联系方式
 
 - **Issues**: [GitHub Issues](https://github.com/BerryUIKI/alpha-forge/issues)
 - **Discussions**: [GitHub Discussions](https://github.com/BerryUIKI/alpha-forge/discussions)
@@ -334,7 +346,7 @@ AlphaForge 的实现离不开以下开源项目：
 ---
 
 <p align="center">
-  <strong>AlphaForge 团队用 ❤️ 构建</strong>
+  <strong>AlphaForge 团队</strong>
 </p>
 
 <p align="center">

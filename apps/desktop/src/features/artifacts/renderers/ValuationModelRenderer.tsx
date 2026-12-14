@@ -56,9 +56,9 @@ export function ValuationModelRenderer({ data }: ArtifactRendererProps) {
                 <div
                   className={`text-sm ${
                     scenario.upside > 0
-                      ? "text-green-600"
+                      ? "text-success"
                       : scenario.upside < 0
-                      ? "text-red-600"
+                      ? "text-destructive"
                       : "text-muted-foreground"
                   }`}
                 >

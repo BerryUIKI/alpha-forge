@@ -81,10 +81,10 @@ function AssetQuoteCard({
     <div
       onClick={onSelect}
       className={cn(
-        "cursor-pointer rounded-xl border p-4 transition-all hover:border-primary/50 hover:shadow-md",
+        "cursor-pointer rounded-panel border p-4 transition-colors",
         isSelected
-          ? "border-primary bg-primary/5 ring-1 ring-primary/20"
-          : "border-border/60 bg-card/60 hover:bg-card/90",
+          ? "border-border bg-muted shadow-[inset_2px_0_0_0_var(--primary)]"
+          : "border-border bg-card hover:bg-accent",
       )}
     >
       <div className="flex items-start justify-between">
@@ -139,7 +139,7 @@ function AssetQuoteCard({
           <div
             className={cn(
               "flex items-center gap-0.5 text-xs font-semibold",
-              isPositive ? "text-emerald-500" : "text-rose-500",
+              isPositive ? "text-market-positive" : "text-market-negative",
             )}
           >
             {isPositive ? (
@@ -350,7 +350,7 @@ function AssetQuoteHistory({ asset }: { asset: Asset }) {
                   className="rounded border-border text-primary focus:ring-0"
                 />
                 <span className="flex items-center gap-1">
-                  <span className="inline-block h-2 w-2 rounded-full bg-amber-500" />
+                  <span className="inline-block h-2 w-2 rounded-full bg-warning/10" />
                   {t("indicatorSma20")}
                 </span>
               </label>
@@ -385,21 +385,21 @@ function AssetQuoteHistory({ asset }: { asset: Asset }) {
               <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="quotePriceGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="var(--primary)" stopOpacity={0.4} />
+                    <stop offset="95%" stopColor="var(--primary)" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.6} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.6} />
                 <XAxis
                   dataKey="day"
                   tick={{ fontSize: 11 }}
-                  stroke="hsl(var(--muted-foreground))"
+                  stroke="var(--muted-foreground)"
                   tickFormatter={(val: string) => (val.length > 5 ? val.slice(5) : val)}
                 />
                 <YAxis
                   domain={["auto", "auto"]}
                   tick={{ fontSize: 11 }}
-                  stroke="hsl(var(--muted-foreground))"
+                  stroke="var(--muted-foreground)"
                   tickFormatter={(val: number) => val.toFixed(1)}
                 />
                 <Tooltip
@@ -413,7 +413,7 @@ function AssetQuoteHistory({ asset }: { asset: Asset }) {
                         <div className="font-semibold text-foreground">{String(label)}</div>
                         <div className="mt-1 flex items-center justify-between gap-4">
                           <span className="text-muted-foreground">{t("closePrice")}:</span>
-                          <span className={cn("font-mono font-bold", isUp ? "text-emerald-500" : "text-rose-500")}>
+                          <span className={cn("font-mono font-bold", isUp ? "text-market-positive" : "text-market-negative")}>
                             {item.close.toFixed(2)} {item.currency}
                           </span>
                         </div>
@@ -432,7 +432,7 @@ function AssetQuoteHistory({ asset }: { asset: Asset }) {
                           </div>
                         )}
                         {item.sma20 !== null && (
-                          <div className="mt-0.5 flex items-center justify-between gap-4 text-amber-500">
+                          <div className="mt-0.5 flex items-center justify-between gap-4 text-warning">
                             <span>SMA 20:</span>
                             <span className="font-mono">{item.sma20.toFixed(2)}</span>
                           </div>
@@ -450,7 +450,7 @@ function AssetQuoteHistory({ asset }: { asset: Asset }) {
                 <Area
                   type="monotone"
                   dataKey="close"
-                  stroke={chartMode === "ohlc" ? "hsl(var(--primary)/40)" : "hsl(var(--primary))"}
+                  stroke={chartMode === "ohlc" ? "var(--primary)" : "var(--primary)"}
                   strokeWidth={chartMode === "ohlc" ? 1 : 2}
                   fillOpacity={chartMode === "ohlc" ? 0.05 : 1}
                   fill="url(#quotePriceGradient)"
@@ -460,7 +460,7 @@ function AssetQuoteHistory({ asset }: { asset: Asset }) {
                   <Line
                     type="monotone"
                     dataKey="sma20"
-                    stroke="#f59e0b"
+                    stroke="var(--chart-7)"
                     strokeWidth={1.8}
                     dot={false}
                     name="SMA 20"

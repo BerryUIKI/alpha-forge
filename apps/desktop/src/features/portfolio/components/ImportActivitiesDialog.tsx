@@ -137,13 +137,13 @@ export function ImportActivitiesDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--cb-bg-overlay)] p-4 backdrop-blur-sm animate-in fade-in">
       <div
         ref={containerRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="import-activities-title"
-        className="relative w-full max-w-lg rounded-xl border bg-card p-6 text-card-foreground shadow-2xl transition-all"
+        className="relative w-full max-w-lg rounded-xl border bg-card p-6 text-card-foreground shadow-2xl transition-opacity"
       >
         <button
           type="button"
@@ -167,13 +167,13 @@ export function ImportActivitiesDialog({
           <div className="mt-4 space-y-4">
             {/* Status Banner */}
             {importResult.status === "COMPLETED" && (
-              <div className="flex items-center gap-2.5 rounded-lg border border-green-500/20 bg-green-500/10 p-3 text-xs text-green-600 dark:text-green-400">
+              <div className="flex items-center gap-2.5 rounded-lg border border-success/20 bg-success/10 p-3 text-xs text-success">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
                 <span className="font-medium">Statement imported successfully!</span>
               </div>
             )}
             {importResult.status === "PARTIAL" && (
-              <div className="flex items-center gap-2.5 rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-600 dark:text-amber-400">
+              <div className="flex items-center gap-2.5 rounded-lg border border-warning/20 bg-warning/10 p-3 text-xs text-warning">
                 <AlertTriangle className="h-4 w-4 shrink-0" />
                 <span className="font-medium">Statement imported with partial warnings.</span>
               </div>
@@ -199,7 +199,7 @@ export function ImportActivitiesDialog({
                 <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
                   Created
                 </div>
-                <div className="mt-1 text-base font-semibold text-green-600 dark:text-green-400">
+                <div className="mt-1 text-base font-semibold text-success">
                   {summaryData?.created_count ?? 0}
                 </div>
               </div>
@@ -207,7 +207,7 @@ export function ImportActivitiesDialog({
                 <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
                   Skipped
                 </div>
-                <div className="mt-1 text-base font-semibold text-blue-600 dark:text-blue-400">
+                <div className="mt-1 text-base font-semibold text-info">
                   {summaryData?.skipped_count ?? 0}
                 </div>
               </div>
@@ -240,7 +240,7 @@ export function ImportActivitiesDialog({
             )}
 
             {importResult.warnings && !summaryData?.errors?.length && (
-              <div className="rounded-md border border-amber-500/20 bg-amber-500/5 p-2.5 text-xs text-amber-600 dark:text-amber-400">
+              <div className="rounded-md border border-warning/20 bg-warning/5 p-2.5 text-xs text-warning">
                 {importResult.warnings}
               </div>
             )}
@@ -276,12 +276,12 @@ export function ImportActivitiesDialog({
                 {
                   label: "New",
                   value: preview.new_count,
-                  tone: "text-green-600 dark:text-green-400",
+                  tone: "text-success",
                 },
                 {
                   label: "Duplicates",
                   value: preview.duplicate_count,
-                  tone: "text-blue-600 dark:text-blue-400",
+                  tone: "text-info",
                 },
                 { label: "Invalid", value: preview.invalid_count, tone: "text-destructive" },
               ].map((metric) => (
@@ -320,9 +320,9 @@ export function ImportActivitiesDialog({
                         <span
                           className={
                             row.outcome === "new"
-                              ? "font-medium text-green-600 dark:text-green-400"
+                              ? "font-medium text-success"
                               : row.outcome === "duplicate"
-                                ? "font-medium text-blue-600 dark:text-blue-400"
+                                ? "font-medium text-info"
                                 : "font-medium text-destructive"
                           }
                         >

@@ -67,7 +67,7 @@ function ConversationItem({ message }: { message: ConversationMessage }) {
   }
   return (
     <div className="flex items-start gap-2 rounded-lg border border-border/60 bg-card/50 p-3">
-      <div className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-400" />
+      <div className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-info/10" />
       <p className="text-xs leading-relaxed text-muted-foreground">{message.text}</p>
     </div>
   );
@@ -324,7 +324,7 @@ export function AgentPanel() {
               onClick={handleCreateClick}
               className={`w-full rounded-lg border border-dashed border-border p-3 text-center text-xs text-muted-foreground transition-colors ${
                 agentStatus === "unconfigured" || agentStatus === "error"
-                  ? "cursor-pointer hover:border-yellow-500 hover:text-yellow-600"
+                  ? "cursor-pointer hover:border-warning/25 hover:text-warning"
                   : "hover:border-primary hover:text-primary"
               }`}
             >
@@ -335,7 +335,7 @@ export function AgentPanel() {
 
         {/* Task List */}
         <div>
-          <h4 className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60">
+          <h4 className="mb-2 type-label text-muted-foreground/60">
             {t("recentTasks")}
           </h4>
           <AgentTaskList workspaceId={workspaceId} onSelectTask={handleTaskSelect} />

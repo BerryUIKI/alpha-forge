@@ -46,11 +46,11 @@ export function ActivityList({ accountId, limit = 6 }: ActivityListProps) {
 
   const activityColor = (type: string) => {
     switch (type) {
-      case "buy": return "text-green-600 dark:text-green-400";
-      case "sell": return "text-red-600 dark:text-red-400";
-      case "dividend": return "text-blue-600 dark:text-blue-400";
-      case "deposit": return "text-emerald-600 dark:text-emerald-400";
-      case "withdrawal": return "text-orange-600 dark:text-orange-400";
+      case "buy": return "text-success";
+      case "sell": return "text-destructive";
+      case "dividend": return "text-info";
+      case "deposit": return "text-success";
+      case "withdrawal": return "text-warning";
       default: return "text-muted-foreground";
     }
   };

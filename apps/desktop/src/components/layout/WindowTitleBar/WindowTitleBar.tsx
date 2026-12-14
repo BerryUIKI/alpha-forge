@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Minus, PanelLeftClose, PanelLeftOpen, Square, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { desktopApi } from "@/lib/desktop-api";
+import markLight from "@/assets/brand/cowbot-mark.svg";
+import markDark from "@/assets/brand/cowbot-mark-dark.svg";
 
 type MenuName = "File" | "Edit" | "View" | "Help";
 
@@ -166,11 +168,25 @@ export function WindowTitleBar({
         <div className="w-2" aria-hidden="true" />
       )}
 
-      <div
-        className="flex items-center px-2 text-xs font-semibold tracking-wide"
-        data-tauri-drag-region
-      >
-        AlphaForge
+      {/* Brand lockup: the approved cow mark at 16 px (above its 24 px floor in
+          the sidebar, where it has room) beside the product name in the serif
+          voice. The name is never set in the sans and never tracked. */}
+      <div className="flex items-center gap-2 px-2" data-tauri-drag-region>
+        <img
+          src={markLight}
+          alt=""
+          aria-hidden="true"
+          className="h-6 w-6 dark:hidden"
+          draggable={false}
+        />
+        <img
+          src={markDark}
+          alt=""
+          aria-hidden="true"
+          className="hidden h-6 w-6 dark:inline-block"
+          draggable={false}
+        />
+        <span className="font-serif text-base font-semibold text-foreground">AlphaForge</span>
       </div>
 
       <nav className="flex items-stretch" aria-label="Application menu" role="menubar">
@@ -244,7 +260,7 @@ export function WindowTitleBar({
         <button
           type="button"
           onClick={() => runWindowAction("close", desktopApi.window.close)}
-          className="flex w-11 items-center justify-center text-muted-foreground transition-colors hover:bg-red-600 hover:text-white"
+          className="flex w-11 items-center justify-center text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
           aria-label="Close window"
           title="Close"
         >

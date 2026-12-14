@@ -106,7 +106,8 @@ alpha-forge/
 │   │   ├── lib/desktop-api/      Unified IPC layer
 │   │   ├── hooks/                React hooks
 │   │   ├── stores/               Frontend state stores
-│   │   ├── styles/               Tailwind CSS 4 globals
+│   │   ├── assets/brand/         Approved brand logo files (copied, not fetched)
+│   │   ├── styles/               Tailwind CSS 4 globals + brand-tokens.css
 │   │   └── types/                Shared TypeScript types
 │   ├── src-tauri/                Rust backend
 │   │   ├── src/

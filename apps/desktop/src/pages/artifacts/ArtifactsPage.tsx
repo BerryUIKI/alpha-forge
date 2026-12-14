@@ -180,13 +180,13 @@ function ArtifactListItem({
   const getStatusColor = (status: string) => {
     switch (status) {
       case "completed":
-        return "bg-green-500";
+        return "bg-success";
       case "generating":
-        return "bg-blue-500";
+        return "bg-info";
       case "failed":
-        return "bg-red-500";
+        return "bg-destructive";
       default:
-        return "bg-gray-400";
+        return "bg-muted";
     }
   };
 

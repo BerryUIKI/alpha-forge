@@ -109,8 +109,8 @@ export function LocalModelSettings() {
             role="status"
             className={`inline-flex items-center gap-1.5 rounded px-2 py-1 text-[11px] font-medium ${
               ready
-                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                ? "bg-success/10 text-success"
+                : "bg-warning/10 text-warning"
             }`}
           >
             <ShieldCheck className="h-3 w-3" aria-hidden="true" />
@@ -170,7 +170,7 @@ export function LocalModelSettings() {
           )}
 
           {installed !== null && installError === null && (
-            <p role="status" className="text-xs text-emerald-600 dark:text-emerald-400">
+            <p role="status" className="text-xs text-success">
               {formatMessage(t("localModelInstallSuccess"), { language: installed })}
             </p>
           )}

@@ -79,7 +79,7 @@ export function OnboardingWizardModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--cb-bg-overlay)] p-4 backdrop-blur-sm animate-in fade-in"
       data-testid="onboarding-wizard-modal"
     >
       <div
@@ -87,7 +87,7 @@ export function OnboardingWizardModal() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="onboarding-title"
-        className="w-full max-w-xl rounded-2xl border bg-card p-6 text-card-foreground shadow-2xl transition-all space-y-6"
+        className="w-full max-w-xl rounded-2xl border bg-card p-6 text-card-foreground shadow-2xl transition-colors space-y-6"
       >
         {/* Header */}
         <div className="space-y-1.5 text-center">
@@ -108,17 +108,17 @@ export function OnboardingWizardModal() {
           <button
             type="button"
             onClick={() => setMode("demo")}
-            className={`flex flex-col text-left p-4 rounded-xl border transition-all ${
+            className={`flex flex-col text-left p-4 rounded-panel border transition-colors ${
               mode === "demo"
-                ? "border-primary bg-primary/5 ring-1 ring-primary shadow-sm"
-                : "border-border bg-card hover:bg-muted/40"
+                ? "border-border bg-muted shadow-[inset_2px_0_0_0_var(--primary)]"
+                : "border-border bg-card hover:bg-accent"
             }`}
           >
             <div className="flex items-center justify-between mb-2">
               <span className="p-2 rounded-lg bg-primary/10 text-primary">
                 <Sparkles className="h-4 w-4" />
               </span>
-              <span className="text-[10px] font-semibold text-primary uppercase tracking-wider bg-primary/10 px-2 py-0.5 rounded-full">
+              <span className="type-label rounded-full bg-primary/10 px-2 py-0.5">
                 Recommended
               </span>
             </div>
@@ -134,10 +134,10 @@ export function OnboardingWizardModal() {
           <button
             type="button"
             onClick={() => setMode("custom")}
-            className={`flex flex-col text-left p-4 rounded-xl border transition-all ${
+            className={`flex flex-col text-left p-4 rounded-panel border transition-colors ${
               mode === "custom"
-                ? "border-primary bg-primary/5 ring-1 ring-primary shadow-sm"
-                : "border-border bg-card hover:bg-muted/40"
+                ? "border-border bg-muted shadow-[inset_2px_0_0_0_var(--primary)]"
+                : "border-border bg-card hover:bg-accent"
             }`}
           >
             <div className="flex items-center justify-between mb-2">
@@ -178,7 +178,7 @@ export function OnboardingWizardModal() {
           </div>
         )}
         {successNotice && (
-          <div className="flex items-center gap-2 p-3 text-xs rounded-lg bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/20">
+          <div className="flex items-center gap-2 p-3 text-xs rounded-lg bg-success/10 text-success border border-success/20">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>{successNotice}</span>
           </div>
@@ -190,7 +190,7 @@ export function OnboardingWizardModal() {
             type="button"
             onClick={handleExecute}
             disabled={isProcessing}
-            className="w-full flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-all shadow-md disabled:opacity-50"
+            className="flex h-10 w-full items-center justify-center gap-2 rounded-control bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-40"
           >
             <span>
               {isProcessing

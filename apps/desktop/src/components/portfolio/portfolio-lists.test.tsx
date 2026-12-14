@@ -60,16 +60,16 @@ describe("HoldingsList", () => {
     expect(screen.getByText("Technology · 25.0%")).toBeInTheDocument();
   });
 
-  it("renders positive change in green", () => {
+  it("renders positive change in the gain colour", () => {
     render(<HoldingsList holdings={[holdings[0]!]} />);
     const change = screen.getByText("+2.1%");
-    expect(change.className).toContain("text-green-500");
+    expect(change.className).toContain("text-market-positive");
   });
 
-  it("renders negative change in red", () => {
+  it("renders negative change in the loss colour", () => {
     render(<HoldingsList holdings={[holdings[1]!]} />);
     const change = screen.getByText("-1.2%");
-    expect(change.className).toContain("text-red-500");
+    expect(change.className).toContain("text-market-negative");
   });
 });
 

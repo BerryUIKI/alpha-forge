@@ -1,176 +1,275 @@
 @import "tailwindcss";
+@import "./brand-tokens.css";
+
+/* AlphaForge theme layer.
+ *
+ * Brand source: BerryUIKI/CowBot-Brand-Identity v1.1.0.
+ *   Ink #272622 · Paper #F0EEE7 · Brass #C9A66B — the whole accent budget.
+ *   Serif = who/what · Sans = do/how · Mono = evidence.
+ *
+ * Every value below is an alias onto a --cb-* token from brand-tokens.css.
+ * Components consume these names through Tailwind utilities and never a hex.
+ * Tailwind's *-foreground tokens stay complementary to their surface: text on
+ * the base background, button labels on the brass fill.
+ */
 
 @theme {
-  --color-border: hsl(var(--border));
-  --color-input: hsl(var(--input));
-  --color-ring: hsl(var(--ring));
-  --color-background: hsl(var(--background));
-  --color-foreground: hsl(var(--foreground));
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
-  --color-secondary: hsl(var(--secondary));
-  --color-secondary-foreground: hsl(var(--secondary-foreground));
-  --color-destructive: hsl(var(--destructive));
-  --color-destructive-foreground: hsl(var(--destructive-foreground));
-  --color-muted: hsl(var(--muted));
-  --color-muted-foreground: hsl(var(--muted-foreground));
-  --color-accent: hsl(var(--accent));
-  --color-accent-foreground: hsl(var(--accent-foreground));
-  --color-card: hsl(var(--card));
-  --color-card-foreground: hsl(var(--card-foreground));
-  --color-popover: hsl(var(--popover));
-  --color-popover-foreground: hsl(var(--popover-foreground));
-  --color-market-positive: hsl(var(--market-positive));
-  --color-market-negative: hsl(var(--market-negative));
-  --radius: 0.625rem;
+  --color-border: var(--cb-border-rule);
+  --color-input: var(--cb-border-rule);
+  --color-ring: var(--cb-border-focus);
+  --color-background: var(--cb-bg-canvas);
+  --color-foreground: var(--cb-text-primary);
+  /* primary = the brass action colour; primary-foreground = the label that
+     clears 7.58:1 on it (text.on-accent). Foreground keeps body-text meaning. */
+  --color-primary: var(--cb-accent-base);
+  --color-primary-foreground: var(--cb-text-on-accent);
+  --color-secondary: var(--cb-bg-raised);
+  --color-secondary-foreground: var(--cb-text-primary);
+  --color-destructive: var(--cb-status-danger);
+  --color-destructive-foreground: var(--cb-text-on-accent);
+  --color-muted: var(--cb-bg-raised);
+  --color-muted-foreground: var(--cb-text-tertiary);
+  --color-accent: var(--cb-bg-hover);
+  --color-accent-foreground: var(--cb-text-primary);
+  --color-card: var(--cb-bg-panel);
+  --color-card-foreground: var(--cb-text-primary);
+  --color-popover: var(--cb-bg-raised);
+  --color-popover-foreground: var(--cb-text-primary);
+  /* Market direction is status, not brand identity: Sage and Clay, never brass.
+     The gain/loss convention swap inverts these two only. */
+  --color-market-positive: var(--cb-status-success);
+  --color-market-negative: var(--cb-status-danger);
 
-  --font-sans:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Inter",
-    ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, monospace;
+  /* Status is information, never decoration: Sage = settled, Brass = caution,
+     Clay = risk, Slate = information. Never a second accent. */
+  --color-success: var(--cb-status-success);
+  --color-warning: var(--cb-status-warning);
+  --color-info: var(--cb-status-info);
+  --color-destructive: var(--cb-status-danger);
+
+  /* Identity spectrum — chart series, agent and people chips, never status. */
+  --color-chart-1: var(--cb-identity-1);
+  --color-chart-2: var(--cb-identity-2);
+  --color-chart-3: var(--cb-identity-3);
+  --color-chart-4: var(--cb-identity-4);
+  --color-chart-5: var(--cb-identity-5);
+  --color-chart-6: var(--cb-identity-6);
+  --color-chart-7: var(--cb-identity-7);
+  --color-chart-8: var(--cb-identity-8);
+
+  /* Every radius is a named brand step. Do not add a 9 px. */
+  --radius: var(--cb-radius-panel);
+  --radius-xs: var(--cb-radius-xs);
+  --radius-sm: var(--cb-radius-sm);
+  --radius-control: var(--cb-radius-control);
+  --radius-md: var(--cb-radius-md);
+  --radius-panel: var(--cb-radius-panel);
+  --radius-lg: var(--cb-radius-panel);
+  --radius-composer: var(--cb-radius-lg);
+  --radius-xl: var(--cb-radius-xl);
+  --radius-2xl: var(--cb-radius-xl);
+
+  /* Three voices. Components switch family with font-serif / font-sans /
+     font-mono; the -active aliases resolve the script tail from <html lang>. */
+  --font-sans: var(--cb-font-sans-active);
+  --font-serif: var(--cb-font-serif-active);
+  --font-mono: var(--cb-font-mono-active);
 }
 
 :root {
-  --background: 0 0% 100%;
-  --foreground: 222.2 84% 4.9%;
-  --card: 0 0% 100%;
-  --card-foreground: 222.2 84% 4.9%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 222.2 84% 4.9%;
-  --primary: 222.2 47.4% 11.2%;
-  --primary-foreground: 210 40% 98%;
-  --secondary: 210 40% 96.1%;
-  --secondary-foreground: 222.2 47.4% 11.2%;
-  --muted: 210 40% 96.1%;
-  --muted-foreground: 215.4 16.3% 46.9%;
-  --accent: 210 40% 96.1%;
-  --accent-foreground: 222.2 47.4% 11.2%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 210 40% 98%;
-  --border: 214.3 31.8% 91.4%;
-  --input: 214.3 31.8% 91.4%;
-  --ring: 222.2 84% 4.9%;
-  --market-positive: 142 71% 30%;
-  --market-negative: 0 72% 42%;
+  /* Semantic aliases for hand-written CSS and SVG chart props that cannot use
+     a Tailwind utility. Same values as the @theme block above. */
+  --background: var(--cb-bg-canvas);
+  --foreground: var(--cb-text-primary);
+  --card: var(--cb-bg-panel);
+  --card-foreground: var(--cb-text-primary);
+  --popover: var(--cb-bg-raised);
+  --popover-foreground: var(--cb-text-primary);
+  --primary: var(--cb-accent-base);
+  --primary-foreground: var(--cb-text-on-accent);
+  --secondary: var(--cb-bg-raised);
+  --secondary-foreground: var(--cb-text-primary);
+  --muted: var(--cb-bg-raised);
+  --muted-foreground: var(--cb-text-tertiary);
+  --accent: var(--cb-bg-hover);
+  --accent-foreground: var(--cb-text-primary);
+  --destructive: var(--cb-status-danger);
+  --destructive-foreground: var(--cb-text-on-accent);
+  --border: var(--cb-border-rule);
+  --input: var(--cb-border-rule);
+  --ring: var(--cb-border-focus);
+  --market-positive: var(--cb-status-success);
+  --market-negative: var(--cb-status-danger);
+
+  /* Identity spectrum for charts and agent chips. Colour is never the only key;
+     every series also carries a label. */
+  --chart-1: var(--cb-identity-1);
+  --chart-2: var(--cb-identity-2);
+  --chart-3: var(--cb-identity-3);
+  --chart-4: var(--cb-identity-4);
+  --chart-5: var(--cb-identity-5);
+  --chart-6: var(--cb-identity-6);
+  --chart-7: var(--cb-identity-7);
+  --chart-8: var(--cb-identity-8);
+  --chart-cached: var(--cb-chart-cached);
+  --chart-uncached: var(--cb-chart-uncached);
+  --chart-memory: var(--cb-chart-memory);
+  --chart-buffer: var(--cb-chart-buffer);
+
+  color-scheme: light;
 }
 
-/* Gains/losses convention. Only colors are swapped; the token names keep
-   their financial meaning (positive = gain). */
+:root.dark {
+  color-scheme: dark;
+}
+
+/* Gains/losses convention. Only the two status hues are swapped; the token
+   names keep their financial meaning (positive = gain). */
 :root[data-market-colors="china"] {
-  --market-positive: 0 72% 42%;
-  --market-negative: 142 71% 30%;
+  --market-positive: var(--cb-status-danger);
+  --market-negative: var(--cb-status-success);
 }
 
-.accent-swatch-indigo {
-  background: hsl(239 84% 67%);
-}
-.accent-swatch-blue {
-  background: hsl(217 91% 60%);
-}
-.accent-swatch-emerald {
-  background: hsl(160 84% 39%);
-}
-.accent-swatch-amber {
-  background: hsl(38 92% 50%);
-}
-.accent-swatch-rose {
-  background: hsl(347 77% 50%);
-}
+/* One accent. The brand allows exactly one, so the legacy five-hue accent
+   picker is gone; --primary stays brass in either theme and the user setting
+   now only decides nothing. Kept as a no-op for stored preferences. */
 
-.dark {
-  --background: 222.2 84% 4.9%;
-  --foreground: 210 40% 98%;
-  --card: 222.2 84% 4.9%;
-  --card-foreground: 210 40% 98%;
-  --popover: 222.2 84% 4.9%;
-  --popover-foreground: 210 40% 98%;
-  --primary: 210 40% 98%;
-  --primary-foreground: 222.2 47.4% 11.2%;
-  --secondary: 217.2 32.6% 17.5%;
-  --secondary-foreground: 210 40% 98%;
-  --muted: 217.2 32.6% 17.5%;
-  --muted-foreground: 215 20.2% 65.1%;
-  --accent: 217.2 32.6% 17.5%;
-  --accent-foreground: 210 40% 98%;
-  --destructive: 0 62.8% 30.6%;
-  --destructive-foreground: 210 40% 98%;
-  --border: 217.2 32.6% 17.5%;
-  --input: 217.2 32.6% 17.5%;
-  --ring: 212.7 26.8% 83.9%;
-  --market-positive: 142 71% 55%;
-  --market-negative: 0 72% 60%;
-}
-
-:root.dark[data-market-colors="china"] {
-  --market-positive: 0 72% 60%;
-  --market-negative: 142 71% 55%;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not(.light) {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
-    --market-positive: 142 71% 55%;
-    --market-negative: 0 72% 60%;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not(.light)[data-market-colors="china"] {
-    --market-positive: 0 72% 60%;
-    --market-negative: 142 71% 55%;
-  }
+.accent-swatch-indigo,
+.accent-swatch-blue,
+.accent-swatch-emerald,
+.accent-swatch-amber,
+.accent-swatch-rose,
+.accent-swatch-brass {
+  background: var(--cb-accent-base);
 }
 
 * {
-  border-color: hsl(var(--border));
+  border-color: var(--border);
 }
 
 body {
-  background-color: hsl(var(--background));
-  color: hsl(var(--foreground));
+  background-color: var(--background);
+  color: var(--foreground);
   font-family: var(--font-sans);
+  font-size: var(--cb-text-body);
+  line-height: var(--cb-leading-normal);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* User accent preferences must win after light, dark, and system theme rules. */
-:root[data-accent="blue"] {
-  --primary: 217 91% 60%;
-  --ring: 217 91% 60%;
+/* CJK needs more leading and a wider measure. Sizes never change by locale. */
+:lang(zh-CN) body,
+:lang(ja) body,
+:lang(ko) body,
+:lang(hi) body {
+  line-height: var(--cb-leading-cjk);
 }
-:root[data-accent="emerald"] {
-  --primary: 160 84% 39%;
-  --ring: 160 84% 39%;
+
+/* ── Type voices ────────────────────────────────────────────────────────
+ * Serif marks who and what; sans marks do and how; mono marks evidence.
+ * Never switch voices inside one hierarchy, and never set the serif on a
+ * button, an input, or a table cell.
+ */
+.type-display,
+.type-heading,
+.type-title,
+.type-lead {
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
 }
-:root[data-accent="amber"] {
-  --primary: 38 92% 50%;
-  --ring: 38 92% 50%;
+
+.type-display {
+  font-size: var(--cb-text-display);
+  line-height: var(--cb-leading-snug);
+  font-weight: var(--cb-weight-semibold);
 }
-:root[data-accent="rose"] {
-  --primary: 347 77% 50%;
-  --ring: 347 77% 50%;
+
+.type-heading {
+  font-size: var(--cb-text-heading);
+  line-height: var(--cb-leading-snug);
+  font-weight: var(--cb-weight-semibold);
 }
-:root[data-accent="indigo"] {
-  --primary: 239 84% 67%;
-  --ring: 239 84% 67%;
+
+.type-title {
+  font-size: var(--cb-text-title);
+  line-height: var(--cb-leading-snug);
+  font-weight: var(--cb-weight-semibold);
+}
+
+.type-lead {
+  font-size: var(--cb-text-lead);
+  line-height: var(--cb-leading-normal);
+  font-weight: var(--cb-weight-regular);
+}
+
+:lang(zh-CN) :is(.type-display, .type-heading, .type-title, .type-lead),
+:lang(ja) :is(.type-display, .type-heading, .type-title, .type-lead),
+:lang(ko) :is(.type-display, .type-heading, .type-title, .type-lead),
+:lang(hi) :is(.type-display, .type-heading, .type-title, .type-lead) {
+  /* The serif has no CJK companion: the -active alias already resolves the
+     script sans, and the leading comes from the locale tokens. */
+  font-weight: var(--cb-weight-bold);
+}
+
+.type-evidence {
+  font-family: var(--font-mono);
+  font-size: var(--cb-text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.type-label {
+  font-size: var(--cb-text-caption);
+  font-weight: var(--cb-weight-semibold);
+  letter-spacing: var(--cb-tracking-label);
+  text-transform: uppercase;
+  color: var(--cb-accent-text);
+}
+
+/* Uppercase micro labels do not survive translation: CJK, Japanese, Korean,
+   and Devanagari have no case, so the label is set at 600 with no tracking. */
+:lang(zh-CN) .type-label,
+:lang(ja) .type-label,
+:lang(ko) .type-label,
+:lang(hi) .type-label {
+  letter-spacing: var(--cb-tracking-normal);
+  text-transform: none;
+}
+
+/* ── Product headings ───────────────────────────────────────────────────
+ * Page titles and empty-state lines are serif; UI headings below them are
+ * sans semibold. This is where an old sans h1 becomes quiet again.
+ */
+h1,
+h2 {
+  font-family: var(--font-serif);
+  font-weight: var(--cb-weight-semibold);
+  letter-spacing: var(--cb-tracking-normal);
+}
+
+h3,
+h4,
+h5,
+h6 {
+  font-weight: var(--cb-weight-semibold);
+}
+
+/* Sentence case everywhere. All-caps is reserved for micro labels. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  text-transform: none;
+}
+
+/* ── Focus ──────────────────────────────────────────────────────────────
+ * 2 px brass ring, 2 px offset, visible in both themes. Brass 700 on Paper,
+ * Brass 500 on Ink — the -focus token already resolves per theme.
+ */
+:focus-visible {
+  outline: var(--cb-focus-ring);
+  outline-offset: var(--cb-focus-offset);
 }
 
 /* Respect the operating system's reduced-motion preference. Decorative

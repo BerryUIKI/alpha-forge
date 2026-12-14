@@ -486,7 +486,7 @@ export function ThesisDetail({ thesis, onDeleted }: ThesisDetailProps) {
               <li key={item.id} className="flex gap-3 rounded-md border border-border p-3 text-sm">
                 <span
                   className={
-                    item.direction === "supporting" ? "text-green-600" : "text-destructive"
+                    item.direction === "supporting" ? "text-success" : "text-destructive"
                   }
                 >
                   {item.direction}
@@ -539,7 +539,7 @@ export function ThesisDetail({ thesis, onDeleted }: ThesisDetailProps) {
         </div>
 
         {agentNotice && (
-          <div className="flex items-center gap-2 rounded-md bg-green-500/10 border border-green-500/20 px-3 py-2 text-xs text-green-600 dark:text-green-400">
+          <div className="flex items-center gap-2 rounded-md bg-success/10 border border-success/20 px-3 py-2 text-xs text-success">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>{agentNotice}</span>
           </div>
