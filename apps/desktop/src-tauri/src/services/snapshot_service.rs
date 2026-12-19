@@ -54,8 +54,6 @@ impl SnapshotService {
             .get_holdings(account_id, snapshot_date)
             .await?;
 
-        let total_market_value = holdings.total_market_value + holdings.cash_balance;
-
         let positions: Vec<SnapshotPositionInput> = holdings
             .holdings
             .iter()
@@ -95,8 +93,8 @@ impl SnapshotService {
                 "currency": account.currency,
             }),
             cost_basis: holdings.total_cost_basis,
-            net_contribution: total_market_value,
-            net_contribution_base: total_market_value, // simplified
+            net_contribution: holdings.contributed,
+            net_contribution_base: holdings.contributed,
             cash_total_account_currency: cash_balance,
             cash_total_base_currency: cash_balance_base,
             source: HoldingSnapshotSource::Calculated,

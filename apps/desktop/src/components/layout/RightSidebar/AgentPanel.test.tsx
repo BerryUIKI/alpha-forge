@@ -6,6 +6,7 @@ import type { AgentTask, AgentTaskEvent } from "@/lib/desktop-api/agent";
 import { AgentPanel } from "./AgentPanel";
 import React from "react";
 
+const workspace = vi.hoisted(() => ({ id: "workspace-1" }));
 const tasks = vi.hoisted(() => ({
   created: {
     id: "created-task",
@@ -81,7 +82,7 @@ vi.mock("@/features/workspace/hooks/useWorkspaces", () => ({
 }));
 
 vi.mock("@/features/workspace/hooks/useActiveWorkspace.context", () => ({
-  useActiveWorkspaceId: () => "workspace-1",
+  useActiveWorkspaceId: () => workspace.id,
 }));
 
 vi.mock("@/hooks/useAgentStatus", () => ({
@@ -158,7 +159,8 @@ vi.mock("@/features/agent/components/CreateAgentTask", () => ({
 }));
 
 vi.mock("@/features/agent/components/AgentConfigGuide", () => ({
-  AgentConfigGuide: ({ isOpen }: { isOpen: boolean }) => (isOpen ? <div>agent config guide</div> : null),
+  AgentConfigGuide: ({ isOpen }: { isOpen: boolean }) =>
+    isOpen ? <div>agent config guide</div> : null,
 }));
 
 vi.mock("@/features/agent/components/TaskStatusBadge", () => ({
@@ -167,7 +169,11 @@ vi.mock("@/features/agent/components/TaskStatusBadge", () => ({
 
 vi.mock("@/features/agent/components/ResearchResultCard", () => ({
   ResearchResultCard: ({ payload }: { payload: string | null }) =>
-    payload ? <div data-testid="research-result-card">Research Result</div> : <div>No structured results available</div>,
+    payload ? (
+      <div data-testid="research-result-card">Research Result</div>
+    ) : (
+      <div>No structured results available</div>
+    ),
 }));
 
 vi.mock("@/lib/i18n/useLocale", () => ({
@@ -208,13 +214,14 @@ function renderPanel() {
   return render(
     <QueryClientProvider client={queryClient}>
       <AgentPanel />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 }
 
 describe("AgentPanel task actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    workspace.id = "workspace-1";
     agentStatusMock.status = "idle";
     hookMocks.run.isPending = false;
     hookMocks.run.isError = false;
@@ -223,6 +230,23 @@ describe("AgentPanel task actions", () => {
     hookMocks.create.isPending = false;
     hookMocks.create.isError = false;
     hookMocks.taskEvents = [];
+  });
+
+  it("clears the selected task across workspace changes", () => {
+    const client = new QueryClient();
+    const panel = () => (
+      <QueryClientProvider client={client}>
+        <AgentPanel />
+      </QueryClientProvider>
+    );
+    const view = render(panel());
+    fireEvent.click(screen.getByRole("button", { name: "Select queued task" }));
+    expect(screen.getByRole("button", { name: "Retry Start" })).toBeInTheDocument();
+    for (const id of ["workspace-2", "workspace-1"]) {
+      workspace.id = id;
+      view.rerender(panel());
+      expect(screen.queryByRole("button", { name: "Retry Start" })).not.toBeInTheDocument();
+    }
   });
 
   it("shows a recoverable start error and a queued retry action", () => {
@@ -289,9 +313,11 @@ describe("AgentPanel task actions", () => {
   });
 
   it("sends a message, creates a task, auto-starts it, and shows a user bubble", () => {
-    hookMocks.create.mutate.mockImplementation((_vars: unknown, callbacks?: { onSuccess?: (task: AgentTask) => void }) => {
-      callbacks?.onSuccess?.(tasks.created);
-    });
+    hookMocks.create.mutate.mockImplementation(
+      (_vars: unknown, callbacks?: { onSuccess?: (task: AgentTask) => void }) => {
+        callbacks?.onSuccess?.(tasks.created);
+      },
+    );
     renderPanel();
 
     const input = screen.getByPlaceholderText("Ask the agent...");

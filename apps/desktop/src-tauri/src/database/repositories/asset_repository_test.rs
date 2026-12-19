@@ -147,3 +147,33 @@ async fn quote_repository_upserts_per_asset_day_source() {
     assert_eq!(listed[0].close, updated_close);
     assert_eq!(listed[0].notes.as_deref(), Some("manual fix"));
 }
+
+#[tokio::test]
+async fn summaries_follow_trading_days_and_preserve_all_history() {
+    let pool = setup_test_db().await;
+    let id = create_equity_asset(&AssetRepository::new(pool.clone())).await;
+    let repo = QuoteRepository::new(pool);
+    assert!(repo.active_summaries().await.unwrap().is_empty());
+    for (index, price, source) in [(1, 100, "A"), (2, 110, "A"), (3, 120, "A"), (3, 121, "B")] {
+        repo.upsert(UpsertQuoteInput {
+            asset_id: id.clone(),
+            day: NaiveDate::from_ymd_opt(2026, 1, index).unwrap(),
+            source: source.into(),
+            close: Decimal::from(price),
+            currency: "USD".into(),
+            open: None,
+            high: None,
+            low: None,
+            volume: None,
+            adjclose: None,
+            notes: None,
+        })
+        .await
+        .unwrap();
+    }
+    let rows = repo.active_summaries().await.unwrap();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0].close, Decimal::from(121));
+    assert_eq!(rows[1].close, Decimal::from(110));
+    assert_eq!(repo.list_for_asset(&id).await.unwrap().len(), 4);
+}

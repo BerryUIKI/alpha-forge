@@ -39,7 +39,8 @@ export function useAgentStatus(workspaceId: string) {
     queryKey: ["agent", "tasks", workspaceId],
     queryFn: () => desktopApi.agent.listAgentTasks(workspaceId),
     enabled: !!workspaceId,
-    refetchInterval: 5000, // Poll every 5 seconds for task updates
+    refetchInterval: ({ state }) =>
+      state.data?.some((task) => ["running", "queued"].includes(task.status)) ? 5000 : 60000,
     retry: false,
   });
 

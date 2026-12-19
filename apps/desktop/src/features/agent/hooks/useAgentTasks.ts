@@ -49,7 +49,8 @@ export function useAgentTask(taskId: string) {
     enabled: !!taskId,
     // Poll so a selected task's status advances without a manual refresh.
     // Matches the 5s interval already used by useAgentStatus.
-    refetchInterval: 5000,
+    refetchInterval: ({ state }) =>
+      state.data && ["completed", "failed", "cancelled"].includes(state.data.status) ? false : 5000,
   });
 }
 

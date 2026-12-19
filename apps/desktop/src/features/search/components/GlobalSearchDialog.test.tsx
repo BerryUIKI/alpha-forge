@@ -14,31 +14,13 @@ import { translate, type MessageKey } from "@/lib/i18n/locale";
 vi.mock("@/lib/desktop-api", () => ({
   desktopApi: {
     workspace: { listWorkspaces: vi.fn() },
-    research: {
-      listResearchProjects: vi.fn(),
-      listResearchDocuments: vi.fn(),
-      listResearchReports: vi.fn(),
-    },
-    thesis: { listTheses: vi.fn() },
-    knowledgeGraph: { listKnowledgeEntities: vi.fn() },
-    artifacts: { listArtifacts: vi.fn() },
+    research: { searchWorkspace: vi.fn() },
   },
 }));
 
 const { desktopApi } = await import("@/lib/desktop-api");
 
-const mocks = desktopApi as unknown as {
-  workspace: { listWorkspaces: ReturnType<typeof vi.fn> };
-  research: {
-    listResearchProjects: ReturnType<typeof vi.fn>;
-    listResearchDocuments: ReturnType<typeof vi.fn>;
-    listResearchReports: ReturnType<typeof vi.fn>;
-  };
-  thesis: { listTheses: ReturnType<typeof vi.fn> };
-  knowledgeGraph: { listKnowledgeEntities: ReturnType<typeof vi.fn> };
-  artifacts: { listArtifacts: ReturnType<typeof vi.fn> };
-};
-
+const mocks = vi.mocked(desktopApi, { deep: true });
 /** Pins the locale to English so assertions match a stable catalog. */
 function EnLocaleProvider({ children }: PropsWithChildren) {
   const value = useMemo(
@@ -95,23 +77,20 @@ function renderDialog(initialOpen: boolean) {
 describe("GlobalSearchDialog", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.workspace.listWorkspaces.mockResolvedValue([{ id: "workspace-1", name: "Workspace" }]);
-    mocks.research.listResearchProjects.mockResolvedValue([
-      {
-        id: "project-1",
-        workspace_id: "workspace-1",
-        title: "AI Infrastructure",
-        description: "Demand for compute",
-        status: "active",
-        created_at: "2026-08-01T00:00:00Z",
-        updated_at: "2026-08-01T00:00:00Z",
-      },
+    mocks.workspace.listWorkspaces.mockResolvedValue([
+      { id: "workspace-1", name: "Workspace", createdAt: "2026-08-01", updatedAt: "2026-08-01" },
     ]);
-    mocks.research.listResearchDocuments.mockResolvedValue([]);
-    mocks.research.listResearchReports.mockResolvedValue([]);
-    mocks.thesis.listTheses.mockResolvedValue([]);
-    mocks.knowledgeGraph.listKnowledgeEntities.mockResolvedValue([]);
-    mocks.artifacts.listArtifacts.mockResolvedValue([]);
+    mocks.research.searchWorkspace.mockImplementation(async (_, query) => {
+      const [section, id, title] =
+        query === "hyperscaler"
+          ? (["theses", "thesis-1", "GPU demand stays strong"] as const)
+          : query === "NVDA"
+            ? (["artifacts", "artifact-1", "comparison_table"] as const)
+            : query === "SEMICONDUCTORS"
+              ? (["projects", "project-2", "Semiconductors"] as const)
+              : (["projects", "project-1", "AI Infrastructure"] as const);
+      return { hits: [{ section, id, title, subtitle: null, matches: 1 }], failed: [] };
+    });
   });
 
   it("renders nothing when closed", () => {

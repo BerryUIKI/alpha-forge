@@ -145,7 +145,9 @@ mod tests {
             .await
             .expect("compute_summary should succeed");
 
-        assert_eq!(summary.data_quality, "partial"); // XIRR cannot converge with no cash flows
+        // Opening capital is the initial cash flow even without new deposits.
+        assert!(summary.xirr_pct.is_some());
+        assert_eq!(summary.data_quality, "complete");
         assert_eq!(summary.start_value, dec("10000"));
         assert_eq!(summary.end_value, dec("10500"));
         assert_eq!(summary.net_contribution, Decimal::ZERO);
@@ -268,5 +270,53 @@ mod tests {
         assert_eq!(consolidated.data_quality, "insufficient_data");
         assert!(consolidated.points.is_empty());
         assert_eq!(consolidated.total_return_pct, None);
+    }
+
+    #[tokio::test]
+    async fn legacy_balances_and_sparse_cash_are_reconciled_without_writes() {
+        let pool = setup_test_db().await;
+        let id = create_account(&pool, "Legacy").await;
+        let day = |d| NaiveDate::from_ymd_opt(2026, 1, d).unwrap();
+        for (d, value) in [(1, "100"), (2, "100"), (4, "120")] {
+            upsert_valuation(&pool, &id, day(d), value).await;
+        }
+        sqlx::query("UPDATE daily_account_valuation SET net_contribution=total_value, net_contribution_base=total_value_base").execute(&pool).await.unwrap();
+        sqlx::query("INSERT INTO activities(id,account_id,activity_type,activity_date,currency,amount) VALUES ('flow',?,'DEPOSIT','2026-01-03','USD','20')").bind(&id).execute(&pool).await.unwrap();
+        let service = create_performance_service(&pool);
+        for _ in 0..2 {
+            let summary = service.compute_summary(&id, day(1), day(4)).await.unwrap();
+            assert_eq!(summary.net_contribution, dec("20"));
+            assert_eq!(summary.total_gain, Decimal::ZERO);
+        }
+        let existing = ValuationRepository::new(pool)
+            .list_by_account(&id)
+            .await
+            .unwrap();
+        assert_eq!(existing[1].net_contribution, dec("100"));
+    }
+
+    #[tokio::test]
+    async fn mixed_currency_window_excludes_account_but_later_uniform_window_works() {
+        let pool = setup_test_db().await;
+        let id = create_account(&pool, "Mixed").await;
+        let day = |d| NaiveDate::from_ymd_opt(2026, 1, d).unwrap();
+        for d in 1..=3 {
+            upsert_valuation(&pool, &id, day(d), "100").await;
+        }
+        sqlx::query("UPDATE daily_account_valuation SET base_currency='EUR' WHERE valuation_date>'2026-01-01'").execute(&pool).await.unwrap();
+        let service = create_performance_service(&pool);
+        let accounts = [id];
+        let mixed = service
+            .compute_consolidated(&accounts, day(1), day(3), Some("USD"))
+            .await
+            .unwrap();
+        assert_eq!(mixed.skipped_accounts, 1);
+        assert!(mixed.points.is_empty());
+        let uniform = service
+            .compute_consolidated(&accounts, day(2), day(3), None)
+            .await
+            .unwrap();
+        assert_eq!(uniform.base_currency, "EUR");
+        assert_eq!(uniform.points.len(), 2);
     }
 }

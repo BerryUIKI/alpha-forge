@@ -6,6 +6,7 @@ import { QuotesPage } from "./QuotesPage";
 import { desktopApi } from "@/lib/desktop-api";
 
 const financialMock = vi.hoisted(() => ({
+  listActiveQuoteSummaries: vi.fn().mockResolvedValue([]),
   listActiveAssets: vi.fn(),
   listQuotesForAsset: vi.fn(),
   refreshAllActiveQuotes: vi.fn(),
@@ -53,9 +54,7 @@ describe("QuotesPage", () => {
     );
 
     expect(await screen.findByText(/Market Quotes|行情看板/i)).toBeInTheDocument();
-    expect(
-      await screen.findByText(/No Active Assets|暂无活跃资产标的/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/No Active Assets|暂无活跃资产标的/i)).toBeInTheDocument();
   });
 
   it("renders active asset cards and quote details", async () => {
@@ -89,7 +88,7 @@ describe("QuotesPage", () => {
         open: "220.00",
         high: "225.00",
         low: "219.50",
-        close: "224.50",
+        close: "121.00",
         adjclose: "224.50",
         volume: "50000000",
         currency: "USD",
@@ -100,6 +99,10 @@ describe("QuotesPage", () => {
     ];
 
     financialMock.listActiveAssets.mockResolvedValue(mockAssets);
+    financialMock.listActiveQuoteSummaries.mockResolvedValueOnce([
+      mockQuotes[0],
+      { ...mockQuotes[0], day: "2026-10-02", close: "110" },
+    ]);
     financialMock.listQuotesForAsset.mockResolvedValue(mockQuotes);
 
     render(
@@ -112,8 +115,12 @@ describe("QuotesPage", () => {
 
     expect(await screen.findByText("AAPL")).toBeInTheDocument();
     expect(await screen.findByText("Apple Inc.")).toBeInTheDocument();
-    const prices = await screen.findAllByText("224.50");
+    const prices = await screen.findAllByText("121.00");
+    expect(await screen.findByText("10.00%")).toBeInTheDocument();
     expect(prices.length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "AAPL" })).toHaveAttribute("aria-pressed", "true");
+    expect(financialMock.listActiveQuoteSummaries).toHaveBeenCalledTimes(1);
+    expect(financialMock.listQuotesForAsset).toHaveBeenCalledTimes(1);
   });
 
   it("triggers refreshAllActiveQuotes when clicking refresh all button", async () => {

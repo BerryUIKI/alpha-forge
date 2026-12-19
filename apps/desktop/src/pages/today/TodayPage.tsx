@@ -39,7 +39,7 @@ export function TodayPage() {
     { id: "activity", label: t("todayActivityTab"), icon: Activity },
   ];
 
-  const [activeTab, setActiveTab] = useState(() => {
+  const [storedTab, setActiveTab] = useState(() => {
     // Check URL first, then localStorage, default to "overview"
     if (tabFromUrl && DASHBOARD_TABS.some((t) => t.id === tabFromUrl)) {
       return tabFromUrl;
@@ -51,6 +51,7 @@ export function TodayPage() {
     return "overview";
   });
 
+  const activeTab=tabFromUrl && DASHBOARD_TABS.some(tab=>tab.id===tabFromUrl)?tabFromUrl:storedTab;
   const handleTabChange = useCallback(
     (tabId: string) => {
       setActiveTab(tabId);

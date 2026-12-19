@@ -1,5 +1,7 @@
 # Portfolio Feature — Roadmap
 
+Current hardening and verification are tracked in [M12](../milestones/M12_REVIEW.md).
+
 > Target feature decomposition for the Wealthfolio integration. This document is
 > the single source of truth for the Portfolio module's planned capability,
 > phase progression, and acceptance gates. See

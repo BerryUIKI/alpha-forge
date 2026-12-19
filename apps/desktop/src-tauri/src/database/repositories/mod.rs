@@ -19,6 +19,7 @@ pub mod research_project_repository;
 pub mod settings_repository;
 pub mod thesis_repository;
 pub mod workspace_repository;
+pub mod workspace_search;
 
 // Option platform repositories
 pub mod greeks_repository;

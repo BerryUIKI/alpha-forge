@@ -27,26 +27,21 @@ export const financialKeys = {
   all: ["financial"] as const,
   holdings: (accountId: string, asOfDate: string) =>
     [...financialKeys.all, "holdings", accountId, asOfDate] as const,
-  allHoldings: (asOfDate: string) =>
-    [...financialKeys.all, "allHoldings", asOfDate] as const,
-  valuations: (accountId: string) =>
-    [...financialKeys.all, "valuations", accountId] as const,
+  allHoldings: (asOfDate: string) => [...financialKeys.all, "allHoldings", asOfDate] as const,
+  valuations: (accountId: string) => [...financialKeys.all, "valuations", accountId] as const,
   allocation: (scopeType: string, scopeId: string | null, asOfDate: string) =>
     [...financialKeys.all, "allocation", scopeType, scopeId, asOfDate] as const,
   netWorth: (asOfDate: string, baseCurrency?: string) =>
     [...financialKeys.all, "netWorth", asOfDate, baseCurrency] as const,
   performance: (accountId: string, startDate: string, endDate: string) =>
     [...financialKeys.all, "performance", accountId, startDate, endDate] as const,
-  snapshots: (accountId: string) =>
-    [...financialKeys.all, "snapshots", accountId] as const,
-  accounts: (workspaceId: string) =>
-    [...financialKeys.all, "accounts", workspaceId] as const,
+  snapshots: (accountId: string) => [...financialKeys.all, "snapshots", accountId] as const,
+  accounts: (workspaceId: string) => [...financialKeys.all, "accounts", workspaceId] as const,
   // All accounts across every workspace (global portfolio dimension, ADR-0008).
   allAccounts: () => [...financialKeys.all, "accounts", "all"] as const,
   assets: () => [...financialKeys.all, "assets"] as const,
   quotes: (assetId: string) => [...financialKeys.all, "quotes", assetId] as const,
-  activities: (accountId: string) =>
-    [...financialKeys.all, "activities", accountId] as const,
+  activities: (accountId: string) => [...financialKeys.all, "activities", accountId] as const,
   taxonomies: () => [...financialKeys.all, "taxonomies"] as const,
   taxonomyCategories: (taxonomyId: string) =>
     [...financialKeys.all, "taxonomyCategories", taxonomyId] as const,
@@ -58,18 +53,8 @@ export const financialKeys = {
     [...financialKeys.all, "allocationTargets", includeArchived] as const,
   allocationWeights: (targetId: string) =>
     [...financialKeys.all, "allocationWeights", targetId] as const,
-  allocationConstraints: (
-    scopeType: string,
-    scopeId: string | null,
-    asOfDate: string,
-  ) =>
-    [
-      ...financialKeys.all,
-      "allocationConstraints",
-      scopeType,
-      scopeId,
-      asOfDate,
-    ] as const,
+  allocationConstraints: (scopeType: string, scopeId: string | null, asOfDate: string) =>
+    [...financialKeys.all, "allocationConstraints", scopeType, scopeId, asOfDate] as const,
 };
 
 // ── Holdings Hooks ─────────────────────────────────────────────────────────
@@ -162,8 +147,7 @@ export function useSnapshots(accountId: string | undefined) {
 export function useCreateFinancialAccount() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: CreateAccountInput) =>
-      desktopApi.financial.createFinancialAccount(input),
+    mutationFn: (input: CreateAccountInput) => desktopApi.financial.createFinancialAccount(input),
     onSuccess: (_, input) => {
       queryClient.invalidateQueries({
         queryKey: financialKeys.accounts(input.workspace_id ?? ""),
@@ -199,8 +183,7 @@ export function useListAllFinancialAccounts() {
 export function useCreateAsset() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: CreateAssetInput) =>
-      desktopApi.financial.createAsset(input),
+    mutationFn: (input: CreateAssetInput) => desktopApi.financial.createAsset(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: financialKeys.assets() });
       queryClient.invalidateQueries({ queryKey: financialKeys.all });
@@ -220,8 +203,7 @@ export function useListActiveAssets() {
 export function useCreateActivity() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: CreateActivityInput) =>
-      desktopApi.financial.createActivity(input),
+    mutationFn: (input: CreateActivityInput) => desktopApi.financial.createActivity(input),
     onSuccess: (_, input) => {
       queryClient.invalidateQueries({
         queryKey: financialKeys.activities(input.account_id),
@@ -244,8 +226,7 @@ export function useListActivitiesByAccount(accountId: string | undefined) {
 export function useCreateLot() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: CreateLotInput) =>
-      desktopApi.financial.createLot(input),
+    mutationFn: (input: CreateLotInput) => desktopApi.financial.createLot(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: financialKeys.all });
     },
@@ -272,13 +253,43 @@ export function useRecordSell() {
 
 // ── Market Data Quote Refresh ──────────────────────────────────────────────
 
+export function useQuoteSummaries() {
+  return useQuery({
+    queryKey: [...financialKeys.all, "quoteSummaries"],
+    queryFn: () => desktopApi.financial.listActiveQuoteSummaries(),
+    select: (quotes) => {
+      const result = new Map<string, typeof quotes>();
+      for (const quote of quotes) {
+        const rows = result.get(quote.asset_id) ?? [];
+        rows.push(quote);
+        result.set(quote.asset_id, rows);
+      }
+      return result;
+    },
+  });
+}
+
 export function useRefreshAssetQuote() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (assetId: string) =>
-      desktopApi.financial.refreshAssetQuote(assetId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: financialKeys.all });
+    mutationFn: (assetId: string) => desktopApi.financial.refreshAssetQuote(assetId),
+    onSuccess: (_, id) => {
+      void queryClient.invalidateQueries({
+        predicate: ({ queryKey: [scope, kind, asset] }) =>
+          scope === "financial" &&
+          (kind === "quotes"
+            ? asset === id
+            : [
+                "quoteSummaries",
+                "holdings",
+                "allHoldings",
+                "netWorth",
+                "allocation",
+                "global",
+                "valuations",
+                "performance",
+              ].includes(String(kind))),
+      });
     },
   });
 }
@@ -333,8 +344,7 @@ export function useListTaxonomies() {
 export function useCreateTaxonomy() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: CreateTaxonomyInput) =>
-      desktopApi.financial.createTaxonomy(input),
+    mutationFn: (input: CreateTaxonomyInput) => desktopApi.financial.createTaxonomy(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: financialKeys.taxonomies() });
     },
@@ -398,8 +408,7 @@ export function useAssignAssetToTaxonomyCategory() {
 export function useRemoveTaxonomyAssignment() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) =>
-      desktopApi.financial.removeTaxonomyAssignment(id),
+    mutationFn: (id: string) => desktopApi.financial.removeTaxonomyAssignment(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: financialKeys.all });
     },
@@ -429,8 +438,7 @@ export function useCreateAllocationTarget() {
 export function useArchiveAllocationTarget() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) =>
-      desktopApi.financial.archiveAllocationTarget(id),
+    mutationFn: (id: string) => desktopApi.financial.archiveAllocationTarget(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: financialKeys.all });
     },
@@ -465,17 +473,8 @@ export function useCheckAllocationConstraints(
   asOfDate: string,
 ) {
   return useQuery({
-    queryKey: financialKeys.allocationConstraints(
-      scopeType ?? "",
-      scopeId,
-      asOfDate,
-    ),
-    queryFn: () =>
-      desktopApi.financial.checkAllocationConstraints(
-        scopeType!,
-        scopeId,
-        asOfDate,
-      ),
+    queryKey: financialKeys.allocationConstraints(scopeType ?? "", scopeId, asOfDate),
+    queryFn: () => desktopApi.financial.checkAllocationConstraints(scopeType!, scopeId, asOfDate),
     enabled: Boolean(scopeType),
   });
 }

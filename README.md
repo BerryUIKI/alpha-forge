@@ -230,6 +230,7 @@ Full detail: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and
 | Read this                                                                  | For                                            |
 | -------------------------------------------------------------------------- | ---------------------------------------------- |
 | [`AGENTS.md`](AGENTS.md)                                                   | Engineering rules. Required before any change. |
+| [M12 review and verification](docs/milestones/M12_REVIEW.md) | Financial correctness, desktop UX and performance |
 | [`docs/PRODUCT.md`](docs/PRODUCT.md)                                       | Positioning and MVP scope                      |
 | [`docs/VISION.md`](docs/VISION.md)                                         | Long-term direction                            |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)                             | System structure and boundaries                |

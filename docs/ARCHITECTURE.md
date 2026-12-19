@@ -198,7 +198,17 @@ React (AgentPanel)
 
 ## Current IPC Command Families
 
-The application registers command families for system/settings, credentials, workspaces, Agent tasks, research, theses, knowledge graph, portfolio, financial management, market data, Artifacts, internal plugins, Options, Goose scaffolding, and sentiment analysis. Registration parity across all 194 commands is verified by `scripts/check-ipc-registration.mjs`.
+The application registers command families for system/settings, credentials, workspaces, Agent tasks, research, theses, knowledge graph, portfolio, financial management, market data, Artifacts, internal plugins, Options, Goose scaffolding, and sentiment analysis. Registration parity is checked by `scripts/check-ipc-registration.mjs`.
+
+### M12 read paths
+
+The main window uses three bounded or scoped read commands through desktopApi. The explicit main-window allowlist covers these commands. Artifact windows retain their existing read-only capability. None of these reads needs a path, network access, a provider token or arbitrary SQL.
+
+- `search_workspace` binds the active workspace and trimmed query to six fixed SQLite projections. Document and report access joins through the owning project. The result contains up to 20 rows per group, match counts and failed sources.
+- `list_active_quote_summaries` takes no parameters. It selects two distinct daily observations per active asset. The selected instrument keeps its full history query.
+- `get_portfolio_overview` accepts an ISO date validated by Rust. It follows the global account scope in ADR-0008. It returns converted holdings and the names of excluded accounts for explicit partial coverage.
+
+The Agent panel remounts on workspace changes. Progress updates the bounded message buffer. Terminal notifications reconcile task details, events and lists. Polling recovers missed notifications. The router defers Quotes, Portfolio, Options, Settings and the isolated Artifact page. See [M12 verification](milestones/M12_REVIEW.md).
 
 Current integration status:
 

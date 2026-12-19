@@ -33,15 +33,20 @@ export function OverviewTab() {
     data: summary,
     isLoading: summaryLoading,
     error: summaryError,
+    refetch: retrySummary,
+    thesisError,
+    thesisLoading,
+    retryTheses,
   } = useDashboardSummary(workspaceId);
   const {
     data: activity,
     isLoading: activityLoading,
     error: activityError,
+    refetch: retryActivity,
   } = useDashboardActivity(workspaceId);
 
   // Loading state
-  if (summaryLoading || activityLoading) {
+  if (summaryLoading && activityLoading) {
     return (
       <div className="flex flex-col gap-6">
         <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-3">
@@ -57,21 +62,33 @@ export function OverviewTab() {
     );
   }
 
-  // Error state
-  if (summaryError || activityError) {
-    return (
-      <ErrorState
-        message={t("failedToLoadDashboardData")}
-        onRetry={() => window.location.reload()}
-      />
-    );
-  }
-
+  const currency = summary?.currency ?? "USD";
+  const money = (amount: number, signed = false) =>
+    new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency,
+      minimumFractionDigits: signed ? 2 : 0,
+      maximumFractionDigits: 2,
+      signDisplay: signed ? "always" : "auto",
+    }).format(amount);
+  const unavailable =
+    summaryError || summaryLoading || (summary?.missing?.length && !summary.accountCount);
   // Empty state — a genuine first run, not a backend failure (handled above).
   const hasPortfolioAccounts = (summary?.holdings?.length ?? 0) > 0;
   const hasWorkspace = workspaces.length > 0;
 
-  if (!hasPortfolioAccounts && (summary?.activeTheses ?? 0) === 0) {
+  if (
+    !unavailable &&
+    !activityLoading &&
+    !thesisLoading &&
+    !thesisError &&
+    !activityError &&
+    !activity?.length &&
+    !summary?.missing?.length &&
+    !summary?.accountCount &&
+    !hasPortfolioAccounts &&
+    (summary?.activeTheses ?? 0) === 0
+  ) {
     return (
       <div className="flex flex-col gap-6">
         <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-3">
@@ -112,21 +129,44 @@ export function OverviewTab() {
 
   return (
     <div className="flex flex-col gap-6">
+      {!!summary?.missing?.length && (
+        <div role="alert">
+          {t("missingAccounts")} · {summary.missing.join(", ")}{" "}
+          <button className="underline" onClick={() => void retrySummary()}>
+            {t("retry")}
+          </button>
+        </div>
+      )}
+      {summaryError && (
+        <ErrorState message={t("failedToLoadDashboardData")} onRetry={() => void retrySummary()} />
+      )}
+      {thesisError && (
+        <ErrorState message={t("failedToLoadDashboardData")} onRetry={() => void retryTheses()} />
+      )}
+      {!!summary?.estimates?.length && (
+        <p role="status">
+          {t("estimatedPrices")} · {summary.estimates.join(", ")}
+        </p>
+      )}
+      {!!summary?.earlierPrices?.length && (
+        <details>
+          <summary className="cursor-pointer">
+            {t("earlierPrices")} · {summary.earlierPrices.length}
+          </summary>
+          {summary.earlierPrices.join(", ")}
+        </details>
+      )}
       {/* Stats Row */}
       <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-3">
         <StatCard
           label={t("totalPortfolioValue")}
-          value={
-            summary?.portfolioValue
-              ? `$${summary.portfolioValue.toLocaleString("en-US", { minimumFractionDigits: 0 })}`
-              : "—"
-          }
+          value={!unavailable && summary ? money(summary.portfolioValue) : "—"}
           change={summary?.portfolioValue ? t("lastUpdatedFromPortfolio") : undefined}
           isPositive
         />
         <StatCard
           label={t("activeTheses")}
-          value={String(summary?.activeTheses ?? 0)}
+          value={thesisLoading || thesisError ? "—" : String(summary?.activeTheses ?? 0)}
           change={
             summary?.activeTheses
               ? formatMessage(
@@ -142,12 +182,12 @@ export function OverviewTab() {
         <StatCard
           label={t("unrealizedPL")}
           value={
-            summary?.unrealizedGain !== undefined
-              ? `${summary.unrealizedGain >= 0 ? "+" : "-"}$${Math.abs(summary.unrealizedGain).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+            !unavailable && summary?.unrealizedGain !== undefined
+              ? money(summary.unrealizedGain, true)
               : "—"
           }
           change={
-            summary?.unrealizedGainPct !== undefined
+            !unavailable && summary?.unrealizedGainPct !== undefined
               ? `${summary.unrealizedGainPct >= 0 ? "+" : ""}${summary.unrealizedGainPct.toFixed(2)}%`
               : undefined
           }
@@ -170,7 +210,9 @@ export function OverviewTab() {
           padded={false}
         >
           <div className="px-4">
-            {summary?.holdings && summary.holdings.length > 0 ? (
+            {unavailable ? (
+              "—"
+            ) : summary?.holdings && summary.holdings.length > 0 ? (
               <HoldingsList holdings={summary.holdings} />
             ) : (
               <p className="py-4 text-center text-sm text-muted-foreground">{t("noHoldingsYet")}</p>
@@ -182,7 +224,7 @@ export function OverviewTab() {
           title={t("recentActivity")}
           action={
             <Link
-              to="/portfolio"
+              to="/today?tab=activity"
               className="text-xs font-medium uppercase tracking-wide text-primary hover:underline"
             >
               {t("viewAll")}
@@ -191,9 +233,17 @@ export function OverviewTab() {
           padded={false}
         >
           <div className="px-4">
-            {activity && activity.length > 0 ? (
-              <ActivityFeed items={activity} />
-            ) : (
+            {activityError && (
+              <ErrorState
+                message={t("failedToLoadDashboardData")}
+                onRetry={() => void retryActivity()}
+              />
+            )}
+            {activityLoading ? (
+              <div className="h-20 animate-pulse bg-muted" />
+            ) : activity && activity.length > 0 ? (
+              <ActivityFeed items={activity.slice(0, 10)} />
+            ) : activityError ? null : (
               <p className="py-4 text-center text-sm text-muted-foreground">
                 {t("noRecentActivity")}
               </p>

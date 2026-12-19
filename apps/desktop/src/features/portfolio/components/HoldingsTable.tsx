@@ -8,7 +8,10 @@
  */
 
 import { useLocale } from "@/lib/i18n/useLocale";
-import { useHoldings, useRefreshAllActiveQuotes } from "@/features/portfolio/hooks/useFinancialData";
+import {
+  useHoldings,
+  useRefreshAllActiveQuotes,
+} from "@/features/portfolio/hooks/useFinancialData";
 import { fmtMoney, fmtNumber, fmtPercent, fmtGainLoss, gainLossClass } from "./helpers";
 import { LoadingSpinner, EmptyState, ErrorState } from "@/components/common";
 import { TrendingUp, TrendingDown, RefreshCw } from "lucide-react";
@@ -28,22 +31,12 @@ export function HoldingsTable({ accountId, asOfDate }: HoldingsTableProps) {
   }
 
   if (holdings.error) {
-    return (
-      <ErrorState
-        message={t("failedToLoadHoldings")}
-        onRetry={() => holdings.refetch()}
-      />
-    );
+    return <ErrorState message={t("failedToLoadHoldings")} onRetry={() => holdings.refetch()} />;
   }
 
   const summary = holdings.data;
   if (!summary || summary.holdings.length === 0) {
-    return (
-      <EmptyState
-        title={t("noHoldingsYet")}
-        description={t("noHoldingsDescription")}
-      />
-    );
+    return <EmptyState title={t("noHoldingsYet")} description={t("noHoldingsDescription")} />;
   }
 
   return (
@@ -67,10 +60,23 @@ export function HoldingsTable({ accountId, asOfDate }: HoldingsTableProps) {
           </button>
         </div>
         <span className="text-xs text-muted-foreground">
-          {t("totalValue")}: {fmtMoney(summary.total_market_value, summary.holdings[0]?.currency)}
+          {t("totalValue")}:{" "}
+          {fmtMoney(
+            summary.total_market_value,
+            summary.base_currency ?? summary.holdings[0]?.currency,
+          )}
         </span>
       </div>
 
+      {summary.holdings.some((h) => h.price_date === null) && (
+        <p role="status">
+          {t("estimatedPrices")} ·{" "}
+          {summary.holdings
+            .filter((h) => h.price_date === null)
+            .map((h) => h.asset_symbol ?? h.asset_id)
+            .join(", ")}
+        </p>
+      )}
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-sm">
           <thead>
@@ -100,10 +106,7 @@ export function HoldingsTable({ accountId, asOfDate }: HoldingsTableProps) {
               const gainLoss = holding.unrealized_gain;
               const isPositive = parseFloat(gainLoss) >= 0;
               return (
-                <tr
-                  key={holding.asset_id}
-                  className="border-b last:border-0 hover:bg-muted/30"
-                >
+                <tr key={holding.asset_id} className="border-b last:border-0 hover:bg-muted/30">
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-2">
                       {isPositive ? (
@@ -132,12 +135,12 @@ export function HoldingsTable({ accountId, asOfDate }: HoldingsTableProps) {
                   <td className="px-3 py-2 text-right font-mono text-xs">
                     {fmtMoney(holding.cost_basis, holding.currency)}
                   </td>
-                  <td className={`px-3 py-2 text-right font-mono text-xs ${gainLossClass(gainLoss)}`}>
+                  <td
+                    className={`px-3 py-2 text-right font-mono text-xs ${gainLossClass(gainLoss)}`}
+                  >
                     {fmtGainLoss(gainLoss, holding.currency)}
                     {holding.unrealized_gain_pct && (
-                      <span className="ml-1">
-                        ({fmtPercent(holding.unrealized_gain_pct, 1)})
-                      </span>
+                      <span className="ml-1">({fmtPercent(holding.unrealized_gain_pct, 1)})</span>
                     )}
                   </td>
                   <td className="px-3 py-2 text-right font-mono text-xs">
@@ -149,9 +152,7 @@ export function HoldingsTable({ accountId, asOfDate }: HoldingsTableProps) {
           </tbody>
           <tfoot>
             <tr className="border-t bg-muted/30 font-medium">
-              <td className="px-3 py-2 text-xs text-muted-foreground">
-                {t("total")}
-              </td>
+              <td className="px-3 py-2 text-xs text-muted-foreground">{t("total")}</td>
               <td className="px-3 py-2 text-right font-mono text-xs">
                 {fmtNumber(
                   summary.holdings.reduce((s, h) => s + parseFloat(h.quantity), 0).toString(),
@@ -159,17 +160,26 @@ export function HoldingsTable({ accountId, asOfDate }: HoldingsTableProps) {
                 )}
               </td>
               <td className="px-3 py-2 text-right font-mono text-xs">
-                {fmtMoney(summary.total_market_value, summary.holdings[0]?.currency)}
+                {fmtMoney(
+                  summary.total_market_value,
+                  summary.base_currency ?? summary.holdings[0]?.currency,
+                )}
               </td>
               <td className="px-3 py-2 text-right font-mono text-xs">
-                {fmtMoney(summary.total_cost_basis, summary.holdings[0]?.currency)}
+                {fmtMoney(
+                  summary.total_cost_basis,
+                  summary.base_currency ?? summary.holdings[0]?.currency,
+                )}
               </td>
-              <td className={`px-3 py-2 text-right font-mono text-xs ${gainLossClass(summary.total_unrealized_gain)}`}>
-                {fmtGainLoss(summary.total_unrealized_gain, summary.holdings[0]?.currency)}
+              <td
+                className={`px-3 py-2 text-right font-mono text-xs ${gainLossClass(summary.total_unrealized_gain)}`}
+              >
+                {fmtGainLoss(
+                  summary.total_unrealized_gain,
+                  summary.base_currency ?? summary.holdings[0]?.currency,
+                )}
               </td>
-              <td className="px-3 py-2 text-right font-mono text-xs">
-                100%
-              </td>
+              <td className="px-3 py-2 text-right font-mono text-xs">100%</td>
             </tr>
           </tfoot>
         </table>
@@ -178,7 +188,8 @@ export function HoldingsTable({ accountId, asOfDate }: HoldingsTableProps) {
       {/* Summary row */}
       <div className="flex gap-4 text-xs text-muted-foreground">
         <span>
-          Cash: {fmtMoney(summary.cash_balance, summary.holdings[0]?.currency)}
+          Cash:{" "}
+          {fmtMoney(summary.cash_balance, summary.base_currency ?? summary.holdings[0]?.currency)}
         </span>
       </div>
     </div>

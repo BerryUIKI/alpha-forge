@@ -97,9 +97,10 @@ function AgentInput({ onSend }: { onSend: (text: string) => void }) {
           }
         }}
         placeholder={t("askTheAgent")}
-        className="flex-1 rounded-lg border border-border bg-muted/50 px-3 py-1.5 text-sm outline-none placeholder:text-muted-foreground/40 focus:border-primary focus:ring-1 focus:ring-primary"
+        className="min-w-0 flex-1 rounded-lg border border-border bg-muted/50 px-3 py-1.5 text-sm outline-none placeholder:text-muted-foreground/40 focus:border-primary focus:ring-1 focus:ring-primary"
       />
       <button
+        aria-label={t("askTheAgent")}
         onClick={handleSend}
         disabled={!input.trim()}
         className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-40"
@@ -113,6 +114,11 @@ function AgentInput({ onSend }: { onSend: (text: string) => void }) {
 // --- Main Component ---
 
 export function AgentPanel() {
+  const id = useActiveWorkspaceId();
+  return <WorkspaceAgentPanel key={id} workspaceId={id} />;
+}
+
+function WorkspaceAgentPanel({ workspaceId }: { workspaceId: string }) {
   const { t } = useLocale();
   const { isReady, initError, listenerError, isStalled } = useAppReady();
   const { isLoading: workspacesLoading, error: workspacesError } = useWorkspaces();
@@ -123,18 +129,21 @@ export function AgentPanel() {
 
   // Loading/error states come from the workspace list query; the active
   // workspace itself comes from the global context (ADR-0008).
-  const workspaceId = useActiveWorkspaceId();
+
   const { status: agentStatus } = useAgentStatus(workspaceId);
   const startTask = useRunAgentTask();
   const cancelTask = useCancelAgentTask();
   const createTask = useCreateAgentTask();
-  const { data: selectedTask } = useAgentTask(selectedTaskId || "");
+  const { data: task } = useAgentTask(selectedTaskId || "");
+  const selectedTask = task?.workspaceId === workspaceId ? task : undefined;
 
   // S1: Real-time event streaming from Rust backend
   const { progressMessages } = useTaskEventStream();
 
   // S1: Fetch persisted task events for selected task (failure reason, completion output)
-  const { data: taskEvents } = useTaskEvents(selectedTaskId || "");
+  const terminal =
+    selectedTask && ["completed", "failed", "cancelled"].includes(selectedTask.status);
+  const { data: taskEvents } = useTaskEvents(terminal ? selectedTask.id : "");
 
   // S1: Derive failure reason and completion output from persisted events
   const failureReason = useMemo(() => {
@@ -276,7 +285,7 @@ export function AgentPanel() {
   }
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       {/* Messages Area */}
       <div className="flex-1 space-y-2 overflow-y-auto p-3">
         {/* Welcome message */}
@@ -335,9 +344,7 @@ export function AgentPanel() {
 
         {/* Task List */}
         <div>
-          <h4 className="mb-2 type-label text-muted-foreground/60">
-            {t("recentTasks")}
-          </h4>
+          <h4 className="mb-2 type-label text-muted-foreground/60">{t("recentTasks")}</h4>
           <AgentTaskList workspaceId={workspaceId} onSelectTask={handleTaskSelect} />
         </div>
 

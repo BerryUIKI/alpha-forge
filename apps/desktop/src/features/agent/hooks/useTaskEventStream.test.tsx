@@ -31,7 +31,7 @@ describe("useTaskEventStream", () => {
       async (event: string, callback: (event: { payload: AgentTaskEvent }) => void) => {
         mocks.listeners.set(event, callback);
         return mocks.unlisten;
-      }
+      },
     );
   });
 
@@ -46,7 +46,7 @@ describe("useTaskEventStream", () => {
   const createEvent = (
     eventType: AgentTaskEvent["eventType"],
     payload: string | null = null,
-    id = "event-1"
+    id = "event-1",
   ): AgentTaskEvent => ({
     id,
     taskId: "task-1",
@@ -75,7 +75,7 @@ describe("useTaskEventStream", () => {
       timestamp: "2026-08-20T00:00:00Z",
     });
     expect(result.current.latestEvent).toEqual(event);
-    expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: AGENT_KEYS.all });
+    expect(queryClient.invalidateQueries).not.toHaveBeenCalled();
   });
 
   it("limits to 20 messages maximum", async () => {
@@ -111,7 +111,9 @@ describe("useTaskEventStream", () => {
 
     expect(result.current.progressMessages).toHaveLength(1);
     expect(result.current.progressMessages[0]?.message).toBe("Task completed.");
-    expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: AGENT_KEYS.all });
+    expect(queryClient.invalidateQueries).toHaveBeenCalledWith({
+      queryKey: AGENT_KEYS.events("task-1"),
+    });
   });
 
   it("invalidates queries on task:failed", async () => {
@@ -128,7 +130,9 @@ describe("useTaskEventStream", () => {
 
     expect(result.current.progressMessages).toHaveLength(1);
     expect(result.current.progressMessages[0]?.message).toBe("Task failed: Error occurred");
-    expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: AGENT_KEYS.all });
+    expect(queryClient.invalidateQueries).toHaveBeenCalledWith({
+      queryKey: AGENT_KEYS.events("task-1"),
+    });
   });
 
   it("clears messages for a specific task", async () => {
@@ -165,7 +169,7 @@ describe("useTaskEventStream", () => {
         return new Promise<typeof mocks.unlisten>((resolve) => {
           resolveUnlisteners.push(resolve);
         });
-      }
+      },
     );
 
     const { unmount } = renderHook(() => useTaskEventStream(), { wrapper });

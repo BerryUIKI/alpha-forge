@@ -217,6 +217,31 @@ mod tests {
         assert_eq!(result.lots_consumed, 1); // lot1 fully consumed
         assert_eq!(result.lots_partially_consumed, 1); // lot2 partially consumed
 
+        let holdings = crate::services::holdings_service::HoldingsService::new(
+            Arc::new(AccountRepository::new(pool.clone())),
+            Arc::new(AssetRepository::new(pool.clone())),
+            Arc::new(
+                crate::database::repositories::asset_repository::QuoteRepository::new(pool.clone()),
+            ),
+            Arc::new(LotRepository::new(pool.clone())),
+            Arc::new(LotDisposalRepository::new(pool.clone())),
+        );
+        for (day, qty, basis) in [(12, 0, 0), (19, 15, 1550), (20, 3, 330), (19, 15, 1550)] {
+            let snapshot = holdings
+                .get_holdings(&account_id, NaiveDate::from_ymd_opt(2026, 8, day).unwrap())
+                .await
+                .unwrap();
+            assert_eq!(snapshot.total_cost_basis, Decimal::from(basis));
+            assert_eq!(
+                snapshot
+                    .holdings
+                    .iter()
+                    .map(|h| h.quantity)
+                    .sum::<Decimal>(),
+                Decimal::from(qty)
+            );
+        }
+
         // Verify lot states
         let lot1_fresh = lot_repo.get(&lot1.id).await.unwrap().unwrap();
         assert!(lot1_fresh.is_closed);

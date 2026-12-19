@@ -118,12 +118,12 @@ export function StatusBar() {
       : t("dbUnhealthy");
 
   return (
-    <div className="flex h-7 shrink-0 items-center justify-between gap-4 border-t border-border bg-background px-4 md:px-6">
+    <div className="flex h-7 shrink-0 items-center justify-between gap-2 border-t border-border bg-background px-2 @lg:px-6">
       {/* Left: backend status */}
-      <div className="flex min-w-0 items-center gap-3" aria-live="polite">
+      <div title={systemLabel} className="flex min-w-0 items-center gap-2" aria-live="polite">
         <div className={`h-1.5 w-1.5 shrink-0 rounded-full ${systemDotClass}`} />
         <span className="truncate text-xs text-muted-foreground">{systemLabel}</span>
-        <span className="text-xs text-muted-foreground/50">·</span>
+        <span className="hidden @lg:inline text-xs text-muted-foreground/50">·</span>
         <div
           className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground"
           title={dbLabel}
@@ -137,12 +137,12 @@ export function StatusBar() {
                   : "text-destructive"
             }`}
           />
-          <span className="truncate">{dbLabel}</span>
+          <span className="sr-only @lg:not-sr-only @lg:truncate">{dbLabel}</span>
         </div>
       </div>
 
       {/* Right: Agent status + connectivity + version */}
-      <div className="flex shrink-0 items-center gap-3">
+      <div className="flex min-w-0 items-center gap-2">
         {/* Agent Status */}
         <div className="flex min-w-0 items-center gap-1.5" title={`Agent: ${agentConfig.label}`}>
           <div
@@ -165,7 +165,7 @@ export function StatusBar() {
           ) : (
             <WifiOff className="h-3 w-3 text-warning" aria-hidden="true" />
           )}
-          <span className="hidden sm:inline">
+          <span className="sr-only @2xl:not-sr-only">
             {isOnline ? t("networkOnline") : t("networkOffline")}
           </span>
         </div>
@@ -174,7 +174,7 @@ export function StatusBar() {
         <div className="h-3 w-px bg-border" />
 
         {/* Version */}
-        <span className="text-xs text-muted-foreground/70">v{APP_VERSION}</span>
+        <span className="hidden @sm:inline text-xs text-muted-foreground/70">v{APP_VERSION}</span>
       </div>
     </div>
   );

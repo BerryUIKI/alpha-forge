@@ -98,6 +98,28 @@ impl AssetRepository {
         row.map(TryInto::try_into).transpose()
     }
 
+    pub async fn by_ids(&self, ids: &[&str]) -> Result<Vec<Asset>, AppError> {
+        let mut result = Vec::new();
+        for chunk in ids.chunks(500) {
+            let mut query =
+                sqlx::QueryBuilder::<sqlx::Sqlite>::new("SELECT * FROM assets WHERE id IN (");
+            let mut values = query.separated(",");
+            for id in chunk {
+                values.push_bind(*id);
+            }
+            query.push(")");
+            for row in query
+                .build_query_as::<AssetRow>()
+                .fetch_all(&self.pool)
+                .await
+                .map_err(|e| AppError::Internal(format!("failed to load assets: {e}")))?
+            {
+                result.push(row.try_into()?);
+            }
+        }
+        Ok(result)
+    }
+
     pub async fn list_active(&self) -> Result<Vec<Asset>, AppError> {
         let rows = sqlx::query_as::<_, AssetRow>(
             "SELECT id, kind, name, display_code, notes, metadata, is_active, quote_mode,
@@ -189,6 +211,53 @@ impl QuoteRepository {
         row.map(TryInto::try_into).transpose()
     }
 
+    pub async fn latest_by_ids(
+        &self,
+        ids: &[&str],
+        date: chrono::NaiveDate,
+    ) -> Result<Vec<Quote>, AppError> {
+        let mut result = Vec::new();
+        for chunk in ids.chunks(500) {
+            let mut query = sqlx::QueryBuilder::<sqlx::Sqlite>::new("SELECT q.* FROM assets a JOIN quotes q ON q.id = (SELECT id FROM quotes WHERE asset_id=a.id AND day<=");
+            query
+                .push_bind(date)
+                .push(" ORDER BY day DESC, created_at DESC, id DESC LIMIT 1) WHERE a.id IN (");
+            let mut values = query.separated(",");
+            for id in chunk {
+                values.push_bind(*id);
+            }
+            query.push(")");
+            for row in query
+                .build_query_as::<QuoteRow>()
+                .fetch_all(&self.pool)
+                .await
+                .map_err(|e| AppError::Internal(format!("failed to load prices: {e}")))?
+            {
+                result.push(row.try_into()?);
+            }
+        }
+        Ok(result)
+    }
+
+    /// Two distinct trading days per active asset. Resolve competing sources
+    /// using the same tie-break as the single-asset as-of lookup.
+    pub async fn active_summaries(&self) -> Result<Vec<Quote>, AppError> {
+        let rows = sqlx::query_as::<_, QuoteRow>(
+            "SELECT q.* FROM assets a JOIN quotes q ON q.rowid IN (
+               SELECT candidate.rowid FROM quotes candidate
+               WHERE candidate.asset_id = a.id
+                 AND candidate.id = (SELECT id FROM quotes same_day
+                    WHERE same_day.asset_id = a.id AND same_day.day = candidate.day
+                    ORDER BY created_at DESC, id DESC LIMIT 1)
+               ORDER BY candidate.day DESC LIMIT 2)
+             WHERE a.is_active = 1 ORDER BY q.asset_id, q.day DESC",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(|e| AppError::Internal(format!("failed to load quote summaries: {e}")))?;
+        rows.into_iter().map(TryInto::try_into).collect()
+    }
+
     pub async fn list_for_asset(&self, asset_id: &str) -> Result<Vec<Quote>, AppError> {
         let rows = sqlx::query_as::<_, QuoteRow>(
             "SELECT id, asset_id, day, source, open, high, low, close, adjclose, volume,
@@ -212,7 +281,7 @@ impl QuoteRepository {
         let row = sqlx::query_as::<_, QuoteRow>(
             "SELECT id, asset_id, day, source, open, high, low, close, adjclose, volume,
                     currency, notes, created_at, timestamp
-             FROM quotes WHERE asset_id = ? AND day <= ? ORDER BY day DESC, created_at DESC LIMIT 1",
+             FROM quotes WHERE asset_id = ? AND day <= ? ORDER BY day DESC, created_at DESC, id DESC LIMIT 1",
         )
         .bind(asset_id)
         .bind(as_of_date.to_string())

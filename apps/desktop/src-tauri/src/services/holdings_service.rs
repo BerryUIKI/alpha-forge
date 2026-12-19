@@ -42,6 +42,62 @@ impl HoldingsService {
         }
     }
 
+    async fn cash_through(
+        &self,
+        id: &str,
+        currency: &str,
+        date: NaiveDate,
+    ) -> Result<(Decimal, Decimal, Decimal, Decimal), AppError> {
+        use crate::database::repositories::financial_support::{
+            parse_decimal, parse_optional_decimal,
+        };
+        let mut cash = Decimal::ZERO;
+        let mut contributed = Decimal::ZERO;
+        let mut incoming = Decimal::ZERO;
+        let mut outgoing = Decimal::ZERO;
+        for entry in self.account_repo.posted_cash(id, date).await? {
+            let kind = entry.activity_type.as_str();
+            let external = matches!(
+                kind,
+                "DEPOSIT" | "WITHDRAWAL" | "TRANSFER_IN" | "TRANSFER_OUT"
+            );
+            let Some(raw) = entry.amount else {
+                if external {
+                    return Err(AppError::Validation("Missing cash flow amount".into()));
+                }
+                continue;
+            };
+            let mut amount = parse_decimal(&raw, "amount")?;
+            if !entry.currency.eq_ignore_ascii_case(currency) {
+                let rate = match parse_optional_decimal(entry.fx_rate, "fx_rate")? {
+                    Some(rate) if rate > Decimal::ZERO => rate,
+                    _ => {
+                        self.get_fx_rate(&entry.currency, currency, entry.activity_date)
+                            .await?
+                    }
+                };
+                amount *= rate;
+            }
+            let signed = match kind {
+                "WITHDRAWAL" | "TRANSFER_OUT" | "BUY" | "FEE" | "TAX" => -amount.abs(),
+                "DEPOSIT" | "TRANSFER_IN" | "SELL" => amount.abs(),
+                _ => amount,
+            };
+            cash += signed;
+            if external {
+                contributed += signed;
+            }
+            if external && entry.activity_date == date {
+                if signed > Decimal::ZERO {
+                    incoming += signed;
+                } else {
+                    outgoing -= signed;
+                }
+            }
+        }
+        Ok((cash, incoming, outgoing, contributed))
+    }
+
     /// Compute current holdings for a single account as of `date`.
     pub async fn get_holdings(
         &self,
@@ -55,88 +111,125 @@ impl HoldingsService {
             .ok_or_else(|| AppError::NotFound(format!("account {account_id} not found")))?;
 
         let account_currency = &account.currency;
-        let lots = self.lot_repo.list_open_by_account(account_id).await?;
-
-        // Group lots by asset_id, fetching disposals once.
-        let disposals = self.disposal_repo.list_by_account(account_id).await?;
-        let mut realized_by_asset: HashMap<String, Decimal> = HashMap::new();
-        for d in &disposals {
-            *realized_by_asset.entry(d.asset_id.clone()).or_default() += d.realized_pnl;
-        }
-
-        // Collect unique asset IDs
-        let mut asset_ids: Vec<&str> = lots.iter().map(|l| l.asset_id.as_str()).collect();
-        asset_ids.sort_unstable();
-        asset_ids.dedup();
-
-        // Fetch assets and latest quotes
-        let mut asset_map = HashMap::new();
-        let mut quote_map = HashMap::new();
-        for asset_id in &asset_ids {
-            if let Some(asset) = self.asset_repo.get(asset_id).await? {
-                let quote = self
-                    .quote_repo
-                    .get_latest_quote_as_of(asset_id, &as_of_date)
-                    .await
-                    .ok()
-                    .flatten();
-                asset_map.insert(asset_id.to_string(), asset);
-                quote_map.insert(asset_id.to_string(), quote);
+        let lots = self.lot_repo.opened_by(account_id, as_of_date).await?;
+        let mut realized_by_asset = HashMap::<String, Decimal>::new();
+        let mut realized_base = HashMap::<String, Decimal>::new();
+        let mut future = HashMap::<String, (Decimal, Decimal)>::new();
+        for d in self.disposal_repo.list_by_account(account_id).await? {
+            if d.disposal_date > as_of_date {
+                // Undo later FIFO reductions on the read model only.
+                let adjustment = future.entry(d.lot_id).or_default();
+                adjustment.0 += d.quantity;
+                adjustment.1 += d.cost_basis;
+            } else {
+                *realized_by_asset.entry(d.asset_id.clone()).or_default() += d.realized_pnl;
+                let gain = if &d.currency == account_currency {
+                    d.realized_pnl
+                } else if &d.base_currency == account_currency && d.fx_rate_to_base > Decimal::ZERO
+                {
+                    d.realized_pnl_base
+                } else {
+                    d.realized_pnl
+                        * self
+                            .get_fx_rate(&d.currency, account_currency, d.disposal_date)
+                            .await?
+                };
+                *realized_base.entry(d.asset_id).or_default() += gain;
             }
         }
-
-        // Build holdings
-        let mut cash_balance = Decimal::ZERO;
+        let mut grouped = std::collections::BTreeMap::new();
+        for mut lot in lots {
+            if let Some((quantity, basis)) = future.get(&lot.id) {
+                lot.remaining_quantity += *quantity;
+                lot.remaining_cost_basis += *basis;
+            }
+            if !lot.remaining_quantity.is_zero() {
+                grouped
+                    .entry(lot.asset_id.clone())
+                    .or_insert_with(Vec::new)
+                    .push(lot);
+            }
+        }
+        let ids: Vec<_> = grouped.keys().map(String::as_str).collect();
+        let assets = self.asset_repo.by_ids(&ids).await?;
+        let quote_map: HashMap<_, _> = self
+            .quote_repo
+            .latest_by_ids(&ids, as_of_date)
+            .await?
+            .into_iter()
+            .map(|q| (q.asset_id.clone(), q))
+            .collect();
+        let (mut cash_balance, daily_inflow, daily_outflow, contributed) = self
+            .cash_through(account_id, account_currency, as_of_date)
+            .await?;
+        if assets.len() != ids.len() {
+            return Err(AppError::Validation("Missing held asset".into()));
+        }
         let mut holdings = Vec::new();
-
-        for asset_id in &asset_ids {
-            let asset = match asset_map.get(*asset_id) {
-                Some(a) => a,
-                None => continue,
+        let mut rates = HashMap::new();
+        for asset in assets {
+            let asset_id = &asset.id;
+            let Some(asset_lots) = grouped.get(asset_id) else {
+                continue;
             };
-
-            let asset_lots: Vec<_> = lots.iter().filter(|l| l.asset_id == **asset_id).collect();
-
             let total_quantity: Decimal = asset_lots.iter().map(|l| l.remaining_quantity).sum();
             if total_quantity.is_zero() {
                 continue;
             }
 
+            let quote_currency = &asset.quote_ccy;
+            let fx_rate = if quote_currency == account_currency {
+                Decimal::ONE
+            } else if let Some(rate) = rates.get(quote_currency) {
+                *rate
+            } else {
+                let rate = self
+                    .get_fx_rate(quote_currency, account_currency, as_of_date)
+                    .await?;
+                rates.insert(quote_currency.clone(), rate);
+                rate
+            };
+
             // Cash accounts: the quantity IS the cash balance
             if asset.kind == AssetKind::Investment && asset.quote_mode.to_string() == "MANUAL"
                 || asset.kind == AssetKind::Other
             {
-                cash_balance += total_quantity;
+                cash_balance += total_quantity * fx_rate;
                 continue;
             }
 
             // Total cost basis = sum of remaining_cost_basis across open lots
             let cost_basis: Decimal = asset_lots.iter().map(|l| l.remaining_cost_basis).sum();
-            let cost_basis_base: Decimal = asset_lots
-                .iter()
-                .map(|l| l.remaining_cost_basis * l.fx_rate_to_base)
-                .sum();
-
-            let quote_currency = &asset.quote_ccy;
-            let fx_rate = if quote_currency == account_currency {
-                Decimal::ONE
-            } else {
-                self.get_fx_rate(quote_currency, account_currency, as_of_date)
-                    .await
-            };
+            let mut cost_basis_base = Decimal::ZERO;
+            for lot in asset_lots {
+                let rate = if quote_currency == account_currency {
+                    Decimal::ONE
+                } else if let Some(rate) = lot.fx_rate_to_account.filter(|r| {
+                    *r > Decimal::ZERO && lot.account_currency.as_ref() == Some(account_currency)
+                }) {
+                    rate
+                } else if &lot.base_currency == account_currency
+                    && lot.currency == *quote_currency
+                    && lot.fx_rate_to_base > Decimal::ZERO
+                {
+                    lot.fx_rate_to_base
+                } else {
+                    self.get_fx_rate(quote_currency, account_currency, lot.open_date)
+                        .await?
+                };
+                cost_basis_base += lot.remaining_cost_basis * rate;
+            }
 
             // Market value from latest quote
-            let (market_value, market_value_base) = if let Some(price) = quote_map
-                .get(*asset_id)
-                .and_then(|q| q.as_ref().map(|q| q.close))
-            {
-                let mv = total_quantity * price;
-                let mv_base = mv * fx_rate;
-                (mv, mv_base)
-            } else {
-                // No quote — use cost basis as fallback
-                (cost_basis, cost_basis_base)
-            };
+            let (market_value, market_value_base) =
+                if let Some(price) = quote_map.get(asset_id).map(|q| q.close) {
+                    let mv = total_quantity * price;
+                    let mv_base = mv * fx_rate;
+                    (mv, mv_base)
+                } else {
+                    // No quote — use cost basis as fallback
+                    (cost_basis, cost_basis_base)
+                };
 
             let unrealized_gain = market_value - cost_basis;
             let unrealized_gain_base = market_value_base - cost_basis_base;
@@ -146,11 +239,8 @@ impl HoldingsService {
                 None
             };
 
-            let realized_gain = realized_by_asset
-                .get(*asset_id)
-                .copied()
-                .unwrap_or_default();
-            let realized_gain_base = realized_gain; // simplified: same currency for now
+            let realized_gain = realized_by_asset.get(asset_id).copied().unwrap_or_default();
+            let realized_gain_base = realized_base.get(asset_id).copied().unwrap_or_default();
             let total_gain = unrealized_gain + realized_gain;
             let total_gain_pct = if !cost_basis.is_zero() {
                 Some((total_gain * Decimal::ONE_HUNDRED) / cost_basis)
@@ -159,12 +249,13 @@ impl HoldingsService {
             };
 
             holdings.push(Holding {
+                price_date: quote_map.get(asset_id).map(|q| q.day),
                 account_id: account_id.to_string(),
                 asset_id: asset_id.to_string(),
                 asset_name: asset.name.clone(),
                 asset_symbol: asset.display_code.clone(),
                 asset_kind: asset.kind,
-                currency: account_currency.clone(),
+                currency: quote_currency.clone(),
                 quantity: total_quantity,
                 cost_basis,
                 market_value,
@@ -184,41 +275,35 @@ impl HoldingsService {
         }
 
         // Compute weights
-        let total_market_value: Decimal = holdings.iter().map(|h| h.market_value).sum();
+        holdings.sort_by(|a, b| a.asset_id.cmp(&b.asset_id));
         let total_market_value_base: Decimal = holdings.iter().map(|h| h.market_value_base).sum();
         for h in &mut holdings {
-            h.weight_pct = if !total_market_value.is_zero() {
-                (h.market_value * Decimal::ONE_HUNDRED) / total_market_value
-            } else {
-                Decimal::ZERO
-            };
+            if !total_market_value_base.is_zero() {
+                h.weight_pct = h.market_value_base * Decimal::ONE_HUNDRED / total_market_value_base;
+            }
         }
-
-        let total_cost_basis: Decimal = holdings.iter().map(|h| h.cost_basis).sum();
-        let total_unrealized_gain: Decimal = holdings.iter().map(|h| h.unrealized_gain).sum();
-        let total_realized_gain: Decimal = holdings.iter().map(|h| h.realized_gain).sum();
         let total_cost_basis_base: Decimal = holdings.iter().map(|h| h.cost_basis_base).sum();
-        let total_unrealized_gain_base: Decimal =
-            holdings.iter().map(|h| h.unrealized_gain_base).sum();
-        let total_realized_gain_base: Decimal = holdings.iter().map(|h| h.realized_gain_base).sum();
-
-        // Cash is all open lots where the asset is a cash-like entry
-        // (already handled above via the cash_balance accumulator)
+        let total_unrealized_gain_base = total_market_value_base - total_cost_basis_base;
+        let total_realized_gain_base: Decimal = realized_base.values().copied().sum();
 
         Ok(HoldingsSummary {
+            contributed,
+            daily_inflow,
+            daily_outflow,
             account_id: account_id.to_string(),
             as_of_date,
-            total_market_value,
-            total_cost_basis,
-            total_unrealized_gain,
-            total_realized_gain,
+            base_currency: account_currency.clone(),
+            total_market_value: total_market_value_base,
+            total_cost_basis: total_cost_basis_base,
+            total_unrealized_gain: total_unrealized_gain_base,
+            total_realized_gain: total_realized_gain_base,
             total_market_value_base,
             total_cost_basis_base,
             total_unrealized_gain_base,
             total_realized_gain_base,
             holdings,
             cash_balance,
-            cash_balance_base: cash_balance, // simplified
+            cash_balance_base: cash_balance,
         })
     }
 
@@ -233,12 +318,7 @@ impl HoldingsService {
             if account.is_archived {
                 continue;
             }
-            match self.get_holdings(&account.id, as_of_date).await {
-                Ok(summary) => results.push(summary),
-                Err(e) => {
-                    tracing::warn!("skipping holdings for account {}: {}", account.id, e);
-                }
-            }
+            results.push(self.get_holdings(&account.id, as_of_date).await?);
         }
         Ok(results)
     }
@@ -248,48 +328,40 @@ impl HoldingsService {
     /// 1. If currencies match, returns 1.0.
     /// 2. Searches `assets` table for canonical `FX:{from_ccy}/{to_ccy}`. If found, gets the quote for `as_of_date` (or closest prior day).
     /// 3. If inverted pair `FX:{to_ccy}/{from_ccy}` is found, returns `1.0 / quote.close`.
-    /// 4. Fallback to 1.0 if not found in quotes.
+    /// 4. Missing or invalid cross rates cannot be treated as parity.
     pub async fn get_fx_rate(
         &self,
         from_ccy: &str,
         to_ccy: &str,
         as_of_date: NaiveDate,
-    ) -> Decimal {
-        if from_ccy.eq_ignore_ascii_case(to_ccy) {
-            return Decimal::ONE;
+    ) -> Result<Decimal, AppError> {
+        let from = from_ccy.trim().to_uppercase();
+        let to = to_ccy.trim().to_uppercase();
+        if from == to {
+            return Ok(Decimal::ONE);
         }
-
-        let from_upper = from_ccy.trim().to_uppercase();
-        let to_upper = to_ccy.trim().to_uppercase();
-
-        // 1. Direct pair: FX:EUR/USD
-        let direct_key = format!("FX:{}/{}", from_upper, to_upper);
-        if let Ok(Some(asset)) = self.asset_repo.find_by_instrument_key(&direct_key).await {
-            if let Ok(Some(quote)) = self
-                .quote_repo
-                .get_latest_quote_as_of(&asset.id, &as_of_date)
-                .await
-            {
-                if !quote.close.is_zero() {
-                    return quote.close;
+        for (key, inverse) in [
+            (format!("FX:{from}/{to}"), false),
+            (format!("FX:{to}/{from}"), true),
+        ] {
+            if let Some(asset) = self.asset_repo.find_by_instrument_key(&key).await? {
+                if let Some(q) = self
+                    .quote_repo
+                    .get_latest_quote_as_of(&asset.id, &as_of_date)
+                    .await?
+                {
+                    if q.close > Decimal::ZERO {
+                        return Ok(if inverse {
+                            Decimal::ONE / q.close
+                        } else {
+                            q.close
+                        });
+                    }
                 }
             }
         }
-
-        // 2. Inverted pair: FX:USD/EUR (1 / rate)
-        let inv_key = format!("FX:{}/{}", to_upper, from_upper);
-        if let Ok(Some(asset)) = self.asset_repo.find_by_instrument_key(&inv_key).await {
-            if let Ok(Some(quote)) = self
-                .quote_repo
-                .get_latest_quote_as_of(&asset.id, &as_of_date)
-                .await
-            {
-                if !quote.close.is_zero() {
-                    return Decimal::ONE / quote.close;
-                }
-            }
-        }
-
-        Decimal::ONE
+        Err(AppError::Validation(format!(
+            "Missing exchange rate for {from}/{to} on {as_of_date}"
+        )))
     }
 }

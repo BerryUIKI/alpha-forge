@@ -23,9 +23,15 @@ export function useTaskEventStream() {
     const handleEvent = (eventName: string) => (event: { payload: AgentTaskEvent }) => {
       if (!isMounted) return;
       const data = event.payload;
-      
+
+      const taskId = data.taskId || (data as unknown as { task_id?: string }).task_id;
+      if (!taskId) return;
       setLatestEvent(data);
-      queryClient.invalidateQueries({ queryKey: AGENT_KEYS.all });
+      if (eventName !== "task:progress") {
+        void queryClient.invalidateQueries({ queryKey: ["agent", "tasks"] });
+        void queryClient.invalidateQueries({ queryKey: AGENT_KEYS.task(taskId) });
+        void queryClient.invalidateQueries({ queryKey: AGENT_KEYS.events(taskId) });
+      }
 
       setProgressMessages((prev) => {
         let message = "";
@@ -41,9 +47,12 @@ export function useTaskEventStream() {
 
         const newMsg: ProgressMessage = {
           id: data.id,
-          taskId: data.taskId || (data as unknown as { task_id?: string }).task_id || "",
+          taskId,
           message,
-          timestamp: data.createdAt || (data as unknown as { created_at?: string }).created_at || new Date().toISOString(),
+          timestamp:
+            data.createdAt ||
+            (data as unknown as { created_at?: string }).created_at ||
+            new Date().toISOString(),
         };
 
         const updated = [...prev, newMsg];
@@ -54,11 +63,11 @@ export function useTaskEventStream() {
     const setupListeners = async () => {
       try {
         const events = ["task:progress", "task:completed", "task:failed", "task:cancelled"];
-        const promises = events.map((eventName) => 
-          listen<AgentTaskEvent>(eventName, handleEvent(eventName))
+        const promises = events.map((eventName) =>
+          listen<AgentTaskEvent>(eventName, handleEvent(eventName)),
         );
         const resolvedUnlisteners = await Promise.all(promises);
-        
+
         if (!isMounted) {
           resolvedUnlisteners.forEach((unlisten) => unlisten());
         } else {

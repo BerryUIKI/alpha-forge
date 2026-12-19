@@ -1,7 +1,7 @@
 # AlphaForge Next Steps
 
-**Updated:** 2026-12-13
-**Active milestone:** None — M11 is complete and no successor milestone has been approved
+**Updated:** 2026-12-20
+**Active milestone:** [M12 review remediation](milestones/M12_REVIEW.md) · [#305](https://github.com/BerryUIKI/alpha-forge/issues/305)
 **Last completed milestone plan:** [M11 Execution Plan](milestones/M11_PORTFOLIO_RELEASE_EXECUTION_PLAN.md)
 
 Program status is governed by the [Milestone Roadmap](MILESTONE_ROADMAP.md). The [Delivery Playbook](milestones/DELIVERY_PLAYBOOK.md) defines execution and evidence rules. The older [Sequential Task Breakdown](milestones/SEQUENTIAL_TASK_BREAKDOWN.md) is retained as M8-M10 delivery history and is not the active queue.
@@ -37,7 +37,7 @@ The baseline was reviewed at `origin/dev` commit `9e21553`. `dev` was retired on
 
 ## Active sequence
 
-There is no active milestone. The M11 sequence below is closed and kept for reference; the work merged after it belongs to no milestone and is listed separately.
+Verify the M12 changes against the fixtures and platform matrix in the review record. Keep platform acceptance open until both packaged applications have been exercised. M11 and the following unnumbered work remain historical references.
 
 ### Delivered after M11 (not part of any milestone)
 

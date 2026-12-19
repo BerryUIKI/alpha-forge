@@ -89,7 +89,7 @@ const VoidResponseSchema = z.union([z.null(), z.undefined()]);
 export async function createResearchProject(
   workspaceId: string,
   title: string,
-  description?: string
+  description?: string,
 ): Promise<ResearchProject> {
   const response: unknown = await invoke("create_research_project", {
     workspaceId,
@@ -128,7 +128,7 @@ export async function deleteResearchProject(id: string): Promise<void> {
 export async function createResearchDocument(
   projectId: string,
   title: string,
-  content?: string
+  content?: string,
 ): Promise<ResearchDocument> {
   const response: unknown = await invoke("create_research_document", {
     projectId,
@@ -163,7 +163,7 @@ export async function importResearchPdf(projectId: string): Promise<ResearchDocu
 
 export async function importResearchWebPage(
   projectId: string,
-  url: string
+  url: string,
 ): Promise<ResearchDocument> {
   const response: unknown = await invoke("import_research_web_page", { projectId, url });
   return ResearchDocumentSchema.parse(response);
@@ -171,7 +171,7 @@ export async function importResearchWebPage(
 
 export async function searchResearchDocument(
   id: string,
-  query: string
+  query: string,
 ): Promise<ResearchSearchMatch[]> {
   const response: unknown = await invoke("search_research_document", { id, query });
   return z.array(ResearchSearchMatchSchema).parse(response);
@@ -179,7 +179,7 @@ export async function searchResearchDocument(
 
 export async function semanticSearchResearchDocument(
   id: string,
-  query: string
+  query: string,
 ): Promise<ResearchSearchMatch[]> {
   const response: unknown = await invoke("semantic_search_research_document", { id, query });
   return z.array(ResearchSearchMatchSchema).parse(response);
@@ -189,7 +189,7 @@ export async function semanticSearchResearchDocument(
 export async function createResearchSource(
   documentId: string,
   url?: string,
-  title?: string
+  title?: string,
 ): Promise<ResearchSource> {
   const response: unknown = await invoke("create_research_source", {
     documentId,
@@ -207,7 +207,7 @@ export async function listResearchSources(documentId: string): Promise<ResearchS
 // Note commands
 export async function createResearchNote(
   documentId: string,
-  content: string
+  content: string,
 ): Promise<ResearchNote> {
   const response: unknown = await invoke("create_research_note", { documentId, content });
   return ResearchNoteSchema.parse(response);
@@ -228,7 +228,7 @@ export async function createResearchReport(
   projectId: string,
   title: string,
   content: string,
-  reportType: ReportType = "analysis"
+  reportType: ReportType = "analysis",
 ): Promise<ResearchReport> {
   const response: unknown = await invoke("create_research_report", {
     projectId,
@@ -273,13 +273,37 @@ export const SecFilingSchema = z
   .strict();
 export type SecFiling = z.infer<typeof SecFilingSchema>;
 
-export async function fetchSecCompanyFilings(
-  ticker: string,
-  limit?: number
-): Promise<SecFiling[]> {
+export async function fetchSecCompanyFilings(ticker: string, limit?: number): Promise<SecFiling[]> {
   const response: unknown = await invoke("fetch_sec_company_filings", {
     ticker,
     limit: limit ?? 10,
   });
   return z.array(SecFilingSchema).parse(response);
+}
+
+const sectionSchema = z.enum([
+  "projects",
+  "documents",
+  "reports",
+  "theses",
+  "knowledge",
+  "artifacts",
+]);
+export type SearchSectionId = z.infer<typeof sectionSchema>;
+const workspaceResults = z.object({
+  hits: z
+    .array(
+      z.object({
+        section: sectionSchema,
+        id: z.string().min(1),
+        title: z.string(),
+        subtitle: z.string().nullable(),
+        matches: z.number().int().positive(),
+      }),
+    )
+    .max(120),
+  failed: z.array(sectionSchema).max(6),
+});
+export async function searchWorkspace(workspaceId: string, query: string) {
+  return workspaceResults.parse(await invoke("search_workspace", { workspaceId, query }));
 }

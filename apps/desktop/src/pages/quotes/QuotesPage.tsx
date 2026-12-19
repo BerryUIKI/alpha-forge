@@ -1,3 +1,4 @@
+import { dailySeries } from "./dailySeries";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -23,6 +24,7 @@ import {
   CartesianGrid,
 } from "recharts";
 import {
+  useQuoteSummaries,
   useListActiveAssets,
   useListQuotesForAsset,
   useRefreshAllActiveQuotes,
@@ -42,21 +44,21 @@ function AssetQuoteCard({
   asset,
   isSelected,
   onSelect,
+  quotes,
+  isLoading,
+  linkedCount,
+  failedAt,
 }: {
   asset: Asset;
   isSelected: boolean;
   onSelect: () => void;
+  quotes: Quote[];
+  isLoading: boolean;
+  linkedCount: number;
+  failedAt: number;
 }) {
   const { t } = useLocale();
-  const workspaceId = useActiveWorkspaceId();
-  const { data: quotes = [], isLoading } = useListQuotesForAsset(asset.id);
-  const { data: theses = [] } = useTheses(workspaceId);
   const refreshQuote = useRefreshAssetQuote();
-
-  const linkedTheses = theses.filter(
-    (thesis) => thesis.portfolioAssetId === asset.id,
-  );
-
   const latestQuote: Quote | undefined = quotes[0];
   const previousQuote: Quote | undefined = quotes[1];
 
@@ -79,18 +81,24 @@ function AssetQuoteCard({
 
   return (
     <div
-      onClick={onSelect}
       className={cn(
-        "cursor-pointer rounded-panel border p-4 transition-colors",
+        "relative rounded-panel border p-4 transition-colors",
         isSelected
           ? "border-border bg-muted shadow-[inset_2px_0_0_0_var(--primary)]"
           : "border-border bg-card hover:bg-accent",
       )}
     >
+      <button
+        type="button"
+        className="absolute inset-0 rounded-panel focus-visible:ring-2 focus-visible:ring-primary"
+        aria-pressed={isSelected}
+        onClick={onSelect}
+        aria-label={asset.display_code || asset.name || asset.id}
+      />
       <div className="flex items-start justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-base font-bold tracking-tight">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="break-all font-mono text-base font-bold tracking-tight">
               {asset.display_code || asset.instrument_symbol || "—"}
             </span>
             <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase text-muted-foreground">
@@ -107,15 +115,14 @@ function AssetQuoteCard({
           onClick={handleSingleRefresh}
           disabled={refreshQuote.isPending}
           title={t("refreshSingleQuote")}
-          className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
+          aria-label={t("refreshSingleQuote") + " " + (asset.display_code ?? asset.id)}
+          className="relative rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
         >
-          <RefreshCw
-            className={cn("h-3.5 w-3.5", refreshQuote.isPending && "animate-spin")}
-          />
+          <RefreshCw className={cn("h-3.5 w-3.5", refreshQuote.isPending && "animate-spin")} />
         </button>
       </div>
 
-      <div className="mt-4 flex items-baseline justify-between">
+      <div className="mt-4 flex flex-wrap items-baseline justify-between">
         <div>
           {isLoading ? (
             <div className="h-6 w-20 animate-pulse rounded bg-muted" />
@@ -129,9 +136,7 @@ function AssetQuoteCard({
               </span>
             </div>
           ) : (
-            <span className="text-xs text-muted-foreground">
-              {t("noQuotesYet")}
-            </span>
+            <span className="text-xs text-muted-foreground">{t("noQuotesYet")}</span>
           )}
         </div>
 
@@ -152,6 +157,8 @@ function AssetQuoteCard({
         )}
       </div>
 
+      {((refreshQuote.isError && refreshQuote.submittedAt >= failedAt) ||
+        failedAt > refreshQuote.submittedAt) && <p role="alert">{t("quotesFailed")}</p>}
       {/* Footer tags */}
       <div className="mt-3 flex items-center justify-between border-t border-border/40 pt-2.5 text-[11px] text-muted-foreground">
         <span className="flex items-center gap-1">
@@ -159,11 +166,11 @@ function AssetQuoteCard({
           {latestQuote ? latestQuote.day : "—"}
         </span>
 
-        {linkedTheses.length > 0 && (
+        {linkedCount > 0 && (
           <span className="flex items-center gap-1 text-primary">
             <Layers className="h-3 w-3" />
             <span>
-              {linkedTheses.length} {t("thesisFeature")}
+              {linkedCount} {t("thesisFeature")}
             </span>
           </span>
         )}
@@ -178,6 +185,7 @@ function AssetQuoteCard({
 function AssetQuoteHistory({ asset }: { asset: Asset }) {
   const { t } = useLocale();
   const { data: quotes = [], isLoading, error } = useListQuotesForAsset(asset.id);
+  const [limit, setLimit] = useState(100);
   const [activeTab, setActiveTab] = useState<"chart" | "table">("chart");
   const [timeframe, setTimeframe] = useState<"1W" | "1M" | "3M" | "1Y" | "ALL">("1M");
   const [chartMode, setChartMode] = useState<"area" | "ohlc">("area");
@@ -192,23 +200,16 @@ function AssetQuoteHistory({ asset }: { asset: Asset }) {
   }
 
   if (error) {
-    return (
-      <ErrorState
-        title={t("unknownError")}
-        message={error.message}
-      />
-    );
+    return <ErrorState title={t("unknownError")} message={error.message} />;
   }
 
-  // Quotes are typically returned latest first. Sort chronologically for charts.
-  const chronologicalQuotes = [...quotes].sort(
-    (a, b) => new Date(a.day).getTime() - new Date(b.day).getTime(),
-  );
-
+  const chronologicalQuotes = dailySeries(quotes);
   // Filter based on selected timeframe
   const filteredChronological = (() => {
     if (timeframe === "ALL" || chronologicalQuotes.length === 0) return chronologicalQuotes;
-    const latestDate = new Date(chronologicalQuotes[chronologicalQuotes.length - 1]?.day || Date.now());
+    const latestDate = new Date(
+      chronologicalQuotes[chronologicalQuotes.length - 1]?.quote.day || Date.now(),
+    );
     let daysToKeep = 30;
     if (timeframe === "1W") daysToKeep = 7;
     else if (timeframe === "1M") daysToKeep = 30;
@@ -216,20 +217,13 @@ function AssetQuoteHistory({ asset }: { asset: Asset }) {
     else if (timeframe === "1Y") daysToKeep = 365;
 
     const cutoff = new Date(latestDate.getTime() - daysToKeep * 24 * 60 * 60 * 1000);
-    const sliced = chronologicalQuotes.filter((q) => new Date(q.day) >= cutoff);
+    const sliced = chronologicalQuotes.filter((q) => new Date(q.quote.day) >= cutoff);
     return sliced.length > 0 ? sliced : chronologicalQuotes;
   })();
 
   // Calculate 20-day Simple Moving Average (SMA 20)
-  const chartData = filteredChronological.map((q, idx, arr) => {
+  const chartData = filteredChronological.map(({ quote: q, sma20 }) => {
     const close = parseFloat(q.close);
-    const windowStart = Math.max(0, idx - 19);
-    const windowSlice = arr.slice(windowStart, idx + 1);
-    const sma20 =
-      windowSlice.length >= 3
-        ? windowSlice.reduce((sum, item) => sum + parseFloat(item.close), 0) / windowSlice.length
-        : null;
-
     return {
       day: q.day,
       close,
@@ -267,14 +261,17 @@ function AssetQuoteHistory({ asset }: { asset: Asset }) {
           {periodHigh !== null && periodLow !== null && (
             <div className="hidden items-center gap-2 sm:flex">
               <span className="rounded bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
-                {t("highestInPeriod")}: <strong className="font-mono text-foreground">{periodHigh.toFixed(2)}</strong>
+                {t("highestInPeriod")}:{" "}
+                <strong className="font-mono text-foreground">{periodHigh.toFixed(2)}</strong>
               </span>
               <span className="rounded bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
-                {t("lowestInPeriod")}: <strong className="font-mono text-foreground">{periodLow.toFixed(2)}</strong>
+                {t("lowestInPeriod")}:{" "}
+                <strong className="font-mono text-foreground">{periodLow.toFixed(2)}</strong>
               </span>
               {periodAvg !== null && (
                 <span className="rounded bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
-                  {t("averageClose")}: <strong className="font-mono text-foreground">{periodAvg.toFixed(2)}</strong>
+                  {t("averageClose")}:{" "}
+                  <strong className="font-mono text-foreground">{periodAvg.toFixed(2)}</strong>
                 </span>
               )}
             </div>
@@ -313,9 +310,7 @@ function AssetQuoteHistory({ asset }: { asset: Asset }) {
       </div>
 
       {quotes.length === 0 ? (
-        <p className="py-8 text-center text-xs text-muted-foreground">
-          {t("noQuotesYet")}
-        </p>
+        <p className="py-8 text-center text-xs text-muted-foreground">{t("noQuotesYet")}</p>
       ) : activeTab === "chart" ? (
         /* Visual Chart View */
         <div className="space-y-4">
@@ -335,7 +330,15 @@ function AssetQuoteHistory({ asset }: { asset: Asset }) {
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  {tf === "1W" ? t("timeframe1W") : tf === "1M" ? t("timeframe1M") : tf === "3M" ? t("timeframe3M") : tf === "1Y" ? t("timeframe1Y") : t("timeframeAll")}
+                  {tf === "1W"
+                    ? t("timeframe1W")
+                    : tf === "1M"
+                      ? t("timeframe1M")
+                      : tf === "3M"
+                        ? t("timeframe3M")
+                        : tf === "1Y"
+                          ? t("timeframe1Y")
+                          : t("timeframeAll")}
                 </button>
               ))}
             </div>
@@ -361,7 +364,9 @@ function AssetQuoteHistory({ asset }: { asset: Asset }) {
                   onClick={() => setChartMode("area")}
                   className={cn(
                     "px-2 py-0.5 rounded font-medium transition-colors",
-                    chartMode === "area" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
+                    chartMode === "area"
+                      ? "bg-background text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   {t("chartModeArea")}
@@ -371,7 +376,9 @@ function AssetQuoteHistory({ asset }: { asset: Asset }) {
                   onClick={() => setChartMode("ohlc")}
                   className={cn(
                     "px-2 py-0.5 rounded font-medium transition-colors",
-                    chartMode === "ohlc" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
+                    chartMode === "ohlc"
+                      ? "bg-background text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   {t("chartModeOhlc")}
@@ -413,7 +420,12 @@ function AssetQuoteHistory({ asset }: { asset: Asset }) {
                         <div className="font-semibold text-foreground">{String(label)}</div>
                         <div className="mt-1 flex items-center justify-between gap-4">
                           <span className="text-muted-foreground">{t("closePrice")}:</span>
-                          <span className={cn("font-mono font-bold", isUp ? "text-market-positive" : "text-market-negative")}>
+                          <span
+                            className={cn(
+                              "font-mono font-bold",
+                              isUp ? "text-market-positive" : "text-market-negative",
+                            )}
+                          >
                             {item.close.toFixed(2)} {item.currency}
                           </span>
                         </div>
@@ -485,7 +497,7 @@ function AssetQuoteHistory({ asset }: { asset: Asset }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-border/30">
-              {quotes.map((q) => (
+              {quotes.slice(0, limit).map((q) => (
                 <tr key={q.id} className="hover:bg-muted/30">
                   <td className="py-2.5 font-mono">{q.day}</td>
                   <td className="py-2.5 font-mono font-bold">
@@ -511,6 +523,9 @@ function AssetQuoteHistory({ asset }: { asset: Asset }) {
               ))}
             </tbody>
           </table>
+          {quotes.length > limit && (
+            <button onClick={() => setLimit(limit + 100)}>{t("quotesMore")}</button>
+          )}
         </div>
       )}
     </div>
@@ -523,23 +538,24 @@ function AssetQuoteHistory({ asset }: { asset: Asset }) {
 export function QuotesPage() {
   const { t } = useLocale();
   const { data: assets = [], isLoading, error } = useListActiveAssets();
+  const summaries = useQuoteSummaries();
+  const { data: theses = [] } = useTheses(useActiveWorkspaceId());
+  const counts = new Map<string, number>();
+  for (const { portfolioAssetId: id } of theses) if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
   const refreshAll = useRefreshAllActiveQuotes();
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
 
-  const selectedAsset =
-    assets.find((a) => a.id === selectedAssetId) || assets[0] || null;
+  const eligible = assets.filter((a) => a.quote_mode === "market");
+  const refreshed = new Set(refreshAll.data?.map((q) => q.asset_id));
+  const selectedAsset = assets.find((a) => a.id === selectedAssetId) || assets[0] || null;
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="@container space-y-6 p-6">
       {/* Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            {t("quotesTitle")}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t("quotesDescription")}
-          </p>
+          <h1 className="text-2xl font-bold tracking-tight">{t("quotesTitle")}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t("quotesDescription")}</p>
         </div>
 
         <button
@@ -548,14 +564,8 @@ export function QuotesPage() {
           disabled={refreshAll.isPending || assets.length === 0}
           className="inline-flex items-center gap-2 rounded-lg bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
         >
-          <RefreshCw
-            className={cn("h-4 w-4", refreshAll.isPending && "animate-spin")}
-          />
-          <span>
-            {refreshAll.isPending
-              ? t("refreshingAllQuotes")
-              : t("refreshAllQuotes")}
-          </span>
+          <RefreshCw className={cn("h-4 w-4", refreshAll.isPending && "animate-spin")} />
+          <span>{refreshAll.isPending ? t("refreshingAllQuotes") : t("refreshAllQuotes")}</span>
         </button>
       </div>
 
@@ -563,23 +573,27 @@ export function QuotesPage() {
         <div className="flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3.5 py-2 text-xs text-destructive">
           <AlertCircle className="h-4 w-4" />
           <span>
-            {refreshAll.error instanceof Error
-              ? refreshAll.error.message
-              : t("unknownError")}
+            {refreshAll.error instanceof Error ? refreshAll.error.message : t("unknownError")}
           </span>
         </div>
       )}
 
+      {summaries.isError && (
+        <ErrorState message={t("unknownError")} onRetry={() => void summaries.refetch()} />
+      )}
+      {refreshAll.isSuccess && !eligible.length && <p role="status">{t("quotesNone")}</p>}
+      {refreshAll.isSuccess && eligible.length > 0 && (
+        <p role="status">
+          {t("refreshAllQuotes")} · {refreshed.size}/{eligible.length}
+        </p>
+      )}
       {/* Main Content */}
       {isLoading ? (
         <div className="flex h-64 items-center justify-center">
           <LoadingSpinner />
         </div>
       ) : error ? (
-        <ErrorState
-          title={t("unknownError")}
-          message={error.message}
-        />
+        <ErrorState title={t("unknownError")} message={error.message} />
       ) : assets.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border p-8">
           <EmptyState
@@ -600,10 +614,18 @@ export function QuotesPage() {
       ) : (
         <div className="space-y-6">
           {/* Active Assets Grid */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 @lg:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4">
             {assets.map((asset) => (
               <AssetQuoteCard
                 key={asset.id}
+                quotes={summaries.data?.get(asset.id) ?? []}
+                isLoading={summaries.isLoading}
+                linkedCount={counts.get(asset.id) ?? 0}
+                failedAt={
+                  refreshAll.isSuccess && asset.quote_mode === "market" && !refreshed.has(asset.id)
+                    ? refreshAll.submittedAt
+                    : 0
+                }
                 asset={asset}
                 isSelected={selectedAsset?.id === asset.id}
                 onSelect={() => setSelectedAssetId(asset.id)}
@@ -612,7 +634,7 @@ export function QuotesPage() {
           </div>
 
           {/* Detailed Quote History Table */}
-          {selectedAsset && <AssetQuoteHistory asset={selectedAsset} />}
+          {selectedAsset && <AssetQuoteHistory key={selectedAsset.id} asset={selectedAsset} />}
         </div>
       )}
     </div>

@@ -8,89 +8,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PropsWithChildren } from "react";
 import { useGlobalSearch } from "./useGlobalSearch";
 import { ActiveWorkspaceProvider } from "@/features/workspace/hooks";
-import type { Artifact } from "@/lib/desktop-api/artifacts";
-import type { ResearchProject } from "@/lib/desktop-api/research";
-import type { InvestmentThesis } from "@/lib/desktop-api/thesis";
-
 vi.mock("@/lib/desktop-api", () => ({
   desktopApi: {
     workspace: { listWorkspaces: vi.fn() },
-    research: {
-      listResearchProjects: vi.fn(),
-      listResearchDocuments: vi.fn(),
-      listResearchReports: vi.fn(),
-    },
-    thesis: { listTheses: vi.fn() },
-    knowledgeGraph: { listKnowledgeEntities: vi.fn() },
-    artifacts: { listArtifacts: vi.fn() },
+    research: { searchWorkspace: vi.fn() },
   },
 }));
 
 const { desktopApi } = await import("@/lib/desktop-api");
 
-const mocks = desktopApi as unknown as {
-  workspace: { listWorkspaces: ReturnType<typeof vi.fn> };
-  research: {
-    listResearchProjects: ReturnType<typeof vi.fn>;
-    listResearchDocuments: ReturnType<typeof vi.fn>;
-    listResearchReports: ReturnType<typeof vi.fn>;
-  };
-  thesis: { listTheses: ReturnType<typeof vi.fn> };
-  knowledgeGraph: { listKnowledgeEntities: ReturnType<typeof vi.fn> };
-  artifacts: { listArtifacts: ReturnType<typeof vi.fn> };
-};
-
-const projects: ResearchProject[] = [
-  {
-    id: "project-1",
-    workspaceId: "workspace-1",
-    title: "AI Infrastructure",
-    description: "Demand for compute",
-    status: "active",
-    createdAt: "2026-08-01T00:00:00Z",
-    updatedAt: "2026-08-01T00:00:00Z",
-  },
-  {
-    id: "project-2",
-    workspaceId: "workspace-1",
-    title: "Semiconductors",
-    description: null,
-    status: "active",
-    createdAt: "2026-08-01T00:00:00Z",
-    updatedAt: "2026-08-01T00:00:00Z",
-  },
-];
-
-const theses: InvestmentThesis[] = [
-  {
-    id: "thesis-1",
-    workspaceId: "workspace-1",
-    title: "GPU demand stays strong",
-    thesis: "Hyperscaler capex continues to grow",
-    confidence: 70,
-    status: "active",
-    validationDate: null,
-    outcome: null,
-    createdAt: "2026-08-01T00:00:00Z",
-    updatedAt: "2026-08-01T00:00:00Z",
-  },
-];
-
-const artifacts: Artifact[] = [
-  {
-    id: "artifact-1",
-    workspaceId: "workspace-1",
-    taskId: null,
-    artifactType: "comparison_table",
-    status: "completed",
-    input: { companies: ["NVDA", "AMD"] },
-    output: null,
-    error: null,
-    createdAt: "2026-08-01T00:00:00Z",
-    updatedAt: "2026-08-01T00:00:00Z",
-  },
-];
-
+const mocks = vi.mocked(desktopApi, { deep: true });
 function wrapper({ children }: PropsWithChildren) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -107,13 +34,20 @@ function wrapper({ children }: PropsWithChildren) {
 describe("useGlobalSearch", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.workspace.listWorkspaces.mockResolvedValue([{ id: "workspace-1", name: "Workspace" }]);
-    mocks.research.listResearchProjects.mockResolvedValue(projects);
-    mocks.research.listResearchDocuments.mockResolvedValue([]);
-    mocks.research.listResearchReports.mockResolvedValue([]);
-    mocks.thesis.listTheses.mockResolvedValue(theses);
-    mocks.knowledgeGraph.listKnowledgeEntities.mockResolvedValue([]);
-    mocks.artifacts.listArtifacts.mockResolvedValue(artifacts);
+    mocks.workspace.listWorkspaces.mockResolvedValue([
+      { id: "workspace-1", name: "Workspace", createdAt: "2026-08-01", updatedAt: "2026-08-01" },
+    ]);
+    mocks.research.searchWorkspace.mockImplementation(async (_, query) => {
+      const [section, id, title] =
+        query === "hyperscaler"
+          ? (["theses", "thesis-1", "GPU demand stays strong"] as const)
+          : query === "NVDA"
+            ? (["artifacts", "artifact-1", "comparison_table"] as const)
+            : query === "SEMICONDUCTORS"
+              ? (["projects", "project-2", "Semiconductors"] as const)
+              : (["projects", "project-1", "AI Infrastructure"] as const);
+      return { hits: [{ section, id, title, subtitle: null, matches: 1 }], failed: [] };
+    });
   });
 
   it("returns no sections for an empty query", async () => {
@@ -176,9 +110,6 @@ describe("useGlobalSearch", () => {
     // may be queried while the palette is closed.
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(mocks.research.listResearchProjects).not.toHaveBeenCalled();
-    expect(mocks.thesis.listTheses).not.toHaveBeenCalled();
-    expect(mocks.knowledgeGraph.listKnowledgeEntities).not.toHaveBeenCalled();
-    expect(mocks.artifacts.listArtifacts).not.toHaveBeenCalled();
+    expect(mocks.research.searchWorkspace).not.toHaveBeenCalled();
   });
 });

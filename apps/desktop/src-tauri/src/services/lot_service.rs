@@ -91,6 +91,7 @@ impl LotService {
         let mut lots_consumed = 0u32;
         let mut lots_partially_consumed = 0u32;
         let mut total_cost_basis = Decimal::ZERO;
+        let mut total_proceeds_base = Decimal::ZERO;
         let mut total_cost_basis_base = Decimal::ZERO;
 
         for lot in &open_lots {
@@ -119,6 +120,7 @@ impl LotService {
 
             total_cost_basis += cost_basis;
             total_cost_basis_base += cost_basis_base;
+            total_proceeds_base += proceeds_base;
 
             // Record the disposal
             self.disposal_repo
@@ -185,9 +187,9 @@ impl LotService {
             total_proceeds: total_proceeds_rounded,
             total_cost_basis: storage_money(total_cost_basis),
             total_realized_pnl: storage_money(total_proceeds_rounded - total_cost_basis),
-            total_proceeds_base: total_proceeds_rounded, // simplified
+            total_proceeds_base: storage_money(total_proceeds_base),
             total_cost_basis_base: storage_money(total_cost_basis_base),
-            total_realized_pnl_base: storage_money(total_proceeds_rounded - total_cost_basis_base),
+            total_realized_pnl_base: storage_money(total_proceeds_base - total_cost_basis_base),
             lots_consumed,
             lots_partially_consumed,
         })
