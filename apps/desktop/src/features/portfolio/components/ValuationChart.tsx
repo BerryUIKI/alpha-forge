@@ -26,7 +26,7 @@ interface ValuationChartProps {
 }
 
 export function ValuationChart({ accountId }: ValuationChartProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const valuations = useValuationSeries(accountId);
 
   if (valuations.isLoading) {
@@ -35,52 +35,50 @@ export function ValuationChart({ accountId }: ValuationChartProps) {
 
   if (valuations.error) {
     return (
-      <ErrorState
-        message={t("failedToLoadTransactions")}
-        onRetry={() => valuations.refetch()}
-      />
+      <ErrorState message={t("failedToLoadTransactions")} onRetry={() => valuations.refetch()} />
     );
   }
 
   const data = valuations.data;
   if (!data || data.length === 0) {
     return (
-      <EmptyState
-        title={t("noValuationData")}
-        description={t("noRecentActivityDescription")}
-      />
+      <EmptyState title={t("noValuationData")} description={t("noRecentActivityDescription")} />
     );
   }
 
-  const chartData = data.map((v) => ({
-    date: v.valuation_date.slice(0, 7), // "2026-08" format
+  const currencyOf = (v: (typeof data)[number]) =>
+    "base_currency" in v ? v.base_currency : v.currency;
+  const currency = currencyOf(data[data.length - 1]!);
+  const axis = new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    notation: "compact",
+    maximumFractionDigits: 1,
+  });
+  const compatible = data.filter((v) => currencyOf(v) === currency);
+  const chartData = compatible.map((v) => ({
+    date: v.valuation_date,
     value: parseFloat(v.total_value_base),
   }));
 
-  const currency = data[0]?.currency || "USD";
-
   return (
     <div className="space-y-2">
-      <h3 className="text-sm font-medium text-muted-foreground">
-        {t("accountValue")}
-      </h3>
+      <h3 className="text-sm font-medium text-muted-foreground">{t("accountValue")}</h3>
 
+      {compatible.length !== data.length && (
+        <p role="status">
+          {t("mixedCurrencyHistory")} · {currency}
+        </p>
+      )}
       <div className="h-52">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={chartData}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-            <XAxis
-              dataKey="date"
-              tick={{ fontSize: 11 }}
-              stroke="var(--muted-foreground)"
-            />
+            <XAxis dataKey="date" tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
             <YAxis
               tick={{ fontSize: 11 }}
               stroke="var(--muted-foreground)"
-              tickFormatter={(v: number) => {
-                if (v >= 1000) return `$${(v / 1000).toFixed(0)}k`;
-                return `$${v.toFixed(0)}`;
-              }}
+              tickFormatter={(v: number) => axis.format(v)}
             />
             <Tooltip
               content={({ active, payload, label }) => {
@@ -88,8 +86,8 @@ export function ValuationChart({ accountId }: ValuationChartProps) {
                 const value = payload[0]?.value;
                 return (
                   <div className="rounded-md border bg-card px-3 py-2 text-xs shadow">
-                    <div className="text-muted-foreground">Date: {String(label)}</div>
-                    <div className="font-medium">{fmtMoney(String(value), currency)}</div>
+                    <div className="text-muted-foreground">{String(label)}</div>
+                    <div className="font-medium">{fmtMoney(String(value), currency, locale)}</div>
                   </div>
                 );
               }}

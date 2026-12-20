@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { type ReactNode } from "react";
 import { desktopApi } from "@/lib/desktop-api";
@@ -340,8 +340,48 @@ describe("Quote hooks", () => {
   it("useRefreshAllActiveQuotes calls refreshAllActiveQuotes", async () => {
     vi.mocked(desktopApi.financial.refreshAllActiveQuotes).mockResolvedValue([]);
     const { result } = renderHook(() => useRefreshAllActiveQuotes(), { wrapper });
-    result.current.mutate();
+    result.current.mutate(undefined);
     await waitFor(() => expect(desktopApi.financial.refreshAllActiveQuotes).toHaveBeenCalledTimes(1));
+  });
+
+  it("refreshes only failed assets and invalidates only refreshed history", async () => {
+    vi.mocked(desktopApi.financial.refreshAllActiveQuotes).mockResolvedValue([
+      {
+        assetId: "asset-1",
+        status: "refreshed",
+        quote: { id: "q-1" } as never,
+        error: null,
+      },
+      {
+        assetId: "asset-2",
+        status: "failed",
+        quote: null,
+        error: "provider unavailable",
+      },
+    ]);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(financialKeys.quotes("asset-1"), []);
+    client.setQueryData(financialKeys.quotes("asset-2"), []);
+    client.setQueryData([...financialKeys.all, "quoteSummaries"], []);
+    const invalidateSpy = vi.spyOn(client, "invalidateQueries");
+    const wrapperWithClient = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+
+    const { result } = renderHook(() => useRefreshAllActiveQuotes(), {
+      wrapper: wrapperWithClient,
+    });
+    await act(async () => {
+      await result.current.mutateAsync(["asset-2"]);
+    });
+    expect(desktopApi.financial.refreshAllActiveQuotes).toHaveBeenCalledWith(["asset-2"]);
+
+    const predicate = invalidateSpy.mock.calls.at(-1)?.[0]?.predicate;
+    expect(predicate?.({ queryKey: financialKeys.quotes("asset-1") } as never)).toBe(true);
+    expect(predicate?.({ queryKey: financialKeys.quotes("asset-2") } as never)).toBe(false);
+    expect(
+      predicate?.({ queryKey: [...financialKeys.all, "quoteSummaries"] } as never),
+    ).toBe(true);
   });
 });
 

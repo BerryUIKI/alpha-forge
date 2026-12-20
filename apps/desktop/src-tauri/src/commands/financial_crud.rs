@@ -142,6 +142,13 @@ pub async fn get_quote_for_day(
 }
 
 #[tauri::command]
+pub async fn list_active_quote_summaries(
+    state: State<'_, AppState>,
+) -> Result<Vec<Quote>, AppError> {
+    state.quote_repo.active_summaries().await
+}
+
+#[tauri::command]
 pub async fn list_quotes_for_asset(
     asset_id: String,
     state: State<'_, AppState>,
@@ -161,8 +168,14 @@ pub async fn refresh_asset_quote(
 }
 
 #[tauri::command]
-pub async fn refresh_all_active_quotes(state: State<'_, AppState>) -> Result<Vec<Quote>, AppError> {
-    state.market_data_service.refresh_all_active_quotes().await
+pub async fn refresh_all_active_quotes(
+    asset_ids: Option<Vec<String>>,
+    state: State<'_, AppState>,
+) -> Result<Vec<crate::services::market_data_service::QuoteRefreshOutcome>, AppError> {
+    state
+        .market_data_service
+        .refresh_active_quotes(asset_ids.as_deref())
+        .await
 }
 
 // ── Activity ────────────────────────────────────────────────────────────────

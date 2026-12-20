@@ -2,7 +2,7 @@
 
 > Vision: Build an AI-native investment research operating environment
 
-**Status reviewed:** 2026-09-20
+**Status reviewed:** 2026-12-20
 
 ## Core Product Loop
 
@@ -31,6 +31,7 @@ Information → Knowledge → Thesis → Decision → Validation → Review → 
 | AW0-AW7      | ✅ Complete (2026-09-01)      | 2026-09-01            | Managed Agent Worker Subprocess Isolation               |
 | GUI-M4-MACOS | ✅ Complete (#200-#203)       | 2026-09-07            | Native macOS GUI Overhaul & Investment Cockpit Pipeline |
 | M11          | ✅ Complete (M11-01 - M11-07) | 2026-10-03            | Portfolio Hardening & Release Candidate                 |
+| M12 | In progress | 2026-12 | [Correctness, performance and desktop UX](milestones/M12_REVIEW.md) |
 
 ## Delivery document registry
 
@@ -47,7 +48,7 @@ This roadmap is the program entry point. Implementation agents must follow the l
 
 Status in this file is authoritative at the program level. Detailed documents own work-package checklists; historical branch names and focused layer-level tests do not override the acceptance gates.
 
-The completed stabilization program is preserved in the [Stabilization Roadmap](STABILIZATION_ROADMAP.md). Milestone M11 is complete; no successor milestone has been approved, so there is no active forward plan. Work merged since M11 (the sentiment subsystem, the headless CLI, and the trunk consolidation) is described in [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) and [`CHANGELOG.md`](../CHANGELOG.md). Evidence for the 2026-08-12 rebaseline remains available in the [Frontend-Backend Integration and Functional Completeness Audit](reviews/INTEGRATION_GAP_AUDIT_2026-08-12.md).
+The completed stabilization program is preserved in the [Stabilization Roadmap](STABILIZATION_ROADMAP.md). M11 is complete. [M12 remediation](milestones/M12_REVIEW.md) is in progress under [#305](https://github.com/BerryUIKI/alpha-forge/issues/305). Work merged since M11 (the sentiment subsystem, the headless CLI, and the trunk consolidation) is described in [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) and [`CHANGELOG.md`](../CHANGELOG.md). Evidence for the 2026-08-12 rebaseline remains available in the [Frontend-Backend Integration and Functional Completeness Audit](reviews/INTEGRATION_GAP_AUDIT_2026-08-12.md).
 
 ---
 
@@ -965,6 +966,8 @@ All three pillars must work together.
 ## Progress Tracking
 
 ### Current Phase
+
+**M12** is under verification. See [the review record](milestones/M12_REVIEW.md) for outstanding acceptance work.
 
 **M11 — Portfolio Hardening & Release Candidate** is complete. All seven execution work packages (M11-01 through M11-07) have passed verification. Release candidate packages and formal acceptance are documented in [`docs/releases/M11_RELEASE_ACCEPTANCE.md`](releases/M11_RELEASE_ACCEPTANCE.md).
 

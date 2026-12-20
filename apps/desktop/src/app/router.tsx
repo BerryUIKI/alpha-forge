@@ -7,17 +7,34 @@ import { ResearchPage } from "@/pages/research/ResearchPage";
 import { ThesesPage } from "@/pages/theses/ThesesPage";
 import { SentimentPage } from "@/pages/sentiment/SentimentPage";
 import { JournalPage } from "@/pages/journal/JournalPage";
-import { PortfolioPage } from "@/pages/portfolio/PortfolioPage";
 import { KnowledgePage } from "@/pages/knowledge/KnowledgePage";
 import { ArtifactsPage } from "@/pages/artifacts/ArtifactsPage";
-import { SettingsPage } from "@/pages/settings/SettingsPage";
-import { OptionsPage } from "@/pages/options/OptionsPage";
-import { QuotesPage } from "@/pages/quotes/QuotesPage";
-import { ArtifactWindowPage } from "@/pages/artifacts/ArtifactWindowPage";
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
+
+const PortfolioPage = lazy(() =>
+  import("@/pages/portfolio/PortfolioPage").then((m) => ({ default: m.PortfolioPage })),
+);
+const SettingsPage = lazy(() =>
+  import("@/pages/settings/SettingsPage").then((m) => ({ default: m.SettingsPage })),
+);
+const OptionsPage = lazy(() =>
+  import("@/pages/options/OptionsPage").then((m) => ({ default: m.OptionsPage })),
+);
+const QuotesPage = lazy(() =>
+  import("@/pages/quotes/QuotesPage").then((m) => ({ default: m.QuotesPage })),
+);
+const ArtifactWindowPage = lazy(() =>
+  import("@/pages/artifacts/ArtifactWindowPage").then((m) => ({ default: m.ArtifactWindowPage })),
+);
 
 function withFeatureBoundary(feature: string, element: ReactNode) {
-  return <FeatureErrorBoundary feature={feature}>{element}</FeatureErrorBoundary>;
+  return (
+    <FeatureErrorBoundary feature={feature}>
+      <Suspense fallback={<div role="status" className="h-24 animate-pulse bg-muted" />}>
+        {element}
+      </Suspense>
+    </FeatureErrorBoundary>
+  );
 }
 
 const artifactWindowRoute = {
@@ -25,15 +42,13 @@ const artifactWindowRoute = {
   element: withFeatureBoundary("artifacts", <ArtifactWindowPage />),
 };
 
-export const router = createBrowserRouter([
+export const routes = [
   // Artifact windows are intentionally isolated from the main application layout.
   artifactWindowRoute,
   {
     path: "/settings",
     element: <SettingsLayout />,
-    children: [
-      { index: true, element: withFeatureBoundary("settings", <SettingsPage />) },
-    ],
+    children: [{ index: true, element: withFeatureBoundary("settings", <SettingsPage />) }],
   },
   {
     path: "/",
@@ -52,4 +67,6 @@ export const router = createBrowserRouter([
       { path: "quotes", element: withFeatureBoundary("quotes", <QuotesPage />) },
     ],
   },
-]);
+];
+
+export const router = createBrowserRouter(routes);

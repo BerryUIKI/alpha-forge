@@ -6,6 +6,7 @@ import { RouterProvider, createMemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "@testing-library/jest-dom";
 import { LocaleProvider } from "@/lib/i18n";
+import { routes } from "./router";
 
 // Import components
 import { MainLayout } from "@/components/layout/MainLayout";
@@ -138,5 +139,38 @@ describe("Router - GUI Layout Structure", () => {
     // Main content area exists (flex-1 container)
     const main = document.querySelector("[class*='flex-1']");
     expect(main).toBeTruthy();
+  });
+});
+
+describe("Router - Lazy routes and artifact isolation", () => {
+  it("shows a loading fallback while lazy routes resolve and keeps layout mounted", async () => {
+    const router = createMemoryRouter(routes, { initialEntries: ["/portfolio"] });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <LocaleProvider>
+          <RouterProvider router={router} />
+        </LocaleProvider>
+      </QueryClientProvider>,
+    );
+    // The lazy route resolves and the shell stays mounted around it.
+    expect(await screen.findByRole("status")).toBeInTheDocument();
+    expect(screen.getByLabelText(/left sidebar/i)).toBeInTheDocument();
+  });
+
+  it("keeps the artifact window route outside MainLayout", async () => {
+    const router = createMemoryRouter(routes, {
+      initialEntries: ["/artifact/art-1/comparison_table"],
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <LocaleProvider>
+          <RouterProvider router={router} />
+        </LocaleProvider>
+      </QueryClientProvider>,
+    );
+    expect(screen.queryByLabelText(/left sidebar/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/right sidebar/i)).not.toBeInTheDocument();
   });
 });

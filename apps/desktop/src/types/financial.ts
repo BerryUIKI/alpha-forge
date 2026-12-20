@@ -89,41 +89,9 @@ export interface FinancialAccount {
   updated_at: string;
 }
 
-export interface Asset {
-  id: string;
-  kind: AssetKind;
-  name: string | null;
-  display_code: string | null;
-  notes: string | null;
-  metadata: Record<string, unknown> | null;
-  is_active: boolean;
-  quote_mode: QuoteMode;
-  quote_ccy: string;
-  instrument_type: InstrumentType | null;
-  instrument_symbol: string | null;
-  instrument_exchange_mic: string | null;
-  instrument_key: string | null;
-  provider_config: Record<string, unknown> | null;
-  created_at: string;
-  updated_at: string;
-}
+export type Asset = import("@/lib/desktop-api/financial").Asset;
 
-export interface Quote {
-  id: string;
-  asset_id: string;
-  day: string;
-  source: string;
-  open: string | null;
-  high: string | null;
-  low: string | null;
-  close: string;
-  adjclose: string | null;
-  volume: string | null;
-  currency: string;
-  notes: string | null;
-  created_at: string;
-  timestamp: string;
-}
+export type Quote = import("@/lib/desktop-api/financial").Quote;
 
 export interface Activity {
   id: string;
@@ -216,87 +184,17 @@ export interface SnapshotPosition {
   created_at: string;
 }
 
-export interface DailyAccountValuation {
-  id: string;
-  account_id: string;
-  valuation_date: string;
-  total_value: string;
-  cash_balance: string;
-  investment_value: string;
-  currency: string;
-  fx_rate: string;
-  total_value_base: string;
-  status: ValuationStatus;
-  created_at: string;
-  updated_at: string;
-}
+export type DailyAccountValuation = import("@/lib/desktop-api/financial").DailyAccountValuation;
 
 // ── Service Output Models (Phase 2 — computed) ──────────────────────────────
 
-export interface Holding {
-  account_id: string;
-  asset_id: string;
-  asset_name: string | null;
-  asset_symbol: string | null;
-  asset_kind: AssetKind;
-  currency: string;
-  quantity: string;
-  cost_basis: string;
-  market_value: string;
-  unrealized_gain: string;
-  unrealized_gain_pct: string | null;
-  realized_gain: string;
-  total_gain: string;
-  total_gain_pct: string | null;
-  fx_rate: string;
-  cost_basis_base: string;
-  market_value_base: string;
-  unrealized_gain_base: string;
-  realized_gain_base: string;
-  weight_pct: string;
-  open_lot_count: number;
-}
+export type Holding = import("@/lib/desktop-api/financial").Holding;
 
-export interface HoldingsSummary {
-  account_id: string;
-  as_of_date: string;
-  total_market_value: string;
-  total_cost_basis: string;
-  total_unrealized_gain: string;
-  total_realized_gain: string;
-  total_market_value_base: string;
-  total_cost_basis_base: string;
-  total_unrealized_gain_base: string;
-  total_realized_gain_base: string;
-  holdings: Holding[];
-  cash_balance: string;
-  cash_balance_base: string;
-}
+export type HoldingsSummary = import("@/lib/desktop-api/financial").HoldingsSummary;
 
-export interface FifoReductionResult {
-  account_id: string;
-  asset_id: string;
-  disposal_date: string;
-  total_quantity: string;
-  total_proceeds: string;
-  total_cost_basis: string;
-  total_realized_pnl: string;
-  total_proceeds_base: string;
-  total_cost_basis_base: string;
-  total_realized_pnl_base: string;
-  lots_consumed: number;
-  lots_partially_consumed: number;
-}
+export type FifoReductionResult = import("@/lib/desktop-api/financial").FifoReductionResult;
 
-export interface PerformancePoint {
-  date: string;
-  total_value: string;
-  total_value_base: string;
-  net_contribution: string;
-  net_contribution_base: string;
-  cumulative_return_pct: string | null;
-  daily_return_pct: string | null;
-}
+export type PerformancePoint = import("@/lib/desktop-api/financial").PerformancePoint;
 
 /**
  * Performance summary contract.
@@ -304,20 +202,7 @@ export interface PerformancePoint {
  * `total_return_pct`, `xirr_pct`, and `twr_pct` are percentage points
  * (`"5"` = 5%). The Rust `PerformanceService` already scales ratios by 100.
  */
-export interface PerformanceSummary {
-  account_id: string;
-  start_date: string;
-  end_date: string;
-  total_return_pct: string | null;
-  xirr_pct: string | null;
-  twr_pct: string | null;
-  start_value: string;
-  end_value: string;
-  net_contribution: string;
-  total_gain: string;
-  total_gain_base: string;
-  data_quality: string;
-}
+export type PerformanceSummary = import("@/lib/desktop-api/financial").PerformanceSummary;
 
 export interface AllocationCategory {
   category_id: string;

@@ -350,6 +350,13 @@ mod tests {
         // Quote: 150 EUR -> Market value = 1500 EUR
         insert_quote(&pool, &asset.id, aug15, "150").await;
 
+        let coverage = create_valuation_service(&pool)
+            .portfolio_overview(aug15)
+            .await
+            .unwrap();
+        assert_eq!(coverage.unavailable, vec!["EUR Portfolio"]);
+        assert!(coverage.summaries.is_empty());
+
         // Create FX Asset FX:EUR/USD with rate 1.10
         let fx_asset = asset_repo
             .create(CreateAssetInput {
@@ -399,5 +406,138 @@ mod tests {
         // Cost basis in EUR is 1000, in USD is 1000 * 1.10 = 1100
         assert_eq!(val.cost_basis, dec("1000"));
         assert_eq!(val.cost_basis_base, dec("1100"));
+        let usd = create_account(&pool, "USD Portfolio").await;
+        let equity = create_asset(&pool).await;
+        create_lot(&pool, &usd, &equity, "10", "100").await;
+        insert_quote(&pool, &equity, aug15, "165").await;
+        let overview = service.portfolio_overview(aug15).await.unwrap();
+        assert!(overview.unavailable.is_empty());
+        assert_eq!(overview.summaries.len(), 2);
+        for summary in overview.summaries {
+            assert_eq!(summary.total_market_value_base, dec("1650"));
+            assert_eq!(summary.holdings[0].weight_pct, dec("50"));
+        }
+        // The same EUR security is also held in the USD account.
+        let day = NaiveDate::from_ymd_opt(2026, 8, 16).unwrap();
+        let opened = NaiveDate::from_ymd_opt(2026, 8, 13).unwrap();
+        insert_quote(&pool, &fx_asset.id, opened, "1.2").await;
+        insert_quote(&pool, &fx_asset.id, day, "1.2").await;
+        insert_quote(&pool, &asset.id, day, "100").await;
+        insert_quote(&pool, &equity, day, "100").await;
+        create_lot(&pool, &usd, &asset.id, "10", "100").await;
+        let mixed = service.calculate_day(&usd, day).await.unwrap();
+        assert_eq!(mixed.total_value_base, dec("2200"));
+        assert_eq!(mixed.cost_basis_base, dec("2200"));
+        let all = service.portfolio_overview(day).await.unwrap();
+        assert_eq!(
+            all.summaries
+                .iter()
+                .map(|a| a.total_market_value_base)
+                .sum::<Decimal>(),
+            dec("3400")
+        );
+        assert_eq!(
+            all.summaries
+                .iter()
+                .flat_map(|a| &a.holdings)
+                .map(|h| h.weight_pct)
+                .sum::<Decimal>()
+                .round_dp(6),
+            dec("100")
+        );
+    }
+
+    #[tokio::test]
+    async fn posted_cash_to_performance_excludes_opening_capital() {
+        let pool = setup_test_db().await;
+        let account = create_account(&pool, "Cash").await;
+        let service = create_valuation_service(&pool);
+        let performance = crate::services::performance_service::PerformanceService::new(
+            Arc::new(ValuationRepository::new(pool.clone())),
+            Arc::new(AccountRepository::new(pool.clone())),
+        );
+        let day = |d| NaiveDate::from_ymd_opt(2026, 8, d).unwrap();
+        for (d, kind, amount, status) in [
+            (1, "DEPOSIT", "100", "POSTED"),
+            (2, "DEPOSIT", "200", "PENDING"),
+            (3, "WITHDRAWAL", "10", "POSTED"),
+            (4, "DEPOSIT", "20", "POSTED"),
+        ] {
+            sqlx::query("INSERT INTO activities(id,account_id,activity_date,activity_type,amount,status,currency) VALUES (?,?,?,?,?,?,'USD')")
+            .bind(d.to_string()).bind(&account).bind(day(d)).bind(kind).bind(amount).bind(status).execute(&pool).await.unwrap();
+        }
+        for (d, value) in [(1, 100), (2, 100), (3, 90), (4, 110), (2, 100)] {
+            let row = service.calculate_day(&account, day(d)).await.unwrap();
+            assert_eq!(row.total_value, Decimal::from(value));
+        }
+        for end in [2, 4] {
+            let result = performance
+                .compute_summary(&account, day(1), day(end))
+                .await
+                .unwrap();
+            assert_eq!(result.total_return_pct, Some(Decimal::ZERO));
+            assert_eq!(result.twr_pct, Some(Decimal::ZERO));
+            let global = performance
+                .compute_consolidated(std::slice::from_ref(&account), day(1), day(end), None)
+                .await
+                .unwrap();
+            assert_eq!(global.total_gain, Decimal::ZERO);
+        }
+    }
+
+    #[tokio::test]
+    async fn cost_fallback_and_observed_zero_have_different_quality() {
+        let pool = setup_test_db().await;
+        let account = create_account(&pool, "Coverage").await;
+        let asset = create_asset(&pool).await;
+        let date = NaiveDate::from_ymd_opt(2026, 8, 14).unwrap();
+        create_lot(&pool, &account, &asset, "1", "100").await;
+        let service = create_valuation_service(&pool);
+        let estimate = service.calculate_day(&account, date).await.unwrap();
+        assert_eq!(estimate.value_status, ValuationStatus::PartialUnpriced);
+        insert_quote(&pool, &asset, date, "0").await;
+        let observed = service.calculate_day(&account, date).await.unwrap();
+        assert_eq!(observed.total_value, Decimal::ZERO);
+        assert_eq!(observed.value_status, ValuationStatus::Complete);
+    }
+
+    #[tokio::test]
+    async fn paired_transfers_cancel_in_portfolio_returns() {
+        let pool = setup_test_db().await;
+        let accounts = [
+            create_account(&pool, "A").await,
+            create_account(&pool, "B").await,
+        ];
+        let service = create_valuation_service(&pool);
+        let day = |d| NaiveDate::from_ymd_opt(2026, 8, d).unwrap();
+        for (index, id) in accounts.iter().enumerate() {
+            for (d, kind, amount) in [
+                (1, "DEPOSIT", "100"),
+                (
+                    2,
+                    if index == 0 {
+                        "TRANSFER_OUT"
+                    } else {
+                        "TRANSFER_IN"
+                    },
+                    "25",
+                ),
+            ] {
+                sqlx::query("INSERT INTO activities(id,account_id,activity_date,activity_type,amount,status,currency) VALUES (?,?,?,?,?,'POSTED','USD')")
+                    .bind(format!("{index}-{d}")).bind(id).bind(day(d)).bind(kind).bind(amount).execute(&pool).await.unwrap();
+                service.calculate_day(id, day(d)).await.unwrap();
+            }
+        }
+        let performance = crate::services::performance_service::PerformanceService::new(
+            Arc::new(ValuationRepository::new(pool.clone())),
+            Arc::new(AccountRepository::new(pool)),
+        );
+        let result = performance
+            .compute_consolidated(&accounts, day(1), day(2), None)
+            .await
+            .unwrap();
+        assert_eq!(result.net_contribution, Decimal::ZERO);
+        assert_eq!(result.total_gain, Decimal::ZERO);
+        assert_eq!(result.end_value, dec("200"));
     }
 }

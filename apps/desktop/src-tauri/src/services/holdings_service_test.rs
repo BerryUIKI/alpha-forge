@@ -317,7 +317,7 @@ mod tests {
 
         // 1. Same currency -> exactly 1.0
         let same = service.get_fx_rate("USD", "USD", date).await;
-        assert_eq!(same, dec("1"));
+        assert_eq!(same.expect("valid rate"), dec("1"));
 
         // Create FX asset FX:EUR/USD (instrument_key becomes FX:EUR/USD)
         let fx_asset = asset_repo
@@ -357,15 +357,15 @@ mod tests {
 
         // 2. Direct pair: EUR -> USD as of 2026-08-15 should find 2026-08-14 quote = 1.0850
         let eur_to_usd = service.get_fx_rate("EUR", "USD", date).await;
-        assert_eq!(eur_to_usd, dec("1.0850"));
+        assert_eq!(eur_to_usd.expect("valid rate"), dec("1.0850"));
 
         // 3. Inverted pair: USD -> EUR should be 1 / 1.0850
         let usd_to_eur = service.get_fx_rate("USD", "EUR", date).await;
         let expected_inv = dec("1") / dec("1.0850");
-        assert_eq!(usd_to_eur, expected_inv);
+        assert_eq!(usd_to_eur.expect("valid rate"), expected_inv);
 
         // 4. Missing pair: GBP -> JPY fallback -> 1.0
         let missing = service.get_fx_rate("GBP", "JPY", date).await;
-        assert_eq!(missing, dec("1"));
+        assert!(missing.is_err());
     }
 }

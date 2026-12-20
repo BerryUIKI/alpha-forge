@@ -12,7 +12,7 @@ import { StatusBar } from "./StatusBar";
 
 export function MainContent({ children }: MainContentProps) {
   return (
-    <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+    <div className="@container flex min-w-0 flex-1 flex-col overflow-hidden">
       {/* Middle: Page Content (Outlet) */}
       <div className="min-w-0 flex-1 overflow-auto">{children}</div>
 

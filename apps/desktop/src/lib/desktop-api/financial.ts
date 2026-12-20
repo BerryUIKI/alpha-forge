@@ -175,6 +175,14 @@ export const QuoteSchema = z.object({
 });
 export type Quote = z.infer<typeof QuoteSchema>;
 
+export const QuoteRefreshOutcomeSchema = z.object({
+  assetId: z.string(),
+  status: z.enum(["refreshed", "failed"]),
+  quote: QuoteSchema.nullable(),
+  error: z.string().nullable(),
+});
+export type QuoteRefreshOutcome = z.infer<typeof QuoteRefreshOutcomeSchema>;
+
 export const ActivitySchema = z.object({
   id: z.string(),
   account_id: z.string(),
@@ -249,7 +257,7 @@ export const LotSchema = z.object({
 });
 export type Lot = z.infer<typeof LotSchema>;
 
-export const DailyAccountValuationSchema = z.object({
+const legacyValuationSchema = z.object({
   id: z.string(),
   account_id: z.string(),
   valuation_date: z.string(),
@@ -263,9 +271,39 @@ export const DailyAccountValuationSchema = z.object({
   created_at: z.string(),
   updated_at: z.string(),
 });
+// The current Rust writer reports value and basis coverage independently.
+export const DailyAccountValuationSchema = z.union([
+  z.object({
+    id: z.string(),
+    account_id: z.string(),
+    valuation_date: z.string(),
+    account_currency: z.string(),
+    base_currency: z.string().regex(/^[A-Z]{3}$/),
+    fx_rate_to_base: z.string(),
+    cash_balance: z.string(),
+    investment_market_value: z.string(),
+    total_value: z.string(),
+    cost_basis: z.string(),
+    net_contribution: z.string(),
+    cash_balance_base: z.string(),
+    investment_market_value_base: z.string(),
+    total_value_base: z.string(),
+    cost_basis_base: z.string(),
+    net_contribution_base: z.string(),
+    external_inflow_base: z.string(),
+    external_outflow_base: z.string(),
+    performance_eligible_value_base: z.string(),
+    external_flow_source: z.string(),
+    value_status: z.enum(["complete", "partial_unpriced", "unavailable"]),
+    basis_status: z.enum(["complete", "partial_unknown", "unknown", "not_applicable"]),
+    calculated_at: z.string(),
+  }),
+  legacyValuationSchema,
+]);
 export type DailyAccountValuation = z.infer<typeof DailyAccountValuationSchema>;
 
 export const HoldingSchema = z.object({
+  price_date: z.string().nullable().optional(),
   account_id: z.string(),
   asset_id: z.string(),
   asset_name: z.string().nullable(),
@@ -291,6 +329,13 @@ export const HoldingSchema = z.object({
 export type Holding = z.infer<typeof HoldingSchema>;
 
 export const HoldingsSummarySchema = z.object({
+  base_currency: z
+    .string()
+    .regex(/^[A-Z]{3}$/)
+    .optional(),
+  contributed: z.string().optional(),
+  daily_inflow: z.string().optional(),
+  daily_outflow: z.string().optional(),
   account_id: z.string(),
   as_of_date: z.string(),
   total_market_value: z.string(),
@@ -529,6 +574,13 @@ export async function getHoldings(accountId: string, asOfDate: string): Promise<
 }
 
 /** Get holdings for all non-archived accounts. */
+export async function getPortfolioOverview(asOfDate: string) {
+  const response: unknown = await invoke("get_portfolio_overview", { asOfDate });
+  return z
+    .object({ summaries: z.array(HoldingsSummarySchema), unavailable: z.array(z.string()) })
+    .parse(response);
+}
+
 export async function getAllHoldings(asOfDate: string): Promise<HoldingsSummary[]> {
   const res = await invoke("get_all_holdings", { asOfDate });
   return z.array(HoldingsSummarySchema).parse(res);
@@ -815,6 +867,10 @@ export async function getQuoteForDay(
   return res ? QuoteSchema.parse(res) : null;
 }
 
+export async function listActiveQuoteSummaries(): Promise<Quote[]> {
+  return z.array(QuoteSchema).parse(await invoke("list_active_quote_summaries"));
+}
+
 export async function listQuotesForAsset(assetId: string): Promise<Quote[]> {
   const res = await invoke("list_quotes_for_asset", { assetId });
   return z.array(QuoteSchema).parse(res);
@@ -825,9 +881,9 @@ export async function refreshAssetQuote(assetId: string): Promise<Quote> {
   return QuoteSchema.parse(res);
 }
 
-export async function refreshAllActiveQuotes(): Promise<Quote[]> {
-  const res = await invoke("refresh_all_active_quotes");
-  return z.array(QuoteSchema).parse(res);
+export async function refreshAllActiveQuotes(assetIds?: string[]): Promise<QuoteRefreshOutcome[]> {
+  const res = await invoke("refresh_all_active_quotes", { assetIds: assetIds ?? null });
+  return z.array(QuoteRefreshOutcomeSchema).parse(res);
 }
 
 // ── Activity CRUD (Phase 3.5) ──────────────────────────────────────────────

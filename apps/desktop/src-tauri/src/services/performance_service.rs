@@ -9,8 +9,8 @@ use std::sync::Arc;
 
 use chrono::NaiveDate;
 use domain::financial::{
-    ConsolidatedPerformance, ConsolidatedPerformancePoint, DailyAccountValuation, PerformancePoint,
-    PerformanceSummary,
+    ConsolidatedPerformance, ConsolidatedPerformancePoint, DailyAccountValuation,
+    ExternalFlowSource, PerformancePoint, PerformanceSummary, ValuationStatus,
 };
 use rust_decimal::prelude::{FromPrimitive, ToPrimitive};
 use rust_decimal::Decimal;
@@ -35,6 +35,82 @@ impl PerformanceService {
         }
     }
 
+    /// Adapt v0.1.0 rows without rewriting user data. That writer marked a
+    /// full balance as a contribution even though the source was NO_FLOW.
+    /// A sparse series also needs external flows between consecutive dates.
+    async fn performance_series(
+        &self,
+        account_id: &str,
+    ) -> Result<Vec<DailyAccountValuation>, AppError> {
+        let mut rows = self.valuation_repo.list_by_account(account_id).await?;
+        let Some(last) = rows.last() else {
+            return Ok(rows);
+        };
+        let legacy = |v: &DailyAccountValuation| {
+            v.external_flow_source == ExternalFlowSource::NoFlow
+                && !v.net_contribution.is_zero()
+                && v.net_contribution == v.total_value
+                && v.net_contribution_base == v.total_value_base
+                && v.external_inflow_base.is_zero()
+                && v.external_outflow_base.is_zero()
+        };
+        if !rows.iter().any(legacy)
+            && !rows
+                .windows(2)
+                .any(|p| (p[1].valuation_date - p[0].valuation_date).num_days() > 1)
+        {
+            return Ok(rows);
+        }
+        let mut entries = self
+            .account_repo
+            .posted_cash(account_id, last.valuation_date)
+            .await?
+            .into_iter()
+            .peekable();
+        let mut previous = None;
+        for row in &mut rows {
+            let repair = legacy(row);
+            if repair {
+                row.net_contribution = Decimal::ZERO;
+                row.net_contribution_base = Decimal::ZERO;
+            }
+            while let Some(entry) = entries.next_if(|e| e.activity_date <= row.valuation_date) {
+                if (entry.activity_date == row.valuation_date && !repair)
+                    || (previous.is_none() && entry.activity_date < row.valuation_date)
+                {
+                    continue;
+                }
+                let incoming = match entry.activity_type.as_str() {
+                    "DEPOSIT" | "TRANSFER_IN" => true,
+                    "WITHDRAWAL" | "TRANSFER_OUT" => false,
+                    _ => continue,
+                };
+                use crate::database::repositories::financial_support::{
+                    parse_decimal, parse_optional_decimal,
+                };
+                let mut amount = parse_decimal(
+                    entry.amount.as_deref().ok_or_else(|| {
+                        AppError::Validation("Missing historical cash amount".into())
+                    })?,
+                    "amount",
+                )?
+                .abs();
+                if !entry.currency.eq_ignore_ascii_case(&row.account_currency) {
+                    amount *= parse_optional_decimal(entry.fx_rate, "fx_rate")?
+                        .filter(|v| *v > Decimal::ZERO)
+                        .ok_or_else(|| {
+                            AppError::Validation("Missing historical cash conversion rate".into())
+                        })?;
+                }
+                let flow = if incoming { amount } else { -amount };
+                row.net_contribution += flow;
+                row.net_contribution_base += flow * row.fx_rate_to_base;
+            }
+            previous = Some(row.valuation_date);
+        }
+        Ok(rows)
+    }
+
     /// Compute performance summary for an account between two dates.
     pub async fn compute_summary(
         &self,
@@ -48,7 +124,7 @@ impl PerformanceService {
             .await?
             .ok_or_else(|| AppError::NotFound(format!("account {account_id} not found")))?;
 
-        let series = self.valuation_repo.list_by_account(account_id).await?;
+        let series = self.performance_series(account_id).await?;
 
         // Filter to date range
         let filtered: Vec<&DailyAccountValuation> = series
@@ -78,12 +154,32 @@ impl PerformanceService {
             _ => (Decimal::ZERO, Decimal::ZERO),
         };
 
-        // Net contribution = sum of external flows
-        let net_contribution: Decimal = filtered.iter().map(|v| v.net_contribution).sum();
+        if filtered
+            .iter()
+            .any(|v| v.base_currency != filtered[0].base_currency)
+        {
+            return Err(AppError::Validation(
+                "Mixed valuation currencies in requested period".into(),
+            ));
+        }
+        // Opening capital already includes flows on the first date.
+        let net_contribution: Decimal = filtered.iter().skip(1).map(|v| v.net_contribution).sum();
 
         // Total gain = end_value - start_value - net_contribution
         let total_gain = end_value - start_value - net_contribution;
-        let total_gain_base = total_gain; // simplified
+        let total_gain_base = filtered
+            .last()
+            .map(|v| v.total_value_base)
+            .unwrap_or_default()
+            - filtered
+                .first()
+                .map(|v| v.total_value_base)
+                .unwrap_or_default()
+            - filtered
+                .iter()
+                .skip(1)
+                .map(|v| v.net_contribution_base)
+                .sum::<Decimal>();
 
         // Simple return = (end_value - start_value - net_contribution) / start_value
         let total_return_pct = if !start_value.is_zero() {
@@ -98,7 +194,11 @@ impl PerformanceService {
         // TWR: chain-link daily returns
         let twr_pct = self.calculate_twr(&filtered);
 
-        let data_quality = if xirr_pct.is_some() {
+        let data_quality = if xirr_pct.is_some()
+            && filtered
+                .iter()
+                .all(|v| v.value_status == ValuationStatus::Complete)
+        {
             "complete".to_string()
         } else {
             "partial".to_string()
@@ -141,9 +241,24 @@ impl PerformanceService {
                 .get(account_id)
                 .await?
                 .ok_or_else(|| AppError::NotFound(format!("account {account_id} not found")))?;
-            loaded.push(self.valuation_repo.list_by_account(account_id).await?);
+            loaded.push(self.performance_series(account_id).await?);
         }
 
+        // Retain only the carry-in needed at the first observed date.
+        let first_date = loaded
+            .iter()
+            .flatten()
+            .filter(|v| v.valuation_date >= start_date && v.valuation_date <= end_date)
+            .map(|v| v.valuation_date)
+            .min()
+            .unwrap_or(start_date);
+        for rows in &mut loaded {
+            rows.retain(|v| v.valuation_date <= end_date);
+            let first = rows
+                .partition_point(|v| v.valuation_date <= first_date)
+                .saturating_sub(1);
+            rows.drain(..first);
+        }
         // One explicit base currency: an explicit request wins, otherwise the
         // first known valuation currency. Accounts in other currencies are
         // skipped and reported instead of being silently summed.
@@ -163,11 +278,10 @@ impl PerformanceService {
         let mut included: Vec<&[DailyAccountValuation]> = Vec::new();
         let mut skipped_accounts = 0usize;
         for series in &loaded {
-            match series.first() {
-                Some(valuation) if valuation.base_currency != base_currency => {
-                    skipped_accounts += 1;
-                }
-                _ => included.push(series.as_slice()),
+            if series.iter().any(|v| v.base_currency != base_currency) {
+                skipped_accounts += 1;
+            } else {
+                included.push(series.as_slice());
             }
         }
 
@@ -239,7 +353,7 @@ impl PerformanceService {
                         first.valuation_date > first_portfolio_date && first.valuation_date == *date
                     })
                     .unwrap_or(false);
-                if enters_here && account_flow.is_zero() {
+                if enters_here {
                     account_flow = valuation.total_value_base;
                 }
                 net_contribution_base += account_flow;
@@ -263,8 +377,11 @@ impl PerformanceService {
             .last()
             .map(|point| point.total_value_base)
             .unwrap_or_default();
-        let net_contribution: Decimal =
-            points.iter().map(|point| point.net_contribution_base).sum();
+        let net_contribution: Decimal = points
+            .iter()
+            .skip(1)
+            .map(|point| point.net_contribution_base)
+            .sum();
         let total_gain = end_value - start_value - net_contribution;
 
         let total_return_pct = if start_value.is_zero() {
@@ -274,15 +391,17 @@ impl PerformanceService {
         };
 
         let first_date = dates[0];
-        let last_date = *dates.last().expect("dates is non-empty");
+        let last_date = dates[dates.len() - 1];
         let mut cash_flows: Vec<(f64, f64)> = points
             .iter()
+            .skip(1)
             .filter(|point| !point.net_contribution_base.is_zero())
             .map(|point| {
                 let days = (point.date - first_date).num_days() as f64;
                 (days, -point.net_contribution_base.to_f64().unwrap_or(0.0))
             })
             .collect();
+        cash_flows.insert(0, (0.0, -start_value.to_f64().unwrap_or_default()));
         let terminal_days = (last_date - first_date).num_days() as f64;
         let terminal_value = end_value.to_f64().unwrap_or(0.0);
         cash_flows.push((terminal_days, terminal_value));
@@ -312,7 +431,12 @@ impl PerformanceService {
             })
             .count();
 
-        let partial_coverage = covered_account_count < total_accounts
+        let partial_coverage = included.iter().any(|series| {
+            series
+                .iter()
+                .any(|v| v.value_status != ValuationStatus::Complete)
+        }) || skipped_accounts > 0
+            || covered_account_count < total_accounts
             || points
                 .iter()
                 .any(|point| point.covered_accounts < point.total_accounts);
@@ -343,7 +467,7 @@ impl PerformanceService {
         &self,
         account_id: &str,
     ) -> Result<Vec<PerformancePoint>, AppError> {
-        let series = self.valuation_repo.list_by_account(account_id).await?;
+        let series = self.performance_series(account_id).await?;
 
         let mut points = Vec::new();
         let mut prev_value = Decimal::ZERO;
@@ -358,18 +482,13 @@ impl PerformanceService {
                 None
             };
 
-            // Cumulative return from start of series
-            let cumulative_return_pct = points.last().and_then(|p: &PerformancePoint| {
-                p.cumulative_return_pct.map(|_| Decimal::ZERO) // placeholder
-            });
-
             points.push(PerformancePoint {
                 date: v.valuation_date,
                 total_value: v.total_value,
                 total_value_base: v.total_value_base,
                 net_contribution: v.net_contribution,
                 net_contribution_base: v.net_contribution_base,
-                cumulative_return_pct,
+                cumulative_return_pct: None,
                 daily_return_pct,
             });
 
@@ -380,8 +499,10 @@ impl PerformanceService {
         if let Some(first) = points.first() {
             let start_value = first.total_value;
             let mut cumulative_net_contribution = Decimal::ZERO;
-            for point in &mut points {
-                cumulative_net_contribution += point.net_contribution;
+            for (i, point) in points.iter_mut().enumerate() {
+                if i > 0 {
+                    cumulative_net_contribution += point.net_contribution;
+                }
                 let gain = point.total_value - start_value - cumulative_net_contribution;
                 point.cumulative_return_pct = if !start_value.is_zero() {
                     Some((gain * Decimal::ONE_HUNDRED) / start_value)
@@ -412,7 +533,8 @@ impl PerformanceService {
         // the final valuation also includes total_value as a positive flow.
         let mut cash_flows: Vec<(f64, f64)> = Vec::new();
 
-        for valuation in series.iter() {
+        cash_flows.push((0.0, -first.total_value.to_f64()?));
+        for valuation in series.iter().skip(1) {
             let days = (valuation.valuation_date - first_date).num_days() as f64;
             let net_flow = valuation.net_contribution.to_f64().unwrap_or(0.0);
             if net_flow != 0.0 {
@@ -467,6 +589,9 @@ fn solve_xirr(cash_flows: &[(f64, f64)]) -> Option<Decimal> {
         return None;
     }
 
+    if !cash_flows.iter().any(|(_, v)| *v < 0.0) || !cash_flows.iter().any(|(_, v)| *v > 0.0) {
+        return None;
+    }
     let mut rate: f64 = 0.1; // initial guess (10%)
     let max_iterations = 100;
     let tolerance = 1e-10;
@@ -483,7 +608,7 @@ fn solve_xirr(cash_flows: &[(f64, f64)]) -> Option<Decimal> {
         }
 
         if f.abs() < tolerance {
-            break;
+            return Decimal::from_f64(rate * 100.0);
         }
 
         if f_prime.abs() < 1e-15 {
@@ -500,10 +625,5 @@ fn solve_xirr(cash_flows: &[(f64, f64)]) -> Option<Decimal> {
         rate = new_rate;
     }
 
-    let xirr_pct = rate * 100.0;
-    if !xirr_pct.is_finite() {
-        return None;
-    }
-
-    Decimal::from_f64(xirr_pct)
+    None
 }

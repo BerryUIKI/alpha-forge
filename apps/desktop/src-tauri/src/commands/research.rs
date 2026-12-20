@@ -197,6 +197,16 @@ pub async fn get_research_project(
 }
 
 #[tauri::command]
+pub async fn search_workspace(
+    workspace_id: String,
+    query: String,
+    state: State<'_, AppState>,
+) -> Result<crate::database::repositories::workspace_search::SearchResults, AppError> {
+    crate::database::repositories::workspace_search::search(&state.db_pool, &workspace_id, &query)
+        .await
+}
+
+#[tauri::command]
 pub async fn list_research_projects(
     workspace_id: String,
     state: State<'_, AppState>,

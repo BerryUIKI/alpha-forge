@@ -19,6 +19,19 @@ use std::borrow::Cow;
 use crate::database::repositories::asset_repository::{AssetRepository, QuoteRepository};
 use crate::error::AppError;
 
+/// Result of refreshing one asset in a batch refresh.
+///
+/// The batch command returns one outcome per eligible asset so a caller can
+/// distinguish a successful refresh, a partial failure and a total failure.
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QuoteRefreshOutcome {
+    pub asset_id: String,
+    pub status: String,
+    pub quote: Option<DomainQuote>,
+    pub error: Option<String>,
+}
+
 pub struct MarketDataService {
     asset_repo: Arc<AssetRepository>,
     quote_repo: Arc<QuoteRepository>,
@@ -180,27 +193,52 @@ impl MarketDataService {
         self.quote_repo.upsert(upsert_input).await
     }
 
-    /// Refresh latest quotes for all active market-mode assets.
-    pub async fn refresh_all_active_quotes(&self) -> Result<Vec<DomainQuote>, AppError> {
+    /// Refresh latest quotes for active market-mode assets.
+    ///
+    /// When `asset_ids` is provided the batch is limited to those assets, which
+    /// lets the UI retry only failed items. Every attempted asset yields one
+    /// outcome instead of silently dropping failures.
+    pub async fn refresh_active_quotes(
+        &self,
+        asset_ids: Option<&[String]>,
+    ) -> Result<Vec<QuoteRefreshOutcome>, AppError> {
         let active_assets = self.asset_repo.list_active().await?;
-        let mut refreshed = Vec::new();
+        let mut outcomes = Vec::new();
 
         for asset in active_assets {
-            if asset.quote_mode == QuoteMode::Market {
-                match self.refresh_quote_for_asset(&asset.id).await {
-                    Ok(q) => refreshed.push(q),
-                    Err(err) => {
-                        tracing::warn!(
-                            asset_id = %asset.id,
-                            error = %err,
-                            "Failed to refresh quote for active asset, skipping"
-                        );
-                    }
+            if asset.quote_mode != QuoteMode::Market {
+                continue;
+            }
+            if let Some(ids) = asset_ids {
+                if !ids.iter().any(|id| id == &asset.id) {
+                    continue;
+                }
+            }
+            match self.refresh_quote_for_asset(&asset.id).await {
+                Ok(quote) => outcomes.push(QuoteRefreshOutcome {
+                    asset_id: asset.id,
+                    status: "refreshed".to_string(),
+                    quote: Some(quote),
+                    error: None,
+                }),
+                Err(err) => {
+                    let response = err.to_response();
+                    tracing::warn!(
+                        asset_id = %asset.id,
+                        code = %response.code,
+                        "Failed to refresh quote for active asset"
+                    );
+                    outcomes.push(QuoteRefreshOutcome {
+                        asset_id: asset.id,
+                        status: "failed".to_string(),
+                        quote: None,
+                        error: Some(response.message),
+                    });
                 }
             }
         }
 
-        Ok(refreshed)
+        Ok(outcomes)
     }
 
     /// List historical quotes for an asset

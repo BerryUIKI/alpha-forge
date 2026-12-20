@@ -82,7 +82,26 @@ pub struct AccountRepository {
     pool: SqlitePool,
 }
 
+#[derive(sqlx::FromRow)]
+pub struct CashEntry {
+    pub activity_type: String,
+    pub activity_date: chrono::NaiveDate,
+    pub amount: Option<String>,
+    pub currency: String,
+    pub fx_rate: Option<String>,
+}
+
 impl AccountRepository {
+    pub async fn posted_cash(
+        &self,
+        id: &str,
+        date: chrono::NaiveDate,
+    ) -> Result<Vec<CashEntry>, AppError> {
+        sqlx::query_as("SELECT activity_type,activity_date,amount,currency,fx_rate FROM activities WHERE account_id=? AND activity_date<=? AND status='POSTED' AND activity_type NOT IN ('SPLIT','UNKNOWN') ORDER BY activity_date,id")
+            .bind(id).bind(date).fetch_all(&self.pool).await
+            .map_err(|e|AppError::Internal(format!("failed to load account cash entries: {e}")))
+    }
+
     pub fn new(pool: SqlitePool) -> Self {
         Self { pool }
     }

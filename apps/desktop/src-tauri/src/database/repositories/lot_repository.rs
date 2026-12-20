@@ -119,6 +119,13 @@ impl LotRepository {
         rows.into_iter().map(TryInto::try_into).collect()
     }
 
+    pub async fn opened_by(&self, account_id: &str, date: NaiveDate) -> Result<Vec<Lot>, AppError> {
+        sqlx::query_as::<_,LotRow>("SELECT * FROM lots WHERE account_id=? AND open_date<=? AND (close_date IS NULL OR close_date>?) ORDER BY asset_id,open_date,id")
+            .bind(account_id).bind(date).bind(date).fetch_all(&self.pool).await
+            .map_err(|e| AppError::Internal(format!("failed to load historical lots: {e}")))?
+            .into_iter().map(TryInto::try_into).collect()
+    }
+
     pub async fn list_open_by_account(&self, account_id: &str) -> Result<Vec<Lot>, AppError> {
         let rows = sqlx::query_as::<_, LotRow>(
             "SELECT id, account_id, asset_id, open_date, open_activity_id, original_quantity,

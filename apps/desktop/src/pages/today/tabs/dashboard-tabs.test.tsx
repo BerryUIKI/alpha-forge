@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { type ReactElement } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
@@ -148,6 +148,76 @@ describe("OverviewTab", () => {
     expect(screen.getByText("Apple Inc.")).toBeInTheDocument();
     expect(screen.getByText("New analysis")).toBeInTheDocument();
   });
+
+  it("keeps healthy summary and holdings usable while activity fails", () => {
+    vi.mocked(useDashboardSummary).mockReturnValue({
+      data: {
+        portfolioValue: 50000,
+        activeTheses: 2,
+        unrealizedGain: 100,
+        unrealizedGainPct: 1.0,
+        holdings: [
+          {
+            id: "h1",
+            ticker: "AAPL",
+            name: "Apple Inc.",
+            sector: "Technology",
+            allocation: "25.0%",
+            value: "$12,500",
+            change: "+2.1%",
+            changePositive: true,
+          },
+        ],
+        accountCount: 1,
+        missing: [],
+        estimates: [],
+        earlierPrices: [],
+        currency: "USD",
+      },
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof useDashboardSummary>);
+    vi.mocked(useDashboardActivity).mockReturnValue({
+      data: [],
+      isLoading: false,
+      error: new Error("activity read failed"),
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof useDashboardActivity>);
+
+    renderTab(OverviewTab);
+    // Summary and holdings stay rendered; only the activity card shows the error.
+    expect(screen.getByText("$50,000")).toBeInTheDocument();
+    expect(screen.getByText("Apple Inc.")).toBeInTheDocument();
+    expect(screen.getByText("Failed to load dashboard data")).toBeInTheDocument();
+  });
+
+  it("keeps activity visible when only the summary fails", () => {
+    vi.mocked(useDashboardSummary).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: new Error("summary read failed"),
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof useDashboardSummary>);
+    vi.mocked(useDashboardActivity).mockReturnValue({
+      data: [
+        {
+          id: "a1",
+          type: "research",
+          title: "Research",
+          description: "New analysis",
+          timestamp: "12m ago",
+        },
+      ],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof useDashboardActivity>);
+
+    renderTab(OverviewTab);
+    expect(screen.getByText("New analysis")).toBeInTheDocument();
+    expect(screen.getByText("Failed to load dashboard data")).toBeInTheDocument();
+  });
 });
 
 describe("ActivityTab", () => {
@@ -199,5 +269,48 @@ describe("ActivityTab", () => {
     renderTab(ActivityTab);
     expect(screen.getByText("NVDA analysis")).toBeInTheDocument();
     expect(screen.getByText("Energy thesis")).toBeInTheDocument();
+  });
+
+  it("paginates the full activity history without dropping or duplicating entries", () => {
+    const rows = Array.from({ length: 35 }, (_, i) => ({
+      id: `a${i}`,
+      type: "research" as const,
+      title: "Research",
+      description: `Entry ${i}`,
+      timestamp: "1h ago",
+    }));
+    vi.mocked(useDashboardActivity).mockReturnValue({
+      data: rows,
+      isLoading: false,
+      error: null,
+    } as unknown as ReturnType<typeof useDashboardActivity>);
+
+    renderTab(ActivityTab);
+    expect(screen.getByText("Entry 0")).toBeInTheDocument();
+    expect(screen.queryByText("Entry 30")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Load more/i }));
+
+    expect(screen.getByText("Entry 30")).toBeInTheDocument();
+    expect(screen.getByText("Entry 34")).toBeInTheDocument();
+    // 35 rows total, first and last page entries appear exactly once.
+    expect(screen.getAllByText("Entry 0")).toHaveLength(1);
+    expect(screen.getAllByText("Entry 34")).toHaveLength(1);
+  });
+
+  it("keeps failed activity read retryable instead of treating it as empty", () => {
+    const refetch = vi.fn();
+    vi.mocked(useDashboardActivity).mockReturnValue({
+      data: [],
+      isLoading: false,
+      error: new Error("read failed"),
+      refetch,
+    } as unknown as ReturnType<typeof useDashboardActivity>);
+
+    renderTab(ActivityTab);
+    expect(screen.getByText("Failed to load dashboard data")).toBeInTheDocument();
+    expect(screen.queryByText("No recent activity")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /try again/i }));
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 });

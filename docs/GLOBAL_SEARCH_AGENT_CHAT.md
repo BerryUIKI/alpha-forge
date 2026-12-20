@@ -2,44 +2,7 @@
 
 ## Status
 
-Proposed — implementation to follow this document.
-
-## Purpose
-
-This document specifies two small, user-visible improvements identified in the
-product review, and the minimal design chosen to implement them. It is written
-first so the implementation matches an agreed contract.
-
-1. **Simple global search.** The top bar shows a static `Search... ⌘K`
-   affordance that does nothing. Make it a real command palette that finds
-   research projects, documents, reports, investment theses, knowledge entities,
-   and artifacts inside the current workspace.
-2. **Agent chat.** The Agent panel chat input clears on send without doing
-   anything (`// TODO: wire up to actual agent chat`). Wire it to create and
-   start a research task so typing a question produces real agent activity.
-
-Both features are deliberately scoped to "simple": frontend-only, no new Rust
-commands, no schema changes, and no changes to the existing research page URL
-contract.
-
-## Background
-
-Current state (verified 2026-08-19):
-
-- The top bar renders a non-interactive `<div>` labelled `Search...` with a
-  `⌘K` hint (`apps/desktop/src/components/layout/TopBar/TopBar.tsx`). There is
-  no `input`, no `onClick`, and no keyboard binding.
-- The Agent panel input (`AgentInput` in
-  `apps/desktop/src/components/layout/RightSidebar/AgentPanel.tsx`) clears its
-  text on send and does nothing else. The panel shows three hard-coded sample
-  messages "until the chat is wired to real agent output".
-- The backend already provides everything the two features need. The agent task
-  pipeline (`create_agent_task` → `queue_agent_task` → `start_agent_task`) is
-  fully implemented in `src-tauri/src/commands/agent.rs`, and the executor runs
-  real provider completions and emits `task_progress`/`task_completed` events.
-  List commands exist for every searchable entity type. There is no
-  cross-entity search command, so search is implemented client-side over the
-  cached list queries.
+Implemented. The main window opens the palette with Command+K or Ctrl+K. An open palette debounces typed queries for 150 ms. Workspace and query are part of the TanStack Query key. Blank queries and closed palettes do not issue searches. The Rust command `search_workspace` accepts a non-empty workspace ID of at most 256 bytes and a trimmed query of at most 512 characters. Responses contain projected fields, total counts per matching group and failed group names. The IPC layer validates these results with Zod.
 
 ## Feature 1 — Simple Global Search
 
@@ -50,21 +13,19 @@ results are gathered from:
 
 | Section            | Source                                | Matched fields                   | Navigates to                                       |
 | ------------------ | ------------------------------------- | -------------------------------- | -------------------------------------------------- |
-| Projects           | `list_research_projects`              | title, description               | `/research?workspace={w}&project={p}`              |
-| Documents          | `list_research_documents` per project | title, content                   | `/research?workspace={w}&project={p}&document={d}` |
-| Reports            | `list_research_reports` per project   | title, content                   | `/research?workspace={w}&project={p}&report={r}`   |
-| Theses             | `list_theses`                         | title, thesis                    | `/theses?thesis={id}`                              |
-| Knowledge entities | `list_knowledge_entities`             | name, description                | `/knowledge?entity={id}`                           |
-| Artifacts          | `list_artifacts`                      | artifact_type, input/output text | `/artifact/{id}/{type}`                            |
+| Projects           | `research_projects` | title, description               | `/research?workspace={w}&project={p}`              |
+| Documents          | `research_documents` | title, content                   | `/research?workspace={w}&project={p}&document={d}` |
+| Reports            | `research_reports` | title, content                   | `/research?workspace={w}&project={p}&report={r}`   |
+| Theses             | `investment_theses` | title, thesis                    | `/theses?thesis={id}`                              |
+| Knowledge entities | `knowledge_entities` | name, description                | `/knowledge?entity={id}`                           |
+| Artifacts          | `artifacts` | artifact_type, input/output text | `/artifact/{id}/{type}`                            |
 
 Notes:
 
 - Research notes attached to documents are searched through the parent
   document's content. Standalone `research_note` rows are out of scope for v1
   (the Research page does not expose a global list command for them).
-- Per-project document/report fetches are cheap local SQLite queries and are
-  cached by TanStack Query under the same keys the Research page uses, so a
-  second open of the palette is free.
+- The repository issues six parameterized queries regardless of project count. Matching runs in SQLite and the palette receives no full document bodies.
 - The artifact window route `/artifact/{id}/{type}` already exists and is
   isolated from the main layout, so artifact results deep-link directly.
 - Document, report, thesis, and knowledge results deep-link to the exact
@@ -78,7 +39,7 @@ Notes:
 
 ### Matching
 
-Case-insensitive substring match on the concatenation of the matched fields.
+Literal substring matching uses SQLite lower() for ASCII case folding. Chinese text is matched directly. Other scripts with case distinctions lack full Unicode case folding.
 A result must contain the trimmed query. No tokenization, stemming, or ranking
 beyond section ordering — this is deliberately simple.
 
@@ -211,7 +172,7 @@ For each feature branch:
 
 ## Out of scope / Future work
 
-- Backend `search_all` command with proper ranking and pagination.
+- Ranking and pagination beyond the first 20 results per group.
 - URL deep-linking for documents, reports, and theses.
 - Rendering completed task output (structured JSON) inside the Agent panel
   instead of the status card.

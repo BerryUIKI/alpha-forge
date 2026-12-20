@@ -1,12 +1,19 @@
 # Portfolio Module — API Specification
 
 > **Status:** Phases 1 through 5 complete on `main`; Release Candidate 0.1.0-rc.1 approved
-> **Active plan:** [`../milestones/M11_PORTFOLIO_RELEASE_EXECUTION_PLAN.md`](../milestones/M11_PORTFOLIO_RELEASE_EXECUTION_PLAN.md)
+> **Current review:** [M12](../milestones/M12_REVIEW.md)
+> **Previous plan:** [`../milestones/M11_PORTFOLIO_RELEASE_EXECUTION_PLAN.md`](../milestones/M11_PORTFOLIO_RELEASE_EXECUTION_PLAN.md)
 > **Acceptance Gate:** [`../releases/M11_RELEASE_ACCEPTANCE.md`](../releases/M11_RELEASE_ACCEPTANCE.md)
 > **Audience:** Contributors maintaining the canonical financial API.
 > **All documentation is in English.**
 
 ---
+
+## M12 financial read contract
+
+A holding includes nullable `price_date`. Null indicates cost fallback. An observed zero price is distinct from an absent quote. Account summaries expose `base_currency`, cumulative `contributed` and daily `daily_inflow` and `daily_outflow` in account currency. In the global overview only, monetary fields ending in `_base` use the configured display currency and position weights use the included portfolio total, including cash. Per-account weights use invested value. Missing cross rates fail the individual account read. The overview explicitly lists omitted accounts.
+
+Valuation rows use `account_currency`, `base_currency`, `value_status`, `basis_status`, `net_contribution` and `calculated_at`. The frontend also accepts the older response shape. Performance excludes opening-date flows already present in opening value. See [M12](../milestones/M12_REVIEW.md) for legacy read handling and validation.
 
 ## 1. Overview
 
@@ -93,7 +100,10 @@ and `AppState` wiring against current source before changing them.
 | `list_active_assets` | — | `Vec<Asset>` | List all active assets |
 | `upsert_quote` | `UpsertQuoteInput` | `Quote` | Add or update a quote for a day |
 | `get_quote_for_day` | `asset_id, date` | `Option<Quote>` | Get quote for a specific day |
+| `list_active_quote_summaries` | None | `Vec<Quote>` | Latest two distinct days per active asset, newest first |
 | `list_quotes_for_asset` | `asset_id: String` | `Vec<Quote>` | Price history for an asset |
+| `refresh_asset_quote` | `asset_id: String` | `Quote` | Fetch and persist the latest quote for one market asset |
+| `refresh_all_active_quotes` | `asset_ids: Option<Vec<String>>` | `Vec<QuoteRefreshOutcome>` | Refresh active market-mode assets; each outcome has `assetId`, `status` (`refreshed`/`failed`), `quote` and `error`. Pass `asset_ids` to retry only failed assets |
 
 ### 2.4 Activity Ledger
 
@@ -397,6 +407,7 @@ and added to the Tauri `invoke_handler()`.
 | Command | Input | Output | Description |
 |---------|-------|--------|-------------|
 | `get_holdings` | `account_id: String, as_of_date: String` (YYYY-MM-DD) | `HoldingsSummary` | Get current holdings for a single account |
+| `get_portfolio_overview` | `as_of_date: String` | `{summaries, unavailable}` | Active accounts in the configured base currency with excluded account names |
 | `get_all_holdings` | `as_of_date: String` (YYYY-MM-DD) | `Vec<HoldingsSummary>` | Get holdings for all non-archived accounts |
 
 ### 9.2 Lots

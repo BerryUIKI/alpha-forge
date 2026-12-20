@@ -46,20 +46,16 @@ impl NetWorthService {
                 continue;
             }
 
-            let summary = match self
+            let summary = self
                 .holdings_service
                 .get_holdings(&account.id, as_of_date)
-                .await
-            {
-                Ok(s) => s,
-                Err(e) => {
-                    tracing::warn!("skipping net worth for account {}: {}", account.id, e);
-                    continue;
-                }
-            };
-
+                .await?;
+            let fx = self
+                .holdings_service
+                .get_fx_rate(&account.currency, base_currency, as_of_date)
+                .await?;
             let total_value = summary.total_market_value + summary.cash_balance;
-            let total_value_base = summary.total_market_value_base + summary.cash_balance_base;
+            let total_value_base = total_value * fx;
 
             let is_liability = account.account_type == AccountType::CreditCard;
 

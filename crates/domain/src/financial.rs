@@ -1177,6 +1177,7 @@ pub struct AllocationTargetConstraintInput {
 /// asset in one account, enriched with market value, cost basis, and gains.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Holding {
+    pub price_date: Option<NaiveDate>,
     pub account_id: String,
     pub asset_id: String,
     pub asset_name: Option<String>,
@@ -1203,6 +1204,11 @@ pub struct Holding {
 /// Summary of holdings for an account or portfolio.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HoldingsSummary {
+    /// Posted net external contributions through the requested date, in account currency.
+    pub contributed: Decimal,
+    pub daily_inflow: Decimal,
+    pub daily_outflow: Decimal,
+    pub base_currency: String,
     pub account_id: String,
     pub as_of_date: NaiveDate,
     pub total_market_value: Decimal,

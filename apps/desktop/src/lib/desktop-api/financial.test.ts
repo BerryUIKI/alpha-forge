@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { invoke } from "@tauri-apps/api/core";
 import {
   getHoldings,
+  getPortfolioOverview,
+  listActiveQuoteSummaries,
   getAllHoldings,
   recordSell,
   getOpenLots,
@@ -436,6 +438,45 @@ describe("financial API — Phase 2 services", () => {
     });
   });
 
+  it("validates partial portfolio coverage and rejects malformed summaries", async () => {
+    mockInvoke.mockResolvedValueOnce({ summaries: [], unavailable: ["EUR"] });
+    expect((await getPortfolioOverview("2026-08-17")).unavailable).toEqual(["EUR"]);
+    mockInvoke.mockResolvedValueOnce([{ close: 100 }]);
+    await expect(listActiveQuoteSummaries()).rejects.toThrow();
+  });
+
+  it("preserves the daily valuation quality and cash flow fields from Rust", async () => {
+    mockInvoke.mockResolvedValueOnce({
+      id: "v",
+      account_id: "a",
+      valuation_date: "2026-08-17",
+      account_currency: "USD",
+      base_currency: "USD",
+      fx_rate_to_base: "1",
+      cash_balance: "0",
+      investment_market_value: "10",
+      total_value: "10",
+      cost_basis: "10",
+      net_contribution: "0",
+      cash_balance_base: "0",
+      investment_market_value_base: "10",
+      total_value_base: "10",
+      cost_basis_base: "10",
+      net_contribution_base: "0",
+      external_inflow_base: "0",
+      external_outflow_base: "0",
+      performance_eligible_value_base: "10",
+      external_flow_source: "no_flow",
+      value_status: "partial_unpriced",
+      basis_status: "complete",
+      calculated_at: "2026-08-17T00:00:00Z",
+    });
+    expect(await calculateValuationDay("a", "2026-08-17")).toMatchObject({
+      value_status: "partial_unpriced",
+      net_contribution: "0",
+    });
+  });
+
   it("calculateValuationDay calls calculate_valuation_day", async () => {
     mockInvoke.mockResolvedValue(mockValuation);
     const res = await calculateValuationDay("account-1", "2026-08-17");
@@ -476,11 +517,7 @@ describe("financial API — Phase 2 services", () => {
 
   it("computePerformanceSummary calls compute_performance_summary", async () => {
     mockInvoke.mockResolvedValue(mockPerfSummary);
-    const res = await computePerformanceSummary(
-      "account-1",
-      "2026-01-01",
-      "2026-08-17",
-    );
+    const res = await computePerformanceSummary("account-1", "2026-01-01", "2026-08-17");
     expect(res.account_id).toBe("account-1");
     expect(mockInvoke).toHaveBeenCalledWith("compute_performance_summary", {
       accountId: "account-1",
@@ -521,11 +558,7 @@ describe("financial API — Phase 2 services", () => {
 
   it("checkAllocationConstraints calls check_allocation_constraints", async () => {
     mockInvoke.mockResolvedValue(["Constraint violated"]);
-    const res = await checkAllocationConstraints(
-      "account",
-      "account-1",
-      "2026-08-17",
-    );
+    const res = await checkAllocationConstraints("account", "account-1", "2026-08-17");
     expect(res).toEqual(["Constraint violated"]);
     expect(mockInvoke).toHaveBeenCalledWith("check_allocation_constraints", {
       scopeType: "account",
@@ -724,11 +757,27 @@ describe("financial API — Phase 3.5 CRUD services", () => {
     });
   });
 
-  it("refreshAllActiveQuotes calls refresh_all_active_quotes", async () => {
-    mockInvoke.mockResolvedValue([mockQuote]);
+  it("refreshAllActiveQuotes calls refresh_all_active_quotes with per-asset outcomes", async () => {
+    mockInvoke.mockResolvedValue([
+      { assetId: "asset-1", status: "refreshed", quote: mockQuote, error: null },
+      { assetId: "asset-2", status: "failed", quote: null, error: "provider unavailable" },
+    ]);
     const res = await refreshAllActiveQuotes();
-    expect(res).toHaveLength(1);
-    expect(mockInvoke).toHaveBeenCalledWith("refresh_all_active_quotes");
+    expect(res).toHaveLength(2);
+    expect(res[0]).toMatchObject({ assetId: "asset-1", status: "refreshed" });
+    expect(res[1]).toMatchObject({
+      assetId: "asset-2",
+      status: "failed",
+      quote: null,
+      error: "provider unavailable",
+    });
+    expect(mockInvoke).toHaveBeenCalledWith("refresh_all_active_quotes", { assetIds: null });
+
+    mockInvoke.mockClear();
+    await refreshAllActiveQuotes(["asset-2"]);
+    expect(mockInvoke).toHaveBeenCalledWith("refresh_all_active_quotes", {
+      assetIds: ["asset-2"],
+    });
   });
 
   it("createActivity calls create_activity", async () => {

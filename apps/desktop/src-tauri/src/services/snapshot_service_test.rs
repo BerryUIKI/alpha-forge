@@ -151,6 +151,7 @@ mod tests {
             .await
             .expect("Failed to create snapshot");
 
+        assert_eq!(snapshot.net_contribution, Decimal::ZERO);
         assert_eq!(snapshot.positions.len(), 1);
 
         let position = &snapshot.positions[0];

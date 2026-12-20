@@ -52,4 +52,30 @@ describe("Agent credential status", () => {
     await waitFor(() => expect(result.current.status).toBe("unconfigured"));
     expect(credentialsMock.hasOpenAiApiKey).toHaveBeenCalledOnce();
   });
+
+  it("slows to a 60s heartbeat when idle and polls every 5s only while a task is active", async () => {
+    vi.useFakeTimers();
+    try {
+      credentialsMock.hasOpenAiApiKey.mockResolvedValue(true);
+      agentMock.listAgentTasks.mockResolvedValue([]);
+      const { result } = renderHook(() => useAgentStatus("workspace-1"), {
+        wrapper: createWrapper(),
+      });
+
+      await vi.waitFor(() => expect(result.current.status).toBe("idle"));
+      expect(agentMock.listAgentTasks).toHaveBeenCalledTimes(1);
+
+      // Idle: no calls over 30 seconds.
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(agentMock.listAgentTasks).toHaveBeenCalledTimes(1);
+
+      // A running task switches the poll interval to 5 seconds.
+      agentMock.listAgentTasks.mockResolvedValue([{ id: "t1", status: "running" }]);
+      await vi.advanceTimersByTimeAsync(30_000);
+      const callsAfterHeartbeat = agentMock.listAgentTasks.mock.calls.length;
+      expect(callsAfterHeartbeat).toBeGreaterThanOrEqual(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

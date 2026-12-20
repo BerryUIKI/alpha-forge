@@ -20,6 +20,12 @@ use crate::error::AppError;
 
 use super::holdings_service::HoldingsService;
 
+#[derive(serde::Serialize)]
+pub struct PortfolioOverview {
+    pub summaries: Vec<domain::financial::HoldingsSummary>,
+    pub unavailable: Vec<String>,
+}
+
 pub struct ValuationService {
     valuation_repo: Arc<ValuationRepository>,
     account_repo: Arc<AccountRepository>,
@@ -58,6 +64,73 @@ impl ValuationService {
     pub fn with_settings_repo(mut self, settings_repo: Arc<SettingsRepository>) -> Self {
         self.settings_repo = Some(settings_repo);
         self
+    }
+
+    pub async fn portfolio_overview(&self, date: NaiveDate) -> Result<PortfolioOverview, AppError> {
+        let base = self.resolve_base_currency(None).await;
+        if base.len() != 3 || !base.bytes().all(|c| c.is_ascii_uppercase()) {
+            return Err(AppError::Validation("Invalid display currency".into()));
+        }
+        let mut summaries = Vec::new();
+        let mut unavailable = Vec::new();
+        for account in self
+            .account_repo
+            .list()
+            .await?
+            .into_iter()
+            .filter(|a| !a.is_archived)
+        {
+            let result = self.account_in_base(&account.id, date, &base).await;
+            match result {
+                Ok(summary) => summaries.push(summary),
+                Err(e) => {
+                    tracing::warn!(code = e.code(), "Portfolio account unavailable");
+                    unavailable.push(account.name);
+                }
+            }
+        }
+        let total: Decimal = summaries
+            .iter()
+            .map(|s| s.total_market_value_base + s.cash_balance_base)
+            .sum();
+        for h in summaries.iter_mut().flat_map(|s| &mut s.holdings) {
+            h.weight_pct = if total.is_zero() {
+                Decimal::ZERO
+            } else {
+                h.market_value_base * Decimal::ONE_HUNDRED / total
+            };
+        }
+        Ok(PortfolioOverview {
+            summaries,
+            unavailable,
+        })
+    }
+
+    async fn account_in_base(
+        &self,
+        id: &str,
+        date: NaiveDate,
+        base: &str,
+    ) -> Result<domain::financial::HoldingsSummary, AppError> {
+        let mut s = self.holdings_service.get_holdings(id, date).await?;
+        let rate = self
+            .holdings_service
+            .get_fx_rate(&s.base_currency, base, date)
+            .await?;
+        s.base_currency = base.to_owned();
+        s.cash_balance_base *= rate;
+        s.total_market_value_base *= rate;
+        s.total_cost_basis_base *= rate;
+        s.total_unrealized_gain_base *= rate;
+        s.total_realized_gain_base *= rate;
+        for h in &mut s.holdings {
+            h.cost_basis_base *= rate;
+            h.market_value_base *= rate;
+            h.unrealized_gain_base *= rate;
+            h.realized_gain_base *= rate;
+            h.fx_rate *= rate;
+        }
+        Ok(s)
     }
 
     /// Resolves the effective base currency (explicit override -> app_settings -> "USD").
@@ -110,7 +183,7 @@ impl ValuationService {
         } else {
             self.holdings_service
                 .get_fx_rate(&account.currency, &base_currency, date)
-                .await
+                .await?
         };
 
         let holdings = self.holdings_service.get_holdings(account_id, date).await?;
@@ -118,7 +191,7 @@ impl ValuationService {
         let investment_market_value = holdings.total_market_value;
         let total_value = cash_balance + investment_market_value;
         let cost_basis = holdings.total_cost_basis;
-        let net_contribution = total_value; // simplified: first calculation
+        let net_contribution = holdings.daily_inflow - holdings.daily_outflow;
 
         let cash_balance_base = cash_balance * fx_rate_to_base;
         let investment_market_value_base = investment_market_value * fx_rate_to_base;
@@ -147,10 +220,16 @@ impl ValuationService {
                 total_value_base,
                 cost_basis_base,
                 net_contribution_base,
-                external_inflow_base: Decimal::ZERO,
-                external_outflow_base: Decimal::ZERO,
+                external_inflow_base: holdings.daily_inflow * fx_rate_to_base,
+                external_outflow_base: holdings.daily_outflow * fx_rate_to_base,
                 performance_eligible_value_base: total_value_base,
-                external_flow_source: ExternalFlowSource::NoFlow,
+                external_flow_source: if holdings.daily_inflow.is_zero()
+                    && holdings.daily_outflow.is_zero()
+                {
+                    ExternalFlowSource::NoFlow
+                } else {
+                    ExternalFlowSource::ActivityDerived
+                },
                 value_status,
                 basis_status,
             })
@@ -194,15 +273,10 @@ impl ValuationService {
             if account.is_archived {
                 continue;
             }
-            match self
-                .calculate_day_with_base_currency(&account.id, date, base_currency)
-                .await
-            {
-                Ok(v) => results.push(v),
-                Err(e) => {
-                    tracing::warn!("skipping valuation for account {}: {}", account.id, e);
-                }
-            }
+            results.push(
+                self.calculate_day_with_base_currency(&account.id, date, base_currency)
+                    .await?,
+            );
         }
         Ok(results)
     }
@@ -213,10 +287,7 @@ impl ValuationService {
         _investment_market_value: Decimal,
         _cost_basis: Decimal,
     ) -> (ValuationStatus, BasisStatus) {
-        let all_priced = holdings
-            .holdings
-            .iter()
-            .all(|h| h.market_value > Decimal::ZERO);
+        let all_priced = holdings.holdings.iter().all(|h| h.price_date.is_some());
         let all_basis_known = holdings
             .holdings
             .iter()
@@ -225,7 +296,7 @@ impl ValuationService {
         // Empty holdings must be checked before the vacuous `.all()` results:
         // an empty slice makes `all_priced`/`all_basis_known` true, which
         // would otherwise mislabel empty accounts as Complete.
-        let value_status = if holdings.holdings.is_empty() {
+        let value_status = if holdings.holdings.is_empty() && holdings.cash_balance.is_zero() {
             ValuationStatus::Unavailable
         } else if all_priced {
             ValuationStatus::Complete

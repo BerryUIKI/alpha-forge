@@ -62,14 +62,19 @@ impl AllocationService {
         let mut total_market_value_base = Decimal::ZERO;
 
         for summary in &holdings_summaries {
+            // AllocationChart presents the aggregate in USD. Normalize before summing.
+            let rate = self
+                .holdings_service
+                .get_fx_rate(&summary.base_currency, "USD", as_of_date)
+                .await?;
             for holding in &summary.holdings {
                 let entry = asset_market_values
                     .entry(holding.asset_id.clone())
                     .or_default();
-                entry.0 += holding.market_value;
-                entry.1 += holding.market_value_base;
-                total_market_value += holding.market_value;
-                total_market_value_base += holding.market_value_base;
+                entry.0 += holding.market_value_base * rate;
+                entry.1 += holding.market_value_base * rate;
+                total_market_value += holding.market_value_base * rate;
+                total_market_value_base += holding.market_value_base * rate;
             }
         }
 
@@ -257,13 +262,11 @@ impl AllocationService {
                     if account.is_archived {
                         continue;
                     }
-                    if let Ok(s) = self
-                        .holdings_service
-                        .get_holdings(&account.id, as_of_date)
-                        .await
-                    {
-                        summaries.push(s);
-                    }
+                    summaries.push(
+                        self.holdings_service
+                            .get_holdings(&account.id, as_of_date)
+                            .await?,
+                    );
                 }
                 Ok(summaries)
             }

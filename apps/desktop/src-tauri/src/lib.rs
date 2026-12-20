@@ -116,6 +116,7 @@ pub fn run() {
             commands::research::create_research_project,
             commands::research::get_research_project,
             commands::research::list_research_projects,
+            commands::research::search_workspace,
             commands::research::archive_research_project,
             commands::research::complete_research_project,
             commands::research::delete_research_project,
@@ -196,6 +197,7 @@ pub fn run() {
             // Financial commands (Phase 2 — Wealthfolio port)
             commands::financial::get_holdings,
             commands::financial::get_all_holdings,
+            commands::financial::get_portfolio_overview,
             commands::financial::record_sell,
             commands::financial::get_open_lots,
             commands::financial::get_open_lots_for_account,
@@ -228,6 +230,7 @@ pub fn run() {
             commands::financial_crud::list_active_assets,
             commands::financial_crud::upsert_quote,
             commands::financial_crud::get_quote_for_day,
+            commands::financial_crud::list_active_quote_summaries,
             commands::financial_crud::list_quotes_for_asset,
             commands::financial_crud::refresh_asset_quote,
             commands::financial_crud::refresh_all_active_quotes,

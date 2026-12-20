@@ -40,6 +40,16 @@ pub async fn get_all_holdings(
     state.holdings_service.get_all_holdings(date).await
 }
 
+#[tauri::command]
+pub async fn get_portfolio_overview(
+    as_of_date: String,
+    state: State<'_, AppState>,
+) -> Result<crate::services::valuation_service::PortfolioOverview, AppError> {
+    let date = NaiveDate::parse_from_str(&as_of_date, "%Y-%m-%d")
+        .map_err(|_| AppError::Validation("Invalid overview date".into()))?;
+    state.valuation_service.portfolio_overview(date).await
+}
+
 // ── Lots ────────────────────────────────────────────────────────────────────
 
 /// Record a sell activity against the FIFO lot inventory.
