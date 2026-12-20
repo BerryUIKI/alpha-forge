@@ -319,4 +319,59 @@ mod tests {
         assert_eq!(uniform.base_currency, "EUR");
         assert_eq!(uniform.points.len(), 2);
     }
+
+    #[tokio::test]
+    async fn mixed_currency_accounts_are_never_summed_and_change_before_window_is_excluded() {
+        let pool = setup_test_db().await;
+        let usd = create_account(&pool, "USD Account").await;
+        let eur = create_account(&pool, "EUR Account").await;
+        let day = |d| NaiveDate::from_ymd_opt(2026, 1, d).unwrap();
+        for account in [&usd, &eur] {
+            for d in 1..=4 {
+                upsert_valuation(&pool, account, day(d), "100").await;
+            }
+        }
+        sqlx::query("UPDATE daily_account_valuation SET base_currency='EUR' WHERE account_id=?")
+            .bind(&eur)
+            .execute(&pool)
+            .await
+            .unwrap();
+
+        let service = create_performance_service(&pool);
+        let accounts = [usd.clone(), eur.clone()];
+
+        // An incompatible account is reported and excluded, never summed.
+        let usd_view = service
+            .compute_consolidated(&accounts, day(2), day(4), Some("USD"))
+            .await
+            .unwrap();
+        assert_eq!(usd_view.skipped_accounts, 1);
+        assert_eq!(usd_view.account_count, 1);
+        assert_eq!(usd_view.data_quality, "partial");
+        assert_eq!(usd_view.points.last().unwrap().total_value_base, dec("100"));
+
+        // A currency change before the window still excludes the account for
+        // the whole window instead of mixing values.
+        sqlx::query(
+            "UPDATE daily_account_valuation SET base_currency='USD' WHERE account_id=? AND valuation_date<'2026-01-03'",
+        )
+        .bind(&eur)
+        .execute(&pool)
+        .await
+        .unwrap();
+        sqlx::query(
+            "UPDATE daily_account_valuation SET base_currency='EUR' WHERE account_id=? AND valuation_date>='2026-01-03'",
+        )
+        .bind(&eur)
+        .execute(&pool)
+        .await
+        .unwrap();
+        let mixed = service
+            .compute_consolidated(&accounts, day(1), day(4), Some("USD"))
+            .await
+            .unwrap();
+        assert_eq!(mixed.skipped_accounts, 1);
+        assert_eq!(mixed.account_count, 1);
+        assert_eq!(mixed.data_quality, "partial");
+    }
 }
