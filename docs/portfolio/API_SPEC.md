@@ -102,6 +102,8 @@ and `AppState` wiring against current source before changing them.
 | `get_quote_for_day` | `asset_id, date` | `Option<Quote>` | Get quote for a specific day |
 | `list_active_quote_summaries` | None | `Vec<Quote>` | Latest two distinct days per active asset, newest first |
 | `list_quotes_for_asset` | `asset_id: String` | `Vec<Quote>` | Price history for an asset |
+| `refresh_asset_quote` | `asset_id: String` | `Quote` | Fetch and persist the latest quote for one market asset |
+| `refresh_all_active_quotes` | `asset_ids: Option<Vec<String>>` | `Vec<QuoteRefreshOutcome>` | Refresh active market-mode assets; each outcome has `assetId`, `status` (`refreshed`/`failed`), `quote` and `error`. Pass `asset_ids` to retry only failed assets |
 
 ### 2.4 Activity Ledger
 

@@ -969,6 +969,9 @@ const messages = {
     quotesNone: "没有可刷新行情的资产",
     refreshAllQuotes: "刷新全量行情",
     refreshingAllQuotes: "正在同步全市场报价…",
+    refreshQuotesSummary: "已更新 {succeeded}/{total} 条行情",
+    refreshQuotesAllFailed: "全部行情刷新失败（{total} 项）",
+    retryFailedQuotes: "重试失败项（{count}）",
     refreshSingleQuote: "刷新行情",
     noActiveAssetsForQuotes: "暂无活跃资产标的",
     noActiveAssetsForQuotesDesc:
@@ -2114,6 +2117,9 @@ const messages = {
     quotesNone: "No assets eligible for refresh",
     refreshAllQuotes: "Refresh All Quotes",
     refreshingAllQuotes: "Syncing quotes across markets…",
+    refreshQuotesSummary: "Updated {succeeded}/{total} quotes",
+    refreshQuotesAllFailed: "All quote refreshes failed ({total})",
+    retryFailedQuotes: "Retry failed ({count})",
     refreshSingleQuote: "Refresh Quote",
     noActiveAssetsForQuotes: "No Active Assets",
     noActiveAssetsForQuotesDesc:

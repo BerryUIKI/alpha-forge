@@ -42,7 +42,7 @@ const artifactWindowRoute = {
   element: withFeatureBoundary("artifacts", <ArtifactWindowPage />),
 };
 
-export const router = createBrowserRouter([
+export const routes = [
   // Artifact windows are intentionally isolated from the main application layout.
   artifactWindowRoute,
   {
@@ -67,4 +67,6 @@ export const router = createBrowserRouter([
       { path: "quotes", element: withFeatureBoundary("quotes", <QuotesPage />) },
     ],
   },
-]);
+];
+
+export const router = createBrowserRouter(routes);

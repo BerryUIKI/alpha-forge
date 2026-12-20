@@ -135,6 +135,47 @@ describe("useTaskEventStream", () => {
     });
   });
 
+  it("does not invalidate caches for 100 straight progress events", async () => {
+    renderHook(() => useTaskEventStream(), { wrapper });
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    act(() => {
+      for (let i = 0; i < 100; i++) {
+        mocks.listeners.get("task:progress")?.({
+          payload: createEvent("task_progress", `chunk ${i}`, `progress-${i}`),
+        });
+      }
+    });
+
+    expect(queryClient.invalidateQueries).not.toHaveBeenCalled();
+  });
+
+  it("reconciles the owning task only on terminal events", async () => {
+    renderHook(() => useTaskEventStream(), { wrapper });
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    act(() => {
+      mocks.listeners.get("task:cancelled")?.({
+        payload: { ...createEvent("task_cancelled", null, "c-1"), taskId: "task-9" },
+      });
+    });
+
+    expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: ["agent", "tasks"] });
+    expect(queryClient.invalidateQueries).toHaveBeenCalledWith({
+      queryKey: AGENT_KEYS.task("task-9"),
+    });
+    expect(queryClient.invalidateQueries).toHaveBeenCalledWith({
+      queryKey: AGENT_KEYS.events("task-9"),
+    });
+    expect(queryClient.invalidateQueries).toHaveBeenCalledTimes(3);
+  });
+
   it("clears messages for a specific task", async () => {
     const { result } = renderHook(() => useTaskEventStream(), { wrapper });
 

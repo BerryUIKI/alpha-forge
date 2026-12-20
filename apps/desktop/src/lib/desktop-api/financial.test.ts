@@ -757,11 +757,27 @@ describe("financial API — Phase 3.5 CRUD services", () => {
     });
   });
 
-  it("refreshAllActiveQuotes calls refresh_all_active_quotes", async () => {
-    mockInvoke.mockResolvedValue([mockQuote]);
+  it("refreshAllActiveQuotes calls refresh_all_active_quotes with per-asset outcomes", async () => {
+    mockInvoke.mockResolvedValue([
+      { assetId: "asset-1", status: "refreshed", quote: mockQuote, error: null },
+      { assetId: "asset-2", status: "failed", quote: null, error: "provider unavailable" },
+    ]);
     const res = await refreshAllActiveQuotes();
-    expect(res).toHaveLength(1);
-    expect(mockInvoke).toHaveBeenCalledWith("refresh_all_active_quotes");
+    expect(res).toHaveLength(2);
+    expect(res[0]).toMatchObject({ assetId: "asset-1", status: "refreshed" });
+    expect(res[1]).toMatchObject({
+      assetId: "asset-2",
+      status: "failed",
+      quote: null,
+      error: "provider unavailable",
+    });
+    expect(mockInvoke).toHaveBeenCalledWith("refresh_all_active_quotes", { assetIds: null });
+
+    mockInvoke.mockClear();
+    await refreshAllActiveQuotes(["asset-2"]);
+    expect(mockInvoke).toHaveBeenCalledWith("refresh_all_active_quotes", {
+      assetIds: ["asset-2"],
+    });
   });
 
   it("createActivity calls create_activity", async () => {

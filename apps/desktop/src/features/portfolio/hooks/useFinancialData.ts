@@ -269,27 +269,47 @@ export function useQuoteSummaries() {
   });
 }
 
+/**
+ * Invalidate the cached queries a quote refresh can affect.
+ *
+ * Only the quote history of assets that actually refreshed is invalidated.
+ * Summaries and dependent valuations are refreshed for any success so totals
+ * reflect the new prices, while unrelated history queries stay cached.
+ */
+function invalidateQuoteDependents(
+  queryClient: ReturnType<typeof useQueryClient>,
+  refreshedAssetIds: string[],
+) {
+  if (refreshedAssetIds.length === 0) {
+    return queryClient.invalidateQueries({
+      predicate: ({ queryKey: [scope, kind] }) =>
+        scope === "financial" && kind === "quoteSummaries",
+    });
+  }
+  return queryClient.invalidateQueries({
+    predicate: ({ queryKey: [scope, kind, asset] }) =>
+      scope === "financial" &&
+      (kind === "quotes"
+        ? refreshedAssetIds.includes(String(asset))
+        : [
+            "quoteSummaries",
+            "holdings",
+            "allHoldings",
+            "netWorth",
+            "allocation",
+            "global",
+            "valuations",
+            "performance",
+          ].includes(String(kind))),
+  });
+}
+
 export function useRefreshAssetQuote() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (assetId: string) => desktopApi.financial.refreshAssetQuote(assetId),
     onSuccess: (_, id) => {
-      void queryClient.invalidateQueries({
-        predicate: ({ queryKey: [scope, kind, asset] }) =>
-          scope === "financial" &&
-          (kind === "quotes"
-            ? asset === id
-            : [
-                "quoteSummaries",
-                "holdings",
-                "allHoldings",
-                "netWorth",
-                "allocation",
-                "global",
-                "valuations",
-                "performance",
-              ].includes(String(kind))),
-      });
+      void invalidateQuoteDependents(queryClient, [id]);
     },
   });
 }
@@ -297,9 +317,12 @@ export function useRefreshAssetQuote() {
 export function useRefreshAllActiveQuotes() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => desktopApi.financial.refreshAllActiveQuotes(),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: financialKeys.all });
+    mutationFn: (assetIds?: string[]) => desktopApi.financial.refreshAllActiveQuotes(assetIds),
+    onSuccess: (outcomes) => {
+      const refreshed = outcomes
+        .filter((outcome) => outcome.status === "refreshed")
+        .map((outcome) => outcome.assetId);
+      void invalidateQuoteDependents(queryClient, refreshed);
     },
   });
 }

@@ -48,7 +48,7 @@ export function HoldingsTable({ accountId, asOfDate }: HoldingsTableProps) {
           </h3>
           <button
             type="button"
-            onClick={() => refreshQuotesMutation.mutate()}
+            onClick={() => refreshQuotesMutation.mutate(undefined)}
             disabled={refreshQuotesMutation.isPending}
             className="inline-flex items-center gap-1.5 rounded-md border border-input bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground disabled:opacity-50 transition-colors"
             title={t("refreshQuotes")}

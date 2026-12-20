@@ -168,12 +168,73 @@ mod tests {
             .await
             .expect("create inactive");
 
-        let refreshed = service
-            .refresh_all_active_quotes()
+        let outcomes = service
+            .refresh_active_quotes(None)
             .await
-            .expect("refresh all active");
+            .expect("refresh active");
+        let refreshed: Vec<_> = outcomes
+            .iter()
+            .filter(|o| o.status == "refreshed")
+            .collect();
 
         // Should have refreshed the 2 active assets
         assert_eq!(refreshed.len(), 2);
+        assert_eq!(outcomes.len(), 2);
+        assert!(outcomes.iter().all(|o| o.error.is_none()));
+    }
+
+    #[tokio::test]
+    async fn test_market_data_service_refresh_reports_failures_and_filters() {
+        let pool = setup_test_db().await;
+        let asset_repo = Arc::new(AssetRepository::new(pool.clone()));
+        let quote_repo = Arc::new(QuoteRepository::new(pool.clone()));
+
+        let resolver = Arc::new(ResolverChain::new());
+        let registry = ProviderRegistry::new(resolver);
+        let service = MarketDataService::with_registry(
+            asset_repo.clone(),
+            quote_repo.clone(),
+            Arc::new(registry),
+        );
+
+        let mut ids = Vec::new();
+        for code in ["AAPL", "MSFT"] {
+            let asset = asset_repo
+                .create(CreateAssetInput {
+                    kind: AssetKind::Investment,
+                    name: Some(code.to_string()),
+                    display_code: Some(code.to_string()),
+                    notes: None,
+                    is_active: true,
+                    quote_mode: QuoteMode::Market,
+                    quote_ccy: "USD".to_string(),
+                    instrument_type: Some(InstrumentType::Equity),
+                    instrument_symbol: Some(code.to_string()),
+                    instrument_exchange_mic: Some("XNAS".to_string()),
+                    provider_config: None,
+                })
+                .await
+                .expect("create asset");
+            ids.push(asset.id);
+        }
+
+        // Empty registry makes every refresh fail; failures are reported per asset,
+        // not silently dropped as an empty success.
+        let outcomes = service
+            .refresh_active_quotes(None)
+            .await
+            .expect("refresh active");
+        assert_eq!(outcomes.len(), 2);
+        assert!(outcomes.iter().all(|o| o.status == "failed"));
+        assert!(outcomes.iter().all(|o| o.error.is_some()));
+
+        // Limiting the batch to one asset retries only that asset.
+        let selected = service
+            .refresh_active_quotes(Some(&ids[..1]))
+            .await
+            .expect("refresh selected");
+        assert_eq!(selected.len(), 1);
+        assert_eq!(selected[0].asset_id, ids[0]);
+        assert_eq!(selected[0].status, "failed");
     }
 }

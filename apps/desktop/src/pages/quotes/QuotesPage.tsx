@@ -33,6 +33,7 @@ import {
 import { useTheses } from "@/features/thesis/hooks/useTheses";
 import { useActiveWorkspaceId } from "@/features/workspace/hooks/useActiveWorkspace.context";
 import { useLocale } from "@/lib/i18n/useLocale";
+import { formatMessage } from "@/lib/i18n/locale";
 import { EmptyState, ErrorState, LoadingSpinner } from "@/components/common";
 import type { Asset, Quote } from "@/types/financial";
 import { cn } from "@/lib/utils";
@@ -546,8 +547,13 @@ export function QuotesPage() {
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
 
   const eligible = assets.filter((a) => a.quote_mode === "market");
-  const refreshed = new Set(refreshAll.data?.map((q) => q.asset_id));
+  const outcomes = refreshAll.data ?? [];
+  const succeeded = outcomes.filter((o) => o.status === "refreshed");
+  const failedIds = outcomes.filter((o) => o.status === "failed").map((o) => o.assetId);
+  const failedSet = new Set(failedIds);
   const selectedAsset = assets.find((a) => a.id === selectedAssetId) || assets[0] || null;
+  const refreshSettled = refreshAll.isSuccess && outcomes.length > 0;
+  const allFailed = refreshSettled && succeeded.length === 0;
 
   return (
     <div className="@container space-y-6 p-6">
@@ -560,7 +566,7 @@ export function QuotesPage() {
 
         <button
           type="button"
-          onClick={() => refreshAll.mutate()}
+          onClick={() => refreshAll.mutate(undefined)}
           disabled={refreshAll.isPending || assets.length === 0}
           className="inline-flex items-center gap-2 rounded-lg bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
         >
@@ -582,10 +588,30 @@ export function QuotesPage() {
         <ErrorState message={t("unknownError")} onRetry={() => void summaries.refetch()} />
       )}
       {refreshAll.isSuccess && !eligible.length && <p role="status">{t("quotesNone")}</p>}
-      {refreshAll.isSuccess && eligible.length > 0 && (
-        <p role="status">
-          {t("refreshAllQuotes")} · {refreshed.size}/{eligible.length}
+      {refreshSettled && allFailed && (
+        <p role="alert" className="text-destructive">
+          {formatMessage(t("refreshQuotesAllFailed"), { total: String(outcomes.length) })}
         </p>
+      )}
+      {refreshSettled && !allFailed && (
+        <div role="status" className="flex flex-wrap items-center gap-2 text-xs">
+          <span>
+            {formatMessage(t("refreshQuotesSummary"), {
+              succeeded: String(succeeded.length),
+              total: String(outcomes.length),
+            })}
+          </span>
+          {failedIds.length > 0 && (
+            <button
+              type="button"
+              onClick={() => refreshAll.mutate(failedIds)}
+              disabled={refreshAll.isPending}
+              className="rounded border border-warning/40 px-2 py-0.5 font-medium text-warning hover:bg-warning/10 disabled:opacity-50"
+            >
+              {formatMessage(t("retryFailedQuotes"), { count: String(failedIds.length) })}
+            </button>
+          )}
+        </div>
       )}
       {/* Main Content */}
       {isLoading ? (
@@ -622,9 +648,7 @@ export function QuotesPage() {
                 isLoading={summaries.isLoading}
                 linkedCount={counts.get(asset.id) ?? 0}
                 failedAt={
-                  refreshAll.isSuccess && asset.quote_mode === "market" && !refreshed.has(asset.id)
-                    ? refreshAll.submittedAt
-                    : 0
+                  refreshSettled && failedSet.has(asset.id) ? refreshAll.submittedAt : 0
                 }
                 asset={asset}
                 isSelected={selectedAsset?.id === asset.id}

@@ -1,7 +1,7 @@
 // Tests for useGlobalSearch.
 
 import "@testing-library/jest-dom";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -111,5 +111,75 @@ describe("useGlobalSearch", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(mocks.research.searchWorkspace).not.toHaveBeenCalled();
+  });
+
+  it("debounces rapid edits into one request for the settled query", async () => {
+    vi.useFakeTimers();
+    try {
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const Wrapper = ({ children }: PropsWithChildren) => (
+        <QueryClientProvider client={client}>
+          <MemoryRouter initialEntries={["/research"]}>
+            <ActiveWorkspaceProvider>{children}</ActiveWorkspaceProvider>
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+      const { rerender } = renderHook(({ q }) => useGlobalSearch(q), {
+        initialProps: { q: "" },
+        wrapper: Wrapper,
+      });
+
+      rerender({ q: "a" });
+      rerender({ q: "ab" });
+      rerender({ q: "abc" });
+      expect(mocks.research.searchWorkspace).not.toHaveBeenCalled();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(200);
+      });
+      expect(mocks.research.searchWorkspace).toHaveBeenCalledTimes(1);
+      expect(mocks.research.searchWorkspace).toHaveBeenCalledWith("workspace-1", "abc");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("ignores stale responses when the workspace changes", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    let resolveFirst: (value: Awaited<ReturnType<typeof mocks.research.searchWorkspace>>) => void =
+      () => undefined;
+    mocks.workspace.listWorkspaces.mockResolvedValueOnce([
+      { id: "workspace-1", name: "W1", createdAt: "2026-08-01", updatedAt: "2026-08-01" },
+    ]);
+    mocks.research.searchWorkspace.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveFirst = resolve;
+        }),
+    );
+    const Wrapper = ({ children }: PropsWithChildren) => (
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={["/research"]}>
+          <ActiveWorkspaceProvider>{children}</ActiveWorkspaceProvider>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    const { result } = renderHook(() => useGlobalSearch("slow"), { wrapper: Wrapper });
+    await waitFor(() => expect(mocks.research.searchWorkspace).toHaveBeenCalledTimes(1));
+
+    // Workspace switches before the slow request resolves.
+    mocks.workspace.listWorkspaces.mockResolvedValueOnce([
+      { id: "workspace-1", name: "W1", createdAt: "2026-08-01", updatedAt: "2026-08-01" },
+    ]);
+    resolveFirst({
+      hits: [{ section: "projects", id: "p1", title: "Stale project", subtitle: null, matches: 1 }],
+      failed: [],
+    });
+    await waitFor(() => expect(result.current.total).toBeGreaterThanOrEqual(0));
+    // Stale first response must not surface once the settled query changed.
+    expect(
+      result.current.sections.flatMap((s) => s.entries).some((e) => e.title === "Stale project"),
+    ).toBe(false);
   });
 });

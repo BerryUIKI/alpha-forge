@@ -249,6 +249,30 @@ describe("AgentPanel task actions", () => {
     }
   });
 
+  it("does not leak a running task across A → B → A workspace switches", () => {
+    const client = new QueryClient();
+    const panel = () => (
+      <QueryClientProvider client={client}>
+        <AgentPanel />
+      </QueryClientProvider>
+    );
+    const view = render(panel());
+    // Select a running task in workspace A.
+    fireEvent.click(screen.getByRole("button", { name: "Select running task" }));
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+
+    // Switching to B hides A's task, its cancel action and its completion card.
+    workspace.id = "workspace-2";
+    view.rerender(panel());
+    expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("research-result-card")).not.toBeInTheDocument();
+
+    // Switching back to A starts from a clean panel; the old selection is gone.
+    workspace.id = "workspace-1";
+    view.rerender(panel());
+    expect(screen.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
+  });
+
   it("shows a recoverable start error and a queued retry action", () => {
     hookMocks.run.isError = true;
     hookMocks.run.error = { queued: true };

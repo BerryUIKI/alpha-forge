@@ -167,6 +167,9 @@ impl HoldingsService {
         }
         let mut holdings = Vec::new();
         let mut rates = HashMap::new();
+        // Cache lot-open-date conversions by (quote currency, open date) so
+        // repeated lots do not re-query the same FX pair.
+        let mut fx_cache: HashMap<(String, NaiveDate), Decimal> = HashMap::new();
         for asset in assets {
             let asset_id = &asset.id;
             let Some(asset_lots) = grouped.get(asset_id) else {
@@ -214,8 +217,17 @@ impl HoldingsService {
                 {
                     lot.fx_rate_to_base
                 } else {
-                    self.get_fx_rate(quote_currency, account_currency, lot.open_date)
-                        .await?
+                    let key = (quote_currency.clone(), lot.open_date);
+                    match fx_cache.get(&key) {
+                        Some(rate) => *rate,
+                        None => {
+                            let rate = self
+                                .get_fx_rate(quote_currency, account_currency, lot.open_date)
+                                .await?;
+                            fx_cache.insert(key, rate);
+                            rate
+                        }
+                    }
                 };
                 cost_basis_base += lot.remaining_cost_basis * rate;
             }

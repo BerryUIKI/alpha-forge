@@ -175,6 +175,14 @@ export const QuoteSchema = z.object({
 });
 export type Quote = z.infer<typeof QuoteSchema>;
 
+export const QuoteRefreshOutcomeSchema = z.object({
+  assetId: z.string(),
+  status: z.enum(["refreshed", "failed"]),
+  quote: QuoteSchema.nullable(),
+  error: z.string().nullable(),
+});
+export type QuoteRefreshOutcome = z.infer<typeof QuoteRefreshOutcomeSchema>;
+
 export const ActivitySchema = z.object({
   id: z.string(),
   account_id: z.string(),
@@ -873,9 +881,9 @@ export async function refreshAssetQuote(assetId: string): Promise<Quote> {
   return QuoteSchema.parse(res);
 }
 
-export async function refreshAllActiveQuotes(): Promise<Quote[]> {
-  const res = await invoke("refresh_all_active_quotes");
-  return z.array(QuoteSchema).parse(res);
+export async function refreshAllActiveQuotes(assetIds?: string[]): Promise<QuoteRefreshOutcome[]> {
+  const res = await invoke("refresh_all_active_quotes", { assetIds: assetIds ?? null });
+  return z.array(QuoteRefreshOutcomeSchema).parse(res);
 }
 
 // ── Activity CRUD (Phase 3.5) ──────────────────────────────────────────────
